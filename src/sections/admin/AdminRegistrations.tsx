@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Download, Eye, LockKeyhole, Search, Swords, Unlock, Users } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, LockKeyhole, Search, Swords, Unlock, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,7 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
   const [showByClub, setShowByClub] = useState(true);
   const [unlockingKey, setUnlockingKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
+  const [exporting, setExporting] = useState(false);
   const pageSize = 50;
 
   const loadRegistrations = () => {
@@ -71,6 +72,11 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
 
   const registeredTeams = new Set(list.map(reg => `${reg.clubId}:${reg.teamProfileId || ''}`)).size;
   const registeredAthleteTimes = list.reduce((sum, reg) => sum + reg.athletes.length, 0);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   const unlockClubRegistration = async (group: { key: string; clubId: string; regs: Registration[] }) => {
     const first = group.regs[0];
@@ -100,24 +106,53 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
     });
   };
 
-  const handleExport = () => {
-    const rows: (string | number)[][] = [
-      ['序号', '参赛单位', '队伍', '竞赛项目', '分组', '运动员', '报名时间'],
-      ...filtered.map((reg, index) => [
-        index + 1,
-        reg.clubName,
-        teamMap[reg.clubId]?.teamName || '-',
-        reg.eventName,
-        reg.groupName,
-        reg.athletes.map(athlete => athlete.name).join('、'),
-        new Date(reg.createdAt).toLocaleString(),
-      ]),
-    ];
-    const sheet = XLSX.utils.aoa_to_sheet(rows);
-    sheet['!cols'] = [{ wch: 7 }, { wch: 28 }, { wch: 20 }, { wch: 24 }, { wch: 18 }, { wch: 28 }, { wch: 22 }];
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, sheet, '报名项目清单');
-    XLSX.writeFile(workbook, `报名项目清单_${new Date().toLocaleDateString()}.xlsx`);
+  const handleExport = async () => {
+    if (!competitionId) return;
+    setActionError('');
+    setExporting(true);
+    try {
+      const exportPageSize = 100;
+      const first = await registrationStore.getAdminPage({ competitionId, page: 1, pageSize: exportPageSize });
+      const all = [...first.items];
+      const exportPages = Math.max(1, Math.ceil(first.total / exportPageSize));
+      for (let exportPage = 2; exportPage <= exportPages; exportPage += 1) {
+        const result = await registrationStore.getAdminPage({ competitionId, page: exportPage, pageSize: exportPageSize });
+        all.push(...result.items);
+      }
+
+      const keyword = search.trim();
+      const exported = all.filter(reg => {
+        if (eventNameFilter && reg.eventName !== eventNameFilter) return false;
+        if (!keyword) return true;
+        return reg.clubName.includes(keyword)
+          || (teamMap[reg.clubId]?.teamName || '').includes(keyword)
+          || reg.eventName.includes(keyword)
+          || reg.groupName.includes(keyword)
+          || reg.athletes.some(athlete => athlete.name.includes(keyword));
+      });
+
+      const rows: (string | number)[][] = [
+        ['序号', '参赛单位', '队伍', '竞赛项目', '分组', '运动员', '报名时间'],
+        ...exported.map((reg, index) => [
+          index + 1,
+          reg.clubName,
+          teamMap[reg.clubId]?.teamName || '-',
+          reg.eventName,
+          reg.groupName,
+          reg.athletes.map(athlete => athlete.name).join('、'),
+          new Date(reg.createdAt).toLocaleString(),
+        ]),
+      ];
+      const sheet = XLSX.utils.aoa_to_sheet(rows);
+      sheet['!cols'] = [{ wch: 7 }, { wch: 28 }, { wch: 20 }, { wch: 24 }, { wch: 18 }, { wch: 28 }, { wch: 22 }];
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, sheet, '报名项目清单');
+      XLSX.writeFile(workbook, `报名项目清单_${new Date().toLocaleDateString()}.xlsx`);
+    } catch (error: any) {
+      setActionError(error?.message || '导出失败，请稍后重试');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const RegistrationRows = ({ registrations, includeTeam = false }: { registrations: Registration[]; includeTeam?: boolean }) => (
@@ -146,16 +181,16 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
           <h2 className="text-lg sm:text-xl font-bold text-slate-800">报名项目清单</h2>
           <p className="text-slate-400 text-xs sm:text-sm mt-0.5">查看、筛选并导出各参赛单位已提交的报名项目</p>
         </div>
-        <Button variant="outline" size="sm" onClick={handleExport} className="gap-1.5 text-slate-600 self-start sm:self-auto">
-          <Download className="w-3.5 h-3.5" />导出 Excel
+        <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting} className="gap-1.5 text-slate-600 self-start sm:self-auto">
+          <Download className="w-3.5 h-3.5" />{exporting ? '导出中...' : '导出 Excel'}
         </Button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
         {[
-          { label: '报名队伍', value: registeredTeams, icon: Users, cls: 'text-blue-700 bg-blue-50 border-blue-100' },
+          { label: '本页队伍', value: registeredTeams, icon: Users, cls: 'text-blue-700 bg-blue-50 border-blue-100' },
           { label: '报名项目', value: total, icon: Swords, cls: 'text-emerald-700 bg-emerald-50 border-emerald-100' },
-          { label: '运动员人次', value: registeredAthleteTimes, icon: Users, cls: 'text-violet-700 bg-violet-50 border-violet-100' },
+          { label: '本页人次', value: registeredAthleteTimes, icon: Users, cls: 'text-violet-700 bg-violet-50 border-violet-100' },
         ].map(item => {
           const Icon = item.icon;
           return <div key={item.label} className={`rounded-xl border px-4 py-3 flex items-center gap-3 ${item.cls}`}>
@@ -221,7 +256,18 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
         </div>
       )}
 
-      <div className="mt-3 text-xs text-slate-400 px-1">当前页显示 {filtered.length} 条，共 {total} 个报名项目</div>
+      <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
+        <div className="text-xs text-slate-400">当前页显示 {filtered.length} 条，共 {total} 个报名项目</div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setPage(previous => Math.max(1, previous - 1))} disabled={page <= 1} className="h-8 gap-1 text-xs">
+            <ChevronLeft className="w-3.5 h-3.5" />上一页
+          </Button>
+          <span className="text-xs text-slate-500 whitespace-nowrap">第 {page} / {totalPages} 页</span>
+          <Button variant="outline" size="sm" onClick={() => setPage(previous => Math.min(totalPages, previous + 1))} disabled={page >= totalPages} className="h-8 gap-1 text-xs">
+            下一页<ChevronRight className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+      </div>
 
       <Dialog open={!!detail} onOpenChange={() => setDetail(null)}>
         <DialogContent className="max-w-lg">
