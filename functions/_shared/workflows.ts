@@ -730,7 +730,44 @@ export async function getClubRegistrationEditState(request: Request, env: Env, a
 export async function listAdminRegistrations(request: Request, env: Env): Promise<{ status: number; data: unknown }> {
   const url = new URL(request.url); const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId'); const page = Math.max(1, Number(url.searchParams.get('page') || '1')); const pageSize = Number(url.searchParams.get('pageSize') || '50'); if (!Number.isInteger(page) || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) throw new HttpError(422, `pageSize must be 1-${MAX_PAGE_SIZE}`, 'INVALID_PAGINATION');
   const filters: string[] = ['r.competition_id = ?']; const values: unknown[] = [competitionId]; for (const [param,column] of [['status','r.status'],['eventId','r.event_id'],['groupId','r.group_id'],['clubId','r.club_id']] as const) { const value = url.searchParams.get(param); if (value) { filters.push(`${column} = ?`); values.push(requiredId(value,param)); } }
-  const where = `WHERE ${filters.join(' AND ')}`; const count = await env.REGISTRATION_DB.prepare(`SELECT COUNT(*) AS total FROM registrations r ${where}`).bind(...values).first<Row>(); const rows = await env.REGISTRATION_DB.prepare(`SELECT r.*, CASE WHEN u.competition_id IS NULL THEN 0 ELSE 1 END AS edit_unlocked, u.unlocked_at
+  const where = `WHERE ${filters.join(' AND ')}`;
+  // groupBy=team：按「队伍」分页而不是按「报名行」分页。
+  // 否则一条队伍报名很多项时会被切到不同页，前端按队伍分组渲染就会出现同一队伍在多页重复出现、条数被拆开。
+  if (url.searchParams.get('groupBy') === 'team') {
+    // 队伍维度分页：先分页出「本页队伍」，再一次性取回这些队伍的全部报名行。
+    // 用 CTE + JOIN 而不是 IN (...) 拼队伍 id，避免撞上 D1 单查询 100 个绑定参数上限。
+    const teamRows = await env.REGISTRATION_DB.prepare(`SELECT r.club_id AS club_id, COALESCE(r.team_profile_id, '') AS team_id,
+        COUNT(*) AS row_cnt, MAX(r.created_at) AS last_at
+      FROM registrations r ${where}
+      GROUP BY r.club_id, COALESCE(r.team_profile_id, '')
+      ORDER BY last_at DESC, club_id ASC`).bind(...values).all<Row>();
+    const teams = teamRows.results || [];
+    const totalTeams = teams.length;
+    const totalPages = Math.max(1, Math.ceil(totalTeams / pageSize));
+    const safePage = Math.min(page, totalPages);
+    const offset = (safePage - 1) * pageSize;
+    const totalRows = teams.reduce((sum, team) => sum + Number(team.row_cnt || 0), 0);
+    if (!teams.length) {
+      return { status: 200, data: { items: [], page: safePage, pageSize, total: 0, totalTeams: 0, totalPages, groupedByTeam: true } };
+    }
+    const rows = await env.REGISTRATION_DB.prepare(`WITH page_teams AS (
+        SELECT club_id, team_id FROM (
+          SELECT r.club_id AS club_id, COALESCE(r.team_profile_id, '') AS team_id, MAX(r.created_at) AS last_at
+          FROM registrations r ${where}
+          GROUP BY r.club_id, COALESCE(r.team_profile_id, '')
+          ORDER BY last_at DESC, club_id ASC
+          LIMIT ? OFFSET ?
+        )
+      )
+      SELECT r.*, CASE WHEN u.competition_id IS NULL THEN 0 ELSE 1 END AS edit_unlocked, u.unlocked_at
+      FROM registrations r
+      JOIN page_teams pt ON pt.club_id = r.club_id AND pt.team_id = COALESCE(r.team_profile_id, '')
+      LEFT JOIN club_registration_edit_unlocks u ON u.competition_id = r.competition_id AND u.club_id = r.club_id AND u.team_scope = COALESCE(r.team_profile_id, '')
+      ${where} ORDER BY r.created_at DESC, r.id DESC`).bind(...values, pageSize, offset, ...values).all<Row>();
+    const items = (rows.results || []).map(row => ({ ...row, athletes: parseAthletes(row.athletes) }));
+    return { status: 200, data: { items, page: safePage, pageSize, total: totalRows, totalTeams, totalPages, groupedByTeam: true } };
+  }
+  const count = await env.REGISTRATION_DB.prepare(`SELECT COUNT(*) AS total FROM registrations r ${where}`).bind(...values).first<Row>(); const rows = await env.REGISTRATION_DB.prepare(`SELECT r.*, CASE WHEN u.competition_id IS NULL THEN 0 ELSE 1 END AS edit_unlocked, u.unlocked_at
     FROM registrations r LEFT JOIN club_registration_edit_unlocks u ON u.competition_id = r.competition_id AND u.club_id = r.club_id AND u.team_scope = COALESCE(r.team_profile_id, '')
     ${where} ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?`).bind(...values,pageSize,(page - 1) * pageSize).all<Row>(); const items = (rows.results || []).map(row => ({ ...row, athletes: parseAthletes(row.athletes) })); return { status: 200, data: { items, page, pageSize, total: Number(count?.total || 0) } };
 }

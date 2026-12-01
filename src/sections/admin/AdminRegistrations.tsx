@@ -15,6 +15,7 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
   const [detail, setDetail] = useState<Registration | null>(null);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [totalTeams, setTotalTeams] = useState(0);
   const [teamMap, setTeamMap] = useState<Record<string, TeamProfile>>({});
   const [expandedClubs, setExpandedClubs] = useState<Set<string>>(new Set());
   const [showByClub, setShowByClub] = useState(true);
@@ -25,9 +26,11 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
 
   const loadRegistrations = () => {
     if (!competitionId) return;
-    registrationStore.getAdminPage({ competitionId, page, pageSize }).then(result => {
+    // 按队伍分页：同一队伍的报名永远在同一页、条数完整，不会被切成两半
+    registrationStore.getAdminPage({ competitionId, page, pageSize, groupByTeam: true }).then(result => {
       setList(result.items);
       setTotal(result.total);
+      setTotalTeams(result.totalTeams ?? 0);
     });
   };
 
@@ -72,11 +75,14 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
 
   const registeredTeams = new Set(list.map(reg => `${reg.clubId}:${reg.teamProfileId || ''}`)).size;
   const registeredAthleteTimes = list.reduce((sum, reg) => sum + reg.athletes.length, 0);
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  // 分页按队伍维度计算
+  const totalPages = Math.max(1, Math.ceil(totalTeams / pageSize));
 
   useEffect(() => {
+    // totalTeams 未加载完成时不做校正，避免把用户当前页强行拉回第 1 页
+    if (!totalTeams) return;
     if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
+  }, [page, totalPages, totalTeams]);
 
   const unlockClubRegistration = async (group: { key: string; clubId: string; regs: Registration[] }) => {
     const first = group.regs[0];
@@ -111,12 +117,13 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
     setActionError('');
     setExporting(true);
     try {
-      const exportPageSize = 100;
-      const first = await registrationStore.getAdminPage({ competitionId, page: 1, pageSize: exportPageSize });
+      // 按队伍分页拉全量：同一队伍的报名在一页内完整，不会重复也不会漏
+      const exportPageSize = 50;
+      const first = await registrationStore.getAdminPage({ competitionId, page: 1, pageSize: exportPageSize, groupByTeam: true });
       const all = [...first.items];
-      const exportPages = Math.max(1, Math.ceil(first.total / exportPageSize));
+      const exportPages = Math.max(1, first.totalPages ?? Math.ceil((first.totalTeams ?? 0) / exportPageSize));
       for (let exportPage = 2; exportPage <= exportPages; exportPage += 1) {
-        const result = await registrationStore.getAdminPage({ competitionId, page: exportPage, pageSize: exportPageSize });
+        const result = await registrationStore.getAdminPage({ competitionId, page: exportPage, pageSize: exportPageSize, groupByTeam: true });
         all.push(...result.items);
       }
 
@@ -188,7 +195,7 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
         {[
-          { label: '本页队伍', value: registeredTeams, icon: Users, cls: 'text-blue-700 bg-blue-50 border-blue-100' },
+          { label: '参赛队伍', value: totalTeams, icon: Users, cls: 'text-blue-700 bg-blue-50 border-blue-100' },
           { label: '报名项目', value: total, icon: Swords, cls: 'text-emerald-700 bg-emerald-50 border-emerald-100' },
           { label: '本页人次', value: registeredAthleteTimes, icon: Users, cls: 'text-violet-700 bg-violet-50 border-violet-100' },
         ].map(item => {
@@ -257,7 +264,7 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
       )}
 
       <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
-        <div className="text-xs text-slate-400">当前页显示 {filtered.length} 条，共 {total} 个报名项目</div>
+        <div className="text-xs text-slate-400">当前页显示 {filtered.length} 条报名记录、{registeredTeams} 支队伍，共 {totalTeams} 支队伍 / {total} 个报名项目</div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setPage(previous => Math.max(1, previous - 1))} disabled={page <= 1} className="h-8 gap-1 text-xs">
             <ChevronLeft className="w-3.5 h-3.5" />上一页

@@ -759,23 +759,26 @@ export const registrationStore = {
     const { data } = await supabase.from(TABLES.registrations).select('*').eq('competition_id', cid);
     return (data || []).map(mapRegistration);
   },
-  async getAdminPage(input: { competitionId: string; page?: number; pageSize?: number; status?: Registration['status']; eventId?: string; groupId?: string; clubId?: string }): Promise<{ items: Registration[]; page: number; pageSize: number; total: number }> {
+  async getAdminPage(input: { competitionId: string; page?: number; pageSize?: number; status?: Registration['status']; eventId?: string; groupId?: string; clubId?: string; groupByTeam?: boolean }): Promise<{ items: Registration[]; page: number; pageSize: number; total: number; totalTeams?: number; totalPages?: number }> {
     const params = new URLSearchParams({
       competitionId: input.competitionId,
       page: String(input.page || 1),
       pageSize: String(input.pageSize || 50),
     });
+    if (input.groupByTeam) params.set('groupBy', 'team');
     if (input.status) params.set('status', input.status);
     if (input.eventId) params.set('eventId', input.eventId);
     if (input.groupId) params.set('groupId', input.groupId);
     if (input.clubId) params.set('clubId', input.clubId);
-    const { data, error } = await apiWorkflow<{ items?: Record<string, unknown>[]; page?: number; pageSize?: number; total?: number }>(`/admin/registrations?${params}`);
+    const { data, error } = await apiWorkflow<{ items?: Record<string, unknown>[]; page?: number; pageSize?: number; total?: number; totalTeams?: number; totalPages?: number }>(`/admin/registrations?${params}`);
     if (error) throw error;
     return {
       items: (data?.items || []).map(mapRegistration),
       page: data?.page || input.page || 1,
       pageSize: data?.pageSize || input.pageSize || 50,
       total: data?.total || 0,
+      totalTeams: data?.totalTeams,
+      totalPages: data?.totalPages,
     };
   },
   async getByEvent(eid: string): Promise<Registration[]> {
