@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Edit2, Trash2, UserCheck, GraduationCap, User, Camera, X, AlertCircle, CheckCircle, ImageIcon } from 'lucide-react';
+import { Plus, Edit2, Trash2, UserCheck, GraduationCap, User, Camera, X, AlertCircle, CheckCircle, ImageIcon, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { leaderStore, coachStore, athleteStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { validateIdCard, extractBirthDate, extractGender } from '@/lib/idCardValidator';
 import { compressImageFile } from '@/lib/imageCompress';
+import ClubAthleteBatchDialog from './ClubAthleteBatchDialog';
 import type { TeamLeader, Coach, Athlete } from '@/types';
 
 interface Props { clubId: string; competitionId: string; teamProfileId: string }
@@ -47,6 +48,8 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
   const [idCardPreview, setIdCardPreview] = useState<string | null>(null);
   const [idCardPhotoUploading, setIdCardPhotoUploading] = useState(false);
   const [deleteAthleteId, setDeleteAthleteId] = useState<string | null>(null);
+  // 批量上传运动员弹窗
+  const [batchDialog, setBatchDialog] = useState(false);
   // 居中提示（必填校验），比角落 toast 更醒目
   const [alertMsg, setAlertMsg] = useState<string | null>(null);
   const showAlert = (message: string) => setAlertMsg(message);
@@ -394,6 +397,7 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
         <AthletesTab
           athletes={athletes}
           onAdd={() => openAthlete()}
+          onBatch={() => setBatchDialog(true)}
           onEdit={openAthlete}
           onDelete={setDeleteAthleteId}
         />
@@ -412,6 +416,16 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
           onDelete={setDeleteLeaderId}
         />
       </Tabs>
+
+      {/* 批量上传运动员弹窗 */}
+      <ClubAthleteBatchDialog
+        open={batchDialog}
+        onOpenChange={setBatchDialog}
+        clubId={clubId}
+        competitionId={competitionId}
+        teamProfileId={teamProfileId}
+        onDone={() => { load(); toast.success('批量导入完成'); }}
+      />
 
       {/* Leader Dialog */}
       <Dialog open={lDialog} onOpenChange={setLDialog}>
@@ -634,16 +648,20 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
 interface AthletesTabProps {
   athletes: Athlete[];
   onAdd: () => void;
+  onBatch: () => void;
   onEdit: (a: Athlete) => void;
   onDelete: (id: string) => void;
 }
 
-function AthletesTab({ athletes, onAdd, onEdit, onDelete }: AthletesTabProps) {
+function AthletesTab({ athletes, onAdd, onBatch, onEdit, onDelete }: AthletesTabProps) {
   return (
     <TabsContent value="athletes" className="p-3 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 sm:mb-4 gap-2">
         <span className="text-sm text-slate-600">共 {athletes.length} 名运动员</span>
         <div className="flex gap-2">
+          <Button size="sm" onClick={onBatch} variant="outline" className="gap-1.5 border-blue-200 text-blue-700 hover:bg-blue-50">
+            <Upload className="w-3.5 h-3.5" />批量上传
+          </Button>
           <Button size="sm" onClick={onAdd} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
             <Plus className="w-3.5 h-3.5" />添加
           </Button>

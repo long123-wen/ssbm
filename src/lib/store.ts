@@ -691,35 +691,53 @@ export const athleteStore = {
     }
     return mapAthlete(data);
   },
-  // 批量创建运动员
+  // 批量创建运动员（后端通用 data API 单次 payload 上限 200 行，超出自动分批）
   async batchCreate(inputs: Omit<Athlete, 'id'>[]): Promise<Athlete[]> {
     if (inputs.length === 0) return [];
 
-    const buildRows = (includeCompId: boolean, includeTeamProfileId: boolean) => inputs.map(input => {
-      const row: Record<string, any> = {
-        club_id: input.clubId, name: input.name, gender: input.gender,
-        birth_date: input.birthDate, id_card: input.idCard,
-        avatar_url: input.avatarUrl || null,
-        id_card_photo: input.idCardPhoto || null,
-      };
-      if (includeCompId && input.competitionId) row.competition_id = input.competitionId;
-      if (includeTeamProfileId && input.teamProfileId) row.team_profile_id = input.teamProfileId;
-      return row;
-    });
+    const insertChunk = async (chunk: Omit<Athlete, 'id'>[], includeCompId: boolean, includeTeamProfileId: boolean): Promise<Athlete[]> => {
+      const { data, error } = await supabase.from(TABLES.athletes)
+        .insert(chunk.map(input => {
+          const row: Record<string, any> = {
+            club_id: input.clubId, name: input.name, gender: input.gender,
+            birth_date: input.birthDate, id_card: input.idCard,
+            avatar_url: input.avatarUrl || null,
+            id_card_photo: input.idCardPhoto || null,
+          };
+          if (includeCompId && input.competitionId) row.competition_id = input.competitionId;
+          if (includeTeamProfileId && input.teamProfileId) row.team_profile_id = input.teamProfileId;
+          return row;
+        })).select();
+      if (error) throw error;
+      return (data || []).map((row: Record<string, unknown>) => mapAthlete(row));
+    };
 
-    const { data, error } = await supabase.from(TABLES.athletes).insert(buildRows(true, true)).select();
-    if (error) {
-      const removeCompetition = error.message?.includes('competition_id');
-      const removeTeamProfile = error.message?.includes('team_profile_id');
-      if (removeCompetition || removeTeamProfile) {
-        const { data: d2, error: e2 } = await supabase.from(TABLES.athletes)
-          .insert(buildRows(!removeCompetition, !removeTeamProfile)).select();
-        if (e2) throw e2;
-        return (d2 || []).map((row: Record<string, unknown>) => mapAthlete(row));
+    // 后端 payload 上限 200 行，分批提交
+    const CHUNK = 200;
+    if (inputs.length <= CHUNK) {
+      try {
+        return await insertChunk(inputs, true, true);
+      } catch (error: any) {
+        const removeCompetition = error?.message?.includes('competition_id');
+        const removeTeamProfile = error?.message?.includes('team_profile_id');
+        if (!removeCompetition && !removeTeamProfile) throw error;
+        return await insertChunk(inputs, !removeCompetition, !removeTeamProfile);
       }
-      throw error;
     }
-    return (data || []).map((row: Record<string, unknown>) => mapAthlete(row));
+
+    const all: Athlete[] = [];
+    for (let offset = 0; offset < inputs.length; offset += CHUNK) {
+      const chunk = inputs.slice(offset, offset + CHUNK);
+      try {
+        all.push(...await insertChunk(chunk, true, true));
+      } catch (error: any) {
+        const removeCompetition = error?.message?.includes('competition_id');
+        const removeTeamProfile = error?.message?.includes('team_profile_id');
+        if (!removeCompetition && !removeTeamProfile) throw error;
+        all.push(...await insertChunk(chunk, !removeCompetition, !removeTeamProfile));
+      }
+    }
+    return all;
   },
   async update(id: string, input: Partial<Athlete>): Promise<Athlete | null> {
     const patch: Record<string, any> = {};
