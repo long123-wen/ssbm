@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Trophy, MapPin, Calendar, Clock, Search, ChevronRight, LogOut, Loader2 } from 'lucide-react';
+import { Trophy, MapPin, Calendar, Clock, Search, ChevronRight, LogOut, Loader2, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { competitionStore } from '@/lib/store';
 import ThemeToggle from '@/components/ThemeToggle';
+import ClubChangePasswordDialog from './ClubChangePasswordDialog';
 import type { Competition, ClubAccount } from '@/types';
 import { isCompetitionRegOpen } from '@/lib/deadline';
 
@@ -40,6 +41,7 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [showChangePassword, setShowChangePassword] = useState(false);
 
   useEffect(() => {
     competitionStore.getAll().then(list => {
@@ -85,6 +87,13 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
         <Badge variant="outline" className="text-[11px] text-slate-600 border-slate-300 bg-white font-medium hidden sm:inline-flex">
           {club.clubName}
         </Badge>
+        <button
+          onClick={() => setShowChangePassword(true)}
+          className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-colors"
+          title="修改密码"
+        >
+          <KeyRound className="w-4 h-4" />
+        </button>
         <button
           onClick={onLogout}
           className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
@@ -161,6 +170,12 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
           </div>
         )}
       </main>
+
+      {/* 修改密码弹窗 */}
+      <ClubChangePasswordDialog
+        open={showChangePassword}
+        onOpenChange={setShowChangePassword}
+      />
     </div>
   );
 }

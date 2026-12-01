@@ -35,11 +35,15 @@ const HTTP_GENERIC: Record<string, string> = {
 const AUTH: Record<string, string> = {
   INVALID_CREDENTIALS: '用户名或密码错误',
   INVALID_PASSWORD: '密码长度需在 12-256 个字符之间',
+  PASSWORD_TOO_SHORT: '密码长度需在 6-256 个字符之间',
   PASSWORD_MISMATCH: '两次输入的密码不一致',
   PASSWORD_RESET_REQUIRED: '请先重置密码后再继续操作',
   PASSWORD_RESET_FAILED: '密码重置失败，请重试',
   INVALID_SESSION: '登录已失效，请重新登录',
   SENSITIVE_COLUMN: '不允许直接修改此敏感字段',
+  CURRENT_PASSWORD_MISMATCH: '当前密码不正确',
+  PASSWORD_CHANGE_FAILED: '密码修改失败，请重试',
+  PASSWORD_UNCHANGED: '新密码不能与当前密码相同',
 };
 
 // === 赛事 / 截止时间 ===

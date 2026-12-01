@@ -20,6 +20,7 @@ import {
 } from './_shared/workflows';
 import {
   audit,
+  changeClubPassword as changeClubPasswordHelper,
   clearSessionCookies,
   createSession,
   getSession,
@@ -138,8 +139,46 @@ async function resetPassword(request: Request, env: Env, id: string): Promise<Re
   return jsonResponse(request, env, id, { data: { role: 'admin', user, must_reset_password: false }, error: null }, 200);
 }
 
-async function sessionInfo(request: Request, env: Env, id: string): Promise<Response> {
-  assertMethod(request, 'GET');
+/**
+ * 俱乐部账号自助修改密码：必须提供正确的旧密码。
+ * 旧密码错误会计入限流（reset scope），防止暴力猜测。
+ */
+async function changeClubPassword(
+  request: Request,
+  env: Env,
+  id: string,
+  waitUntil: (promise: Promise<unknown>) => void,
+): Promise<Response> {
+  assertMethod(request, 'POST');
+  const actor = await requireSession(request, env, ['club']);
+  const body = await readJson<Record<string, unknown>>(request, 16 * 1024);
+  const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+  const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+  const confirmPassword = typeof body.confirmPassword === 'string' ? body.confirmPassword : '';
+  if (!currentPassword) throw new HttpError(400, 'Current password is required', 'INVALID_CREDENTIALS');
+  if (!newPassword || newPassword.length < 6 || newPassword.length > MAX_PASSWORD_LENGTH) {
+    throw new HttpError(422, 'Password must be 6-256 characters', 'PASSWORD_TOO_SHORT');
+  }
+  if (newPassword !== confirmPassword) throw new HttpError(422, 'Passwords do not match', 'PASSWORD_MISMATCH');
+  if (newPassword === currentPassword) {
+    throw new HttpError(422, 'New password must be different from the current one', 'PASSWORD_UNCHANGED');
+  }
+  // 限流：按账号维度限制旧密码猜测次数
+  await enforceRateLimit(env, request, 'reset', { username: actor.userId });
+  try {
+    const user = await changeClubPasswordHelper(env, actor, currentPassword, newPassword);
+    waitUntil(audit(env, id, request, actor, 'auth.club.password_changed', 'clubs', actor.userId));
+    waitUntil(clearAuthFailures(env, request, 'reset', { username: actor.userId }));
+    return jsonResponse(request, env, id, { data: { role: 'club', user }, error: null }, 200);
+  } catch (error) {
+    if (error instanceof HttpError && error.code === 'CURRENT_PASSWORD_MISMATCH') {
+      waitUntil(recordAuthFailure(env, request, 'reset', { username: actor.userId }));
+    }
+    throw error;
+  }
+}
+
+async function sessionInfo(request: Request, env: Env, id: string): Promise<Response> {  assertMethod(request, 'GET');
   const session = await getSession(request, env, portalPreference(request));
   if (!session) return jsonResponse(request, env, id, { data: null, error: null }, 200);
   const user = await loadSessionUser(env, session);
@@ -375,6 +414,9 @@ export const onRequest: PagesFunction<Env> = async context => {
     }
     if (segments[1] === 'auth' && segments[2] === 'logout' && segments.length === 3) return await logout(request, env, id);
     if (segments[1] === 'auth' && segments[2] === 'admin' && segments[3] === 'reset-password' && segments.length === 4) return await resetPassword(request, env, id);
+    if (segments[1] === 'auth' && segments[2] === 'club' && segments[3] === 'change-password' && segments.length === 4) {
+      return await changeClubPassword(request, env, id, context.waitUntil.bind(context));
+    }
     if (segments[1] === 'auth' && segments[2] === 'session' && segments.length === 3) return await sessionInfo(request, env, id);
     if (segments[1] === 'storage' && segments.length >= 5) {
       return await storage(request, env, id, segments, context.waitUntil.bind(context));

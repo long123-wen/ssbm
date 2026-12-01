@@ -276,6 +276,42 @@ export async function loadSessionUser(env: Env, session: SessionPrincipal): Prom
   return stripSecrets(row);
 }
 
+/**
+ * 俱乐部账号自助修改密码：必须提供正确的旧密码。
+ * - 旧密码校验通过后，密码以 PBKDF2(100k) 重新哈希写入
+ * - 旧哈希若为 SHA-256 旧格式，会在本次改密时自动升级为 PBKDF2
+ * - 改密后吊销该账号的其他会话（当前会话保留，用户可继续操作）
+ */
+export async function changeClubPassword(
+  env: Env,
+  session: SessionPrincipal,
+  currentPassword: string,
+  newPassword: string,
+): Promise<Row | null> {
+  if (session.role !== 'club') throw new HttpError(403, 'Only club accounts can change this password', 'FORBIDDEN');
+  const row = await env.REGISTRATION_DB.prepare('SELECT id, password_hash FROM clubs WHERE id = ? LIMIT 1')
+    .bind(session.userId).first<Row>();
+  if (!row || typeof row.password_hash !== 'string') {
+    throw new HttpError(404, 'Account not found', 'NOT_FOUND');
+  }
+  if (!(await verifyPassword(currentPassword, row.password_hash))) {
+    throw new HttpError(403, 'Current password is incorrect', 'CURRENT_PASSWORD_MISMATCH');
+  }
+  const hashed = await hashPassword(newPassword);
+  const now = new Date().toISOString();
+  const result = await env.REGISTRATION_DB.prepare(
+    'UPDATE clubs SET password_hash = ?, updated_at = ? WHERE id = ? AND is_approved = 1',
+  ).bind(hashed, now, session.userId).run();
+  if (!result.meta?.changes) {
+    throw new HttpError(409, 'Password change could not be completed', 'PASSWORD_CHANGE_FAILED');
+  }
+  // 改密后吊销该账号的其他活跃会话，防止旧会话被盗用
+  await env.REGISTRATION_DB.prepare(
+    'UPDATE sessions SET revoked_at = ? WHERE user_type = \'club\' AND user_id = ? AND id <> ? AND revoked_at IS NULL',
+  ).bind(now, session.userId, session.sessionId).run();
+  return loadSessionUser(env, session);
+}
+
 export async function audit(
   env: Env,
   requestId: string,

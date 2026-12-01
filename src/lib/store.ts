@@ -293,6 +293,17 @@ export const clubStore = {
       apiAuth.logoutKeepalive();
     }
   },
+  /** 自助修改密码（需提供正确的旧密码） */
+  async changePassword(currentPassword: string, newPassword: string, confirmPassword: string): Promise<ClubAccount | null> {
+    const { data, error } = await apiAuth.clubChangePassword(currentPassword, newPassword, confirmPassword);
+    if (error) throw error;
+    if (!data) return null;
+    const row = ((data as Record<string, unknown>).club || (data as Record<string, unknown>).user || data) as Record<string, unknown>;
+    const club = mapClub(row);
+    // 同步本地身份缓存，避免侧边栏显示旧信息
+    this.setCurrent(club);
+    return club;
+  },
   getCurrent(): ClubAccount | null {
     try { return JSON.parse(localStorage.getItem('rj_current_club') || 'null'); } catch { return null; }
   },

@@ -369,6 +369,8 @@ export const apiAuth = {
     jsonRequest<Record<string, unknown>>('/auth/admin/reset-password', { password, confirmPassword }),
   clubLogin: (username: string, password: string) =>
     jsonRequest<Record<string, unknown>>('/auth/club/login', { username, password }),
+  clubChangePassword: (currentPassword: string, newPassword: string, confirmPassword: string) =>
+    jsonRequest<Record<string, unknown>>('/auth/club/change-password', { currentPassword, newPassword, confirmPassword }),
   logout: () => jsonRequest<null>('/auth/logout'),
   session: () => request<Record<string, unknown>>('/auth/session', { method: 'GET' }),
   logoutKeepalive(): void {
