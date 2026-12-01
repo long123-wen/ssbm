@@ -805,7 +805,8 @@ export const registrationStore = {
     return { unlocked: Boolean(data?.unlocked), unlockedAt: data?.unlockedAt || undefined };
   },
   async replaceForUnlockedCompetition(input: { competitionId: string; teamProfileId?: string; registrations: Array<{ competitionId?: string; eventId: string; groupId: string; athleteIds: string[] }> }): Promise<{ replaced: number; deleted: number; status: Registration['status'] }> {
-    const { data, error } = await apiWorkflow<{ replaced: number; deleted: number; status: Registration['status'] }>('/club/registrations/replace', input);
+    // 86 项级别的整单替换需要逐项校验 + 批量写入，单独放宽到 120s；正常报名仍走默认 60s。
+    const { data, error } = await apiWorkflow<{ replaced: number; deleted: number; status: Registration['status'] }>('/club/registrations/replace', input, { timeoutMs: 120_000 });
     if (error || !data) throw error || new Error('修改后的报名清单未返回结果');
     invalidate('group:');
     return data;

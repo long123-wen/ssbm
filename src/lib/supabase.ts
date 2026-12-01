@@ -51,7 +51,7 @@ type UploadOptions = {
   contentType?: string;
 };
 
-const API_TIMEOUT_MS = 15_000;
+const API_TIMEOUT_MS = 60_000;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const configuredApiBase = String(import.meta.env.VITE_API_BASE_URL || '/api').trim();
 const API_BASE_URL = (configuredApiBase || '/api').replace(/\/+$/, '');
@@ -131,9 +131,9 @@ async function parseResponse(response: Response): Promise<unknown> {
   }
 }
 
-async function request<T>(path: string, init: RequestInit): Promise<ApiResult<T>> {
+async function request<T>(path: string, init: RequestInit, timeoutMs: number = API_TIMEOUT_MS): Promise<ApiResult<T>> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const portal = currentPortal();
@@ -180,7 +180,7 @@ async function request<T>(path: string, init: RequestInit): Promise<ApiResult<T>
   }
 }
 
-function jsonRequest<T>(path: string, body?: unknown, init: RequestInit = {}): Promise<ApiResult<T>> {
+function jsonRequest<T>(path: string, body?: unknown, init: RequestInit = {}, timeoutMs: number = API_TIMEOUT_MS): Promise<ApiResult<T>> {
   // 用 Headers 实例合并，避免 apiWorkflow 传入的 Headers 对象被对象展开丢字段
   // （幂等键 / Content-Type 会静默消失）
   const headers = new Headers(init.headers as HeadersInit | undefined);
@@ -190,12 +190,14 @@ function jsonRequest<T>(path: string, body?: unknown, init: RequestInit = {}): P
     method: init.method || 'POST',
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  }, timeoutMs);
 }
 
 type ApiWorkflowOptions = Omit<RequestInit, 'body' | 'headers'> & {
   headers?: HeadersInit;
   idempotency?: boolean;
+  /** 大批量写入可单独放宽超时；默认 60s */
+  timeoutMs?: number;
 };
 
 function createIdempotencyKey(): string {
@@ -208,15 +210,16 @@ function createIdempotencyKey(): string {
  * mutation with a fresh Idempotency-Key.
  */
 export function apiWorkflow<T>(path: string, body?: unknown, options: ApiWorkflowOptions = {}): Promise<ApiResult<T>> {
-  const method = (options.method || (body === undefined ? 'GET' : 'POST')).toUpperCase();
+  const { timeoutMs, idempotency, ...requestInit } = options;
+  const method = (requestInit.method || (body === undefined ? 'GET' : 'POST')).toUpperCase();
   const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(method);
-  const headers = new Headers(options.headers);
-  if (mutation && options.idempotency !== false) headers.set('Idempotency-Key', createIdempotencyKey());
+  const headers = new Headers(requestInit.headers);
+  if (mutation && idempotency !== false) headers.set('Idempotency-Key', createIdempotencyKey());
 
   if (body === undefined) {
-    return request<T>(path, { ...options, method, headers });
+    return request<T>(path, { ...requestInit, method, headers }, timeoutMs);
   }
-  return jsonRequest<T>(path, body, { ...options, method, headers });
+  return jsonRequest<T>(path, body, { ...requestInit, method, headers }, timeoutMs);
 }
 
 class QueryBuilder implements PromiseLike<ApiResult<any>> {
