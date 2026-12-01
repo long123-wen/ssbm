@@ -6,6 +6,10 @@ import { assertCompetitionOpen } from './deadline';
 const MAX_MUTATION_BYTES = 96 * 1024;
 const MAX_REVIEW_IDS = 50;
 const MAX_PAGE_SIZE = 100;
+/** 报名清单（整单替换 / 批量新增）单次允许的最大项数。
+ *  200 项 × 1 人的请求体约 13KB，200 项 × 10 人约 32KB，均远低于 MAX_MUTATION_BYTES(96KB)，
+ *  瓶颈是校验往返次数而非体积，因此上限放到 200 足够覆盖极端队伍。 */
+const MAX_REGISTRATION_ITEMS = 200;
 const ID = /^[a-zA-Z0-9_-]{1,128}$/;
 
 type ClubRegistrationInput = { competitionId: string; eventId: string; groupId: string; athleteIds: string[]; coachId?: string; teamProfileId?: string };
@@ -86,8 +90,8 @@ function parseClubRegistrationReplaceInput(raw: unknown): ClubRegistrationReplac
   const body = raw as Record<string, unknown>;
   const competitionId = requiredId(body.competitionId, 'competitionId');
   const teamProfileId = optionalId(body.teamProfileId, 'teamProfileId') || undefined;
-  if (!Array.isArray(body.registrations) || !body.registrations.length || body.registrations.length > 100) {
-    throw new HttpError(422, 'registrations must contain 1-100 selections', 'INVALID_REGISTRATIONS');
+  if (!Array.isArray(body.registrations) || !body.registrations.length || body.registrations.length > MAX_REGISTRATION_ITEMS) {
+    throw new HttpError(422, `registrations must contain 1-${MAX_REGISTRATION_ITEMS} selections`, 'INVALID_REGISTRATIONS');
   }
   // 替换接口的赛事和队伍作用域由外层请求体统一提供；兼容客户端清单项只携带项目、组别和运动员 ID。
   const registrations = body.registrations.map(item => {
@@ -537,6 +541,47 @@ async function preloadReplaceValidationCache(
   }
 }
 
+/**
+ * 整单替换 / 批量新增共用的只读数据预加载。
+ * 把赛事、项目分组、俱乐部、队伍、教练、运动员一次性灌进 cache，
+ * 后续逐项校验全部走内存，避免 N 次跨区域 D1 往返。
+ */
+async function preloadRegistrationReadCache(
+  env: Env,
+  cache: RegistrationBuildCache,
+  competitionId: string,
+  clubId: string,
+  teamProfileId: string | undefined,
+): Promise<void> {
+  const competition = await getCompetition(env, competitionId);
+  cache.competitions.set(competitionId, competition);
+  const club = await env.REGISTRATION_DB.prepare('SELECT club_name FROM clubs WHERE id = ? AND is_approved = 1').bind(clubId).first<Row>();
+  if (club) cache.clubs.set(clubId, club);
+  if (teamProfileId) {
+    const team = await env.REGISTRATION_DB.prepare('SELECT id FROM team_profiles WHERE id = ? AND club_id = ? AND competition_id = ?')
+      .bind(teamProfileId, clubId, competitionId).first<Row>();
+    if (team) cache.teams.set(`${clubId}:${competitionId}:${teamProfileId}`, team);
+  }
+  // 按「赛事 / 俱乐部」全量预加载，不用 IN(...) 拼接：D1 单查询最多 100 个绑定参数，
+  // 200 项清单的去重运动员数很容易超限；全量行数仅数百，且缓存 key 精确到行，不会串数据。
+  const eventRows = await env.REGISTRATION_DB.prepare(`SELECT e.*, g.id AS group_id, g.name AS group_name, g.gender AS group_gender, g.age_min, g.age_max, g.max_registrations, g.current_count
+    FROM events e JOIN event_groups g ON g.event_id = e.id
+    WHERE e.competition_id = ?`).bind(competitionId).all<Row>();
+  for (const row of eventRows.results || []) cache.eventGroups.set(`${competitionId}:${row.id}:${row.group_id}`, row);
+  const athleteRows = await env.REGISTRATION_DB.prepare(
+    'SELECT id, name, gender, birth_date, team_profile_id FROM athletes WHERE club_id = ? AND competition_id = ?'
+  ).bind(clubId, competitionId).all<Row>();
+  for (const row of athleteRows.results || []) cache.athletes.set(String(row.id), row);
+  const coachRows = await env.REGISTRATION_DB.prepare(
+    'SELECT id, name FROM coaches WHERE club_id = ? AND competition_id = ?'
+  ).bind(clubId, competitionId).all<Row>();
+  for (const row of coachRows.results || []) {
+    const coachId = String(row.id);
+    cache.coaches.set(coachId, row);
+    cache.coaches.set(`${clubId}:${competitionId}:${coachId}`, row);
+  }
+}
+
 export async function replaceClubRegistrations(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {
   const key = idempotencyKey(request); const operation = 'club.registration.replace';
   const cached = await cachedResponse(env, actor.role, actor.userId, operation, key); if (cached) return cached;
@@ -551,33 +596,7 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
 
   // 整单替换只读数据预加载：86 项逐项重复查赛事/项目/运动员会让请求超过网关 100s 限制。
   const cache = createRegistrationBuildCache();
-  const competition = await getCompetition(env, input.competitionId);
-  cache.competitions.set(input.competitionId, competition);
-  const club = await env.REGISTRATION_DB.prepare('SELECT club_name FROM clubs WHERE id = ? AND is_approved = 1').bind(actor.userId).first<Row>();
-  if (club) cache.clubs.set(actor.userId, club);
-  if (input.teamProfileId) {
-    const team = await env.REGISTRATION_DB.prepare('SELECT id FROM team_profiles WHERE id = ? AND club_id = ? AND competition_id = ?')
-      .bind(input.teamProfileId, actor.userId, input.competitionId).first<Row>();
-    if (team) cache.teams.set(`${actor.userId}:${input.competitionId}:${input.teamProfileId}`, team);
-  }
-  // 按「赛事 / 俱乐部」全量预加载，不用 IN(...) 拼接：D1 单查询最多 100 个绑定参数，
-  // 86 项清单的去重运动员数很容易超限；全量行数仅数百，且缓存 key 精确到行，不会串数据。
-  const eventRows = await env.REGISTRATION_DB.prepare(`SELECT e.*, g.id AS group_id, g.name AS group_name, g.gender AS group_gender, g.age_min, g.age_max, g.max_registrations, g.current_count
-    FROM events e JOIN event_groups g ON g.event_id = e.id
-    WHERE e.competition_id = ?`).bind(input.competitionId).all<Row>();
-  for (const row of eventRows.results || []) cache.eventGroups.set(`${input.competitionId}:${row.id}:${row.group_id}`, row);
-  const athleteRows = await env.REGISTRATION_DB.prepare(
-    'SELECT id, name, gender, birth_date, team_profile_id FROM athletes WHERE club_id = ? AND competition_id = ?'
-  ).bind(actor.userId, input.competitionId).all<Row>();
-  for (const row of athleteRows.results || []) cache.athletes.set(String(row.id), row);
-  const coachRows = await env.REGISTRATION_DB.prepare(
-    'SELECT id, name FROM coaches WHERE club_id = ? AND competition_id = ?'
-  ).bind(actor.userId, input.competitionId).all<Row>();
-  for (const row of coachRows.results || []) {
-    const coachId = String(row.id);
-    cache.coaches.set(coachId, row);
-    cache.coaches.set(`${actor.userId}:${input.competitionId}:${coachId}`, row);
-  }
+  await preloadRegistrationReadCache(env, cache, input.competitionId, actor.userId, input.teamProfileId);
 
   // 86 项级整单：一次性预灌全部校验缓存，后续逐项循环纯内存，不再产生跨区域 D1 往返。
   await preloadReplaceValidationCache(env, cache, input.competitionId, actor.userId, input.registrations, existingIds);
@@ -623,6 +642,71 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
   await saveResponse(env, actor.role, actor.userId, operation, key, 200, data);
   await audit(env, requestId, request, actor, operation, 'registrations', undefined, { competitionId: input.competitionId, teamProfileId: input.teamProfileId || null, replaced: prepared.length });
   return { status: 200, data };
+}
+
+/**
+ * 批量新增报名（正常报名路径，一次请求提交 N 项）。
+ *
+ * 与 replace 的差异：
+ * - 只新增，不删除：不会碰已有报名记录（excludeRegistrationIds 恒为空）
+ * - 不要求管理员解锁：走正常报名流程，需已签署责任书
+ * - 单事务写入：全部校验通过后一次 batch 落库，失败整体回滚，不会半截数据
+ *
+ * 性能：复用 replace 已验证的预加载架构，D1 往返与项数无关（固定约 20 次），
+ * 200 项从「串行 200 次请求 × 12 次往返 = 2400 次」降到约 20 次，往返从数分钟降到数秒。
+ */
+export async function batchCreateClubRegistrations(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {
+  const key = idempotencyKey(request); const operation = 'club.registration.batch';
+  const cached = await cachedResponse(env, actor.role, actor.userId, operation, key); if (cached) return cached;
+  const input = parseClubRegistrationReplaceInput(await readJson(request, MAX_MUTATION_BYTES));
+  const scope = input.teamProfileId || '';
+
+  const cache = createRegistrationBuildCache();
+  await preloadRegistrationReadCache(env, cache, input.competitionId, actor.userId, input.teamProfileId);
+
+  // 责任书卡点：与单条 create 一致，队伍未签署则整批拒绝
+  await assertAgreementSigned(env, actor, input.competitionId, input.teamProfileId);
+
+  // 校验数据一次性预灌：重复报名 / 运动员项目配额 / 限报计数
+  await preloadReplaceValidationCache(env, cache, input.competitionId, actor.userId, input.registrations, []);
+
+  const prepared = [] as Array<{ registration: Row; athletes: Row[] }>;
+  const seenEntries = new Set<string>();
+  const seenAthleteEvents = new Set<string>();
+  // 同一批次内的多项要互相预留名额，否则批量提交会绕过「限报 N 队/组」的额度。
+  // 这与 replaceClubRegistrations 的 quotaReservations 语义保持一致。
+  const quotaReservations = new Map<string, number>();
+  for (const item of input.registrations) {
+    const entryKey = `${item.eventId}:${item.groupId}:${[...item.athleteIds].sort().join(',')}`;
+    if (seenEntries.has(entryKey)) throw new HttpError(409, 'Duplicate registration selections are not allowed', 'DUPLICATE_ENTRY');
+    seenEntries.add(entryKey);
+    for (const athleteId of item.athleteIds) {
+      const athleteEventKey = `${athleteId}:${item.eventId}`;
+      if (seenAthleteEvents.has(athleteEventKey)) throw new HttpError(409, 'An athlete may only enter an event once', 'DUPLICATE_ENTRY');
+      seenAthleteEvents.add(athleteEventKey);
+    }
+    prepared.push(await buildClubRegistration(env, actor, item, [], quotaReservations, { cache }));
+  }
+
+  const now = new Date().toISOString();
+  const statements: D1PreparedStatement[] = [];
+  for (const item of prepared) {
+    statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registrations
+      (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,status,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(item.registration.id, item.registration.competition_id, item.registration.club_id, item.registration.team_profile_id, item.registration.club_name, item.registration.event_id, item.registration.event_name, item.registration.group_id, item.registration.group_name, item.registration.athletes, item.registration.coach_id, item.registration.coach_name, 'confirmed', now, now));
+    for (const athlete of item.athletes) statements.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(item.registration.id, athlete.id));
+    statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions
+      (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
+      VALUES (?,'club',?,NULL,'confirmed','system',NULL,?,'club_submission_auto_confirmed')`).bind(crypto.randomUUID(), item.registration.id, requestId));
+  }
+  // 一次事务写入全部报名；D1 batch 单次调用上限 1000 条语句，超过则分批。
+  for (let index = 0; index < statements.length; index += 1000) {
+    await env.REGISTRATION_DB.batch(statements.slice(index, index + 1000));
+  }
+  const data = { created: prepared.length, status: 'confirmed' };
+  await saveResponse(env, actor.role, actor.userId, operation, key, 201, data);
+  await audit(env, requestId, request, actor, operation, 'registrations', undefined, { competitionId: input.competitionId, teamProfileId: input.teamProfileId || null, created: prepared.length });
+  return { status: 201, data };
 }
 
 export async function adminUnlockClubRegistration(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {

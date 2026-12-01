@@ -17,6 +17,7 @@ import {
   resubmitClubRegistration,
   reviewBatch,
   updateClubRegistration,
+  batchCreateClubRegistrations,
 } from './_shared/workflows';
 import {
   audit,
@@ -341,6 +342,7 @@ export const onRequest: PagesFunction<Env> = async context => {
       let result: { status: number; data: unknown };
       if (segments.length === 4 && segments[3] === 'edit-state' && request.method === 'GET') result = await getClubRegistrationEditState(request, env, actor);
       else if (segments.length === 4 && segments[3] === 'replace' && request.method === 'POST') result = await replaceClubRegistrations(request, env, actor, id);
+      else if (segments.length === 4 && segments[3] === 'batch' && request.method === 'POST') result = await batchCreateClubRegistrations(request, env, actor, id);
       else if (segments.length === 3 && request.method === 'POST') result = await createClubRegistration(request, env, actor, id);
       else if (segments.length === 3 && segments[3] === undefined && request.method === 'DELETE') result = await cancelClubRegistrations(request, env, actor, id);
       else if (segments.length === 4 && request.method === 'PUT') result = await updateClubRegistration(request, env, actor, segments[3], id);

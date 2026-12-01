@@ -825,6 +825,17 @@ export const registrationStore = {
     invalidate('group:');
     return data;
   },
+  /**
+   * 批量新增报名（正常报名路径）：一次请求提交整份清单，服务端单事务写入。
+   * 相比逐项 create：N 项只需 1 次 HTTP 往返 + 约 20 次 D1 往返，
+   * 200 项从数分钟降到数秒。超时放宽到 120s 留足余量。
+   */
+  async batchCreate(input: { competitionId: string; teamProfileId?: string; registrations: Array<{ competitionId?: string; eventId: string; groupId: string; athleteIds: string[] }> }): Promise<{ created: number; status: Registration['status'] }> {
+    const { data, error } = await apiWorkflow<{ created: number; status: Registration['status'] }>('/club/registrations/batch', input, { timeoutMs: 120_000 });
+    if (error || !data) throw error || new Error('批量报名未返回结果');
+    invalidate('group:');
+    return data;
+  },
   async unlockForAdmin(input: { competitionId: string; clubId: string; teamProfileId?: string }): Promise<void> {
     const { error } = await apiWorkflow('/admin/registrations/unlock', input);
     if (error) throw error;

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import {
   competitionStore, eventStore, groupStore,
-  athleteStore, registrationStore, checkLimitViolations, limitConfigStore, liabilityAgreementStore
+  athleteStore, registrationStore, limitConfigStore, liabilityAgreementStore
 } from '@/lib/store';
 import { isGroupEligible } from '@/lib/groupMatcher';
 import { CenterAlert } from '@/components/CenterAlert';
@@ -335,41 +335,33 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         registrationStore.getByClubAndTeam(club.id, teamProfileId).then(setExistingRegs).catch(() => {});
         return;
       }
+      // 提交前逐项本地快筛：只保留不依赖网络的状态判断（分组已满）。
+      // 限报判定交给服务端 batch 接口——它一次请求内完成全部校验，比前端 N 次查询更快也更准。
       let successCount = 0;
-      let failedItems: string[] = [];
-      for (const [index, reg] of tempRegs.entries()) {
+      const failedItems: string[] = [];
+      const pending = [] as typeof tempRegs;
+      for (const reg of tempRegs) {
         const grp = (groupsMap[reg.eventId] || []).find(g => g.id === reg.groupId);
         if (!adminEditUnlocked && grp && isGroupFull(grp)) {
           failedItems.push(`「${reg.athletes.map(a => a.name).join('、')}-${reg.eventName}」分组已满`);
           continue;
         }
+        pending.push(reg);
+      }
 
-        // 最终三维度限报校验
-        const limitErrors = await checkLimitViolations(
-          selCompId, club.id, teamProfileId, reg.eventId, reg.groupId, adminEditUnlocked ? [] : existingRegs
-        );
-        if (limitErrors.length > 0) {
-          failedItems.push(`「${reg.athletes.map(a => a.name).join('、')}-${reg.eventName}」${limitErrors.join('；')}`);
-          continue;
-        }
-
-        try {
-          await registrationStore.create({
+      if (pending.length > 0) {
+        // 一次请求提交整份清单：服务端预加载校验数据 + 单事务写入
+        const result = await registrationStore.batchCreate({
+          competitionId: selCompId,
+          ...(teamProfileId ? { teamProfileId } : {}),
+          registrations: pending.map(reg => ({
             competitionId: selCompId,
-            clubId: club.id,
-            clubName: club.clubName,
             eventId: reg.eventId,
-            eventName: reg.eventName,
             groupId: reg.groupId,
-            groupName: reg.groupName,
-            athletes: reg.athletes,
-            status: 'pending',
-            teamProfileId,
-          });
-          successCount++;
-        } catch (err: any) {
-          failedItems.push(`「${reg.athletes.map(a => a.name).join('、')}-${reg.eventName}」提交失败：${err?.message || '未知错误'}`);
-        }
+            athleteIds: reg.athletes.map(athlete => athlete.athleteId),
+          })),
+        });
+        successCount = result.created;
       }
 
       // 刷新分组人数
