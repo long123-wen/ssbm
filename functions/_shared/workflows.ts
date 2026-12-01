@@ -10,6 +10,29 @@ const ID = /^[a-zA-Z0-9_-]{1,128}$/;
 
 type ClubRegistrationInput = { competitionId: string; eventId: string; groupId: string; athleteIds: string[]; coachId?: string; teamProfileId?: string };
 type ClubRegistrationReplaceInput = { competitionId: string; teamProfileId?: string; registrations: ClubRegistrationInput[] };
+
+/** 整单替换场景的只读查询缓存：同一请求内重复查询只打一次 D1，避免 86 项超时。 */
+type RegistrationBuildCache = {
+  competitions: Map<string, Row>;
+  eventGroups: Map<string, Row>;
+  clubs: Map<string, Row>;
+  teams: Map<string, Row>;
+  coaches: Map<string, Row>;
+  athletes: Map<string, Row>;
+  limits: Map<string, Row[]>;
+  limitCounts: Map<string, number>;
+  duplicates: Map<string, Row | null>;
+  athleteQuotaCounts: Map<string, number>;
+};
+
+function createRegistrationBuildCache(): RegistrationBuildCache {
+  return {
+    competitions: new Map(), eventGroups: new Map(), clubs: new Map(), teams: new Map(),
+    coaches: new Map(), athletes: new Map(), limits: new Map(), limitCounts: new Map(),
+    duplicates: new Map(), athleteQuotaCounts: new Map(),
+  };
+}
+
 type ReviewType = 'club';
 type ReviewAction = 'confirmed' | 'rejected';
 
@@ -180,6 +203,7 @@ async function assertLimits(
   clubId: string,
   excludeRegistrationIds: string[] = [],
   quotaReservations?: Map<string, number>,
+  cache?: RegistrationBuildCache,
 ): Promise<void> {
   const count = input.athleteIds.length;
   // 上限：每队最多参赛人数
@@ -193,24 +217,38 @@ async function assertLimits(
   // 集体项目（is_individual = 0）的限额按「队伍」计数；个人项目仍按报名记录（人）计数。
   // 队伍身份优先 team_profile_id，旧数据无队伍时回退 club_id，与 D1 触发器保持一致。
   const individualEvent = event.is_individual !== false && Number(event.is_individual) !== 0;
-  const limits = await env.REGISTRATION_DB.prepare(`SELECT scope, target_id, max_registrations FROM limit_configs
-    WHERE competition_id = ? AND ((scope = 'event' AND target_id = ?) OR (scope = 'group' AND target_id = ?) OR (scope = 'team' AND target_id = ?))`)
-    .bind(input.competitionId, input.eventId, input.groupId, input.teamProfileId || clubId).all<Row>();
-  for (const limit of limits.results || []) {
+  const scopeTarget = input.teamProfileId || clubId;
+  const limitsKey = `${input.competitionId}:${input.eventId}:${input.groupId}:${scopeTarget}`;
+  let limits = cache?.limits.get(limitsKey);
+  if (!limits) {
+    const result = await env.REGISTRATION_DB.prepare(`SELECT scope, target_id, max_registrations FROM limit_configs
+      WHERE competition_id = ? AND ((scope = 'event' AND target_id = ?) OR (scope = 'group' AND target_id = ?) OR (scope = 'team' AND target_id = ?))`)
+      .bind(input.competitionId, input.eventId, input.groupId, scopeTarget).all<Row>();
+    limits = result.results || [];
+    cache?.limits.set(limitsKey, limits);
+  }
+  for (const limit of limits) {
     const max = Number(limit.max_registrations);
     // 留空 / 0 表示不限制（与管理端界面文案一致）
     if (!Number.isFinite(max) || max <= 0) continue;
     const where = limit.scope === 'event' ? 'event_id = ?' : limit.scope === 'group' ? 'group_id = ?' : input.teamProfileId ? 'team_profile_id = ?' : 'club_id = ?';
-    const target = limit.scope === 'event' ? input.eventId : limit.scope === 'group' ? input.groupId : input.teamProfileId || clubId;
+    const target = limit.scope === 'event' ? input.eventId : limit.scope === 'group' ? input.groupId : scopeTarget;
     const exclusionSql = excludeRegistrationIds.length ? ` AND id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})` : '';
     const countExpr = !individualEvent && limit.scope !== 'team'
       ? 'COUNT(DISTINCT COALESCE(NULLIF(team_profile_id, \'\'), club_id))'
       : 'COUNT(*)';
-    const count = await env.REGISTRATION_DB.prepare(`SELECT ${countExpr} AS total FROM registrations WHERE competition_id = ? AND ${where} AND status IN ('pending','confirmed')${exclusionSql}`).bind(input.competitionId, target, ...excludeRegistrationIds).first<Row>();
+    const countKey = `${limit.scope}:${target}:${individualEvent ? 'individual' : 'team'}:${excludeRegistrationIds.join(',')}`;
+    let used = cache?.limitCounts.get(countKey);
+    if (used === undefined) {
+      const row = await env.REGISTRATION_DB.prepare(`SELECT ${countExpr} AS total FROM registrations WHERE competition_id = ? AND ${where} AND status IN ('pending','confirmed')${exclusionSql}`)
+        .bind(input.competitionId, target, ...excludeRegistrationIds).first<Row>();
+      used = Number(row?.total || 0);
+      cache?.limitCounts.set(countKey, used);
+    }
     // 同一份替换清单里的多项要互相预留名额，避免逐项校验时都看到旧记录被排除后的空位。
     const reservationKey = `${limit.scope}:${target}`;
     const reserved = quotaReservations?.get(reservationKey) || 0;
-    if (Number(count?.total || 0) + reserved >= max) {
+    if (used + reserved >= max) {
       throw new HttpError(409, individualEvent ? 'Registration quota has been reached' : 'This event is full: only one entry per team is allowed', 'REGISTRATION_QUOTA_EXCEEDED');
     }
     quotaReservations?.set(reservationKey, reserved + 1);
@@ -239,47 +277,98 @@ async function buildClubRegistration(
   input: ClubRegistrationInput,
   excludeRegistrationIds: string[] = [],
   quotaReservations?: Map<string, number>,
-  options: { lockDeadline?: boolean; requireAgreement?: boolean } = {},
+  options: { lockDeadline?: boolean; requireAgreement?: boolean; cache?: RegistrationBuildCache } = {},
 ): Promise<{ registration: Row; athletes: Row[] }> {
-  const competition = await getCompetition(env, input.competitionId); assertCompetitionOpen(competition, new Date(), { lockDeadline: options.lockDeadline !== false });
+  const cache = options.cache || createRegistrationBuildCache();
+  const exclusionKey = excludeRegistrationIds.join(',');
+
+  let competition = cache.competitions.get(input.competitionId);
+  if (!competition) {
+    competition = await getCompetition(env, input.competitionId);
+    cache.competitions.set(input.competitionId, competition);
+  }
+  assertCompetitionOpen(competition, new Date(), { lockDeadline: options.lockDeadline !== false });
   if (options.requireAgreement) await assertAgreementSigned(env, actor, input.competitionId, input.teamProfileId);
-  const event = await getEventGroup(env, input.competitionId, input.eventId, input.groupId);
-  const club = await env.REGISTRATION_DB.prepare('SELECT club_name FROM clubs WHERE id = ? AND is_approved = 1').bind(actor.userId).first<Row>();
+
+  const eventKey = `${input.competitionId}:${input.eventId}:${input.groupId}`;
+  let event = cache.eventGroups.get(eventKey);
+  if (!event) {
+    event = await getEventGroup(env, input.competitionId, input.eventId, input.groupId);
+    cache.eventGroups.set(eventKey, event);
+  }
+
+  let club = cache.clubs.get(actor.userId);
+  if (!club) {
+    club = await env.REGISTRATION_DB.prepare('SELECT club_name FROM clubs WHERE id = ? AND is_approved = 1').bind(actor.userId).first<Row>();
+    if (club) cache.clubs.set(actor.userId, club);
+  }
   if (!club) throw new HttpError(403, 'Club is not approved', 'CLUB_NOT_ELIGIBLE');
+
   if (input.teamProfileId) {
-    const team = await env.REGISTRATION_DB.prepare('SELECT id FROM team_profiles WHERE id = ? AND club_id = ? AND competition_id = ?').bind(input.teamProfileId, actor.userId, input.competitionId).first<Row>();
+    const teamKey = `${actor.userId}:${input.competitionId}:${input.teamProfileId}`;
+    let team = cache.teams.get(teamKey);
+    if (!team) {
+      team = await env.REGISTRATION_DB.prepare('SELECT id FROM team_profiles WHERE id = ? AND club_id = ? AND competition_id = ?').bind(input.teamProfileId, actor.userId, input.competitionId).first<Row>();
+      if (team) cache.teams.set(teamKey, team);
+    }
     if (!team) throw new HttpError(422, 'Team does not belong to this club and competition', 'INVALID_OWNED_REFERENCE');
   }
+
   if (input.coachId) {
-    const coach = await env.REGISTRATION_DB.prepare('SELECT id, name FROM coaches WHERE id = ? AND club_id = ? AND competition_id = ?').bind(input.coachId, actor.userId, input.competitionId).first<Row>();
+    const coachKey = `${actor.userId}:${input.competitionId}:${input.coachId}`;
+    let coach = cache.coaches.get(coachKey);
+    if (!coach) {
+      coach = await env.REGISTRATION_DB.prepare('SELECT id, name FROM coaches WHERE id = ? AND club_id = ? AND competition_id = ?').bind(input.coachId, actor.userId, input.competitionId).first<Row>();
+      if (coach) cache.coaches.set(coachKey, coach);
+    }
     if (!coach) throw new HttpError(422, 'Coach does not belong to this club and competition', 'INVALID_OWNED_REFERENCE');
   }
-  const placeholders = input.athleteIds.map(() => '?').join(',');
-  const athleteRows = await env.REGISTRATION_DB.prepare(`SELECT id, name, gender, birth_date, team_profile_id FROM athletes WHERE id IN (${placeholders}) AND club_id = ? AND competition_id = ?`)
-    .bind(...input.athleteIds, actor.userId, input.competitionId).all<Row>();
-  const athletes = athleteRows.results || [];
+
+  const missingAthleteIds = input.athleteIds.filter(id => !cache.athletes.has(id));
+  if (missingAthleteIds.length) {
+    const placeholders = missingAthleteIds.map(() => '?').join(',');
+    const rows = await env.REGISTRATION_DB.prepare(`SELECT id, name, gender, birth_date, team_profile_id FROM athletes WHERE id IN (${placeholders}) AND club_id = ? AND competition_id = ?`)
+      .bind(...missingAthleteIds, actor.userId, input.competitionId).all<Row>();
+    for (const row of rows.results || []) cache.athletes.set(String(row.id), row);
+  }
+  const athletes = input.athleteIds.map(id => cache.athletes.get(id)).filter((row): row is Row => Boolean(row));
   if (athletes.length !== input.athleteIds.length) throw new HttpError(422, 'Every athlete must belong to the current club and competition', 'INVALID_ATHLETE_OWNERSHIP');
+
+  const isIndividual = event.is_individual !== false && Number(event.is_individual) !== 0;
   for (const athlete of athletes) {
     if (input.teamProfileId && athlete.team_profile_id !== input.teamProfileId) throw new HttpError(422, 'Athlete does not belong to the selected team', 'INVALID_ATHLETE_OWNERSHIP');
-    assertEligible(event, athlete, String(competition.start_date), event.is_individual !== false && Number(event.is_individual) !== 0);
-    const exclusionSql = excludeRegistrationIds.length ? ` AND r.id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})` : '';
-    const duplicate = await env.REGISTRATION_DB.prepare(`SELECT r.id FROM registration_athletes ra JOIN registrations r ON r.id = ra.registration_id
-      WHERE ra.athlete_id = ? AND r.competition_id = ? AND r.event_id = ? AND r.status IN ('pending','confirmed')${exclusionSql} LIMIT 1`).bind(athlete.id, input.competitionId, input.eventId, ...excludeRegistrationIds).first<Row>();
+    assertEligible(event, athlete, String(competition.start_date), isIndividual);
+
+    const duplicateKey = `${athlete.id}:${input.eventId}:${exclusionKey}`;
+    let duplicate = cache.duplicates.get(duplicateKey);
+    if (duplicate === undefined) {
+      const exclusionSql = excludeRegistrationIds.length ? ` AND r.id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})` : '';
+      duplicate = await env.REGISTRATION_DB.prepare(`SELECT r.id FROM registration_athletes ra JOIN registrations r ON r.id = ra.registration_id
+        WHERE ra.athlete_id = ? AND r.competition_id = ? AND r.event_id = ? AND r.status IN ('pending','confirmed')${exclusionSql} LIMIT 1`)
+        .bind(athlete.id, input.competitionId, input.eventId, ...excludeRegistrationIds).first<Row>() || null;
+      cache.duplicates.set(duplicateKey, duplicate);
+    }
     if (duplicate) throw new HttpError(409, 'An athlete is already entered in this event', 'DUPLICATE_ENTRY');
-    const isIndividual = event.is_individual !== false && Number(event.is_individual) !== 0;
+
     const max = Number(isIndividual ? competition.max_individual_events || 0 : competition.max_team_events || 0);
     if (max > 0) {
-      const exclusionSql = excludeRegistrationIds.length ? ` AND r.id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})` : '';
-      const entries = await env.REGISTRATION_DB.prepare(`SELECT COUNT(DISTINCT r.event_id) AS total
-        FROM registration_athletes ra
-        JOIN registrations r ON r.id = ra.registration_id
-        JOIN events historical_event ON historical_event.id = r.event_id
-        WHERE ra.athlete_id = ? AND r.competition_id = ? AND r.status IN ('pending','confirmed')
-          AND historical_event.is_individual = ?${exclusionSql}`)
-        .bind(athlete.id, input.competitionId, isIndividual ? 1 : 0, ...excludeRegistrationIds).first<Row>();
+      const quotaCountKey = `${athlete.id}:${isIndividual ? 'individual' : 'team'}:${exclusionKey}`;
+      let used = cache.athleteQuotaCounts.get(quotaCountKey);
+      if (used === undefined) {
+        const exclusionSql = excludeRegistrationIds.length ? ` AND r.id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})` : '';
+        const row = await env.REGISTRATION_DB.prepare(`SELECT COUNT(DISTINCT r.event_id) AS total
+          FROM registration_athletes ra
+          JOIN registrations r ON r.id = ra.registration_id
+          JOIN events historical_event ON historical_event.id = r.event_id
+          WHERE ra.athlete_id = ? AND r.competition_id = ? AND r.status IN ('pending','confirmed')
+            AND historical_event.is_individual = ?${exclusionSql}`)
+          .bind(athlete.id, input.competitionId, isIndividual ? 1 : 0, ...excludeRegistrationIds).first<Row>();
+        used = Number(row?.total || 0);
+        cache.athleteQuotaCounts.set(quotaCountKey, used);
+      }
       const quotaKey = `${athlete.id}:${isIndividual ? 'individual' : 'team'}`;
       const reserved = quotaReservations?.get(quotaKey) || 0;
-      if (Number(entries?.total || 0) + reserved >= max) {
+      if (used + reserved >= max) {
         throw new HttpError(
           409,
           isIndividual ? 'Individual event quota has been reached' : 'Team event quota has been reached',
@@ -289,6 +378,7 @@ async function buildClubRegistration(
       quotaReservations?.set(quotaKey, reserved + 1);
     }
   }
+
   // 混合组必须男女都有：按组别名含「混合」或组别性别为 mixed 判定
   const groupIsMixed = String(event.group_name || '').includes('混合') || String(event.group_gender || '').toLowerCase() === 'mixed';
   if (groupIsMixed) {
@@ -297,9 +387,18 @@ async function buildClubRegistration(
       throw new HttpError(422, '混合组必须至少包含一名男运动员和一名女运动员，请调整队员', 'MIXED_GROUP_NEEDS_BOTH_GENDERS');
     }
   }
-  await assertLimits(env, input, event, actor.userId, excludeRegistrationIds, quotaReservations);
-  const coach = input.coachId ? await env.REGISTRATION_DB.prepare('SELECT name FROM coaches WHERE id = ?').bind(input.coachId).first<Row>() : null;
-  return { athletes, registration: { id: crypto.randomUUID(), competition_id: input.competitionId, club_id: actor.userId, team_profile_id: input.teamProfileId || null, club_name: String(club.club_name), event_id: input.eventId, event_name: String(event.name), group_id: input.groupId, group_name: String(event.group_name), athletes: JSON.stringify(input.athleteIds.map(athleteId => ({ athleteId, name: athletes.find(item => item.id === athleteId)?.name }))), coach_id: input.coachId || null, coach_name: coach?.name || null, status: 'pending' } };
+
+  await assertLimits(env, input, event, actor.userId, excludeRegistrationIds, quotaReservations, cache);
+
+  let coach: Row | null = null;
+  if (input.coachId) {
+    coach = cache.coaches.get(input.coachId) || null;
+    if (!coach) {
+      coach = await env.REGISTRATION_DB.prepare('SELECT name FROM coaches WHERE id = ?').bind(input.coachId).first<Row>();
+      if (coach) cache.coaches.set(input.coachId, coach);
+    }
+  }
+  return { athletes, registration: { id: crypto.randomUUID(), competition_id: input.competitionId, club_id: actor.userId, team_profile_id: input.teamProfileId || null, club_name: String(club.club_name), event_id: input.eventId, event_name: String(event.name), group_id: input.groupId, group_name: String(event.group_name), athletes: JSON.stringify(input.athleteIds.map(athleteId => ({ athleteId, name: cache.athletes.get(athleteId)?.name }))), coach_id: input.coachId || null, coach_name: coach?.name || null, status: 'pending' } };
 }
 
 async function cachedResponse(env: Env, actorType: string, actorId: string, operation: string, key: string | null): Promise<{ status: number; data: unknown } | null> {
@@ -346,6 +445,46 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
   const existing = await env.REGISTRATION_DB.prepare(`SELECT id, status FROM registrations
     WHERE competition_id = ? AND club_id = ? AND COALESCE(team_profile_id, '') = ?`).bind(input.competitionId, actor.userId, scope).all<Row>();
   const existingIds = (existing.results || []).map(row => String(row.id));
+
+  // 整单替换只读数据预加载：86 项逐项重复查赛事/项目/运动员会让请求超过网关 100s 限制。
+  const cache = createRegistrationBuildCache();
+  const competition = await getCompetition(env, input.competitionId);
+  cache.competitions.set(input.competitionId, competition);
+  const club = await env.REGISTRATION_DB.prepare('SELECT club_name FROM clubs WHERE id = ? AND is_approved = 1').bind(actor.userId).first<Row>();
+  if (club) cache.clubs.set(actor.userId, club);
+  if (input.teamProfileId) {
+    const team = await env.REGISTRATION_DB.prepare('SELECT id FROM team_profiles WHERE id = ? AND club_id = ? AND competition_id = ?')
+      .bind(input.teamProfileId, actor.userId, input.competitionId).first<Row>();
+    if (team) cache.teams.set(`${actor.userId}:${input.competitionId}:${input.teamProfileId}`, team);
+  }
+  const eventPairs = [...new Set(input.registrations.map(item => `${item.eventId}:${item.groupId}`))]
+    .map(pair => { const [eventId, groupId] = pair.split(':'); return { eventId, groupId }; });
+  if (eventPairs.length) {
+    const eventIds = [...new Set(eventPairs.map(pair => pair.eventId))];
+    const groupIds = [...new Set(eventPairs.map(pair => pair.groupId))];
+    const rows = await env.REGISTRATION_DB.prepare(`SELECT e.*, g.id AS group_id, g.name AS group_name, g.gender AS group_gender, g.age_min, g.age_max, g.max_registrations, g.current_count
+      FROM events e JOIN event_groups g ON g.event_id = e.id
+      WHERE e.competition_id = ? AND e.id IN (${eventIds.map(() => '?').join(',')}) AND g.id IN (${groupIds.map(() => '?').join(',')})`)
+      .bind(input.competitionId, ...eventIds, ...groupIds).all<Row>();
+    for (const row of rows.results || []) cache.eventGroups.set(`${input.competitionId}:${row.id}:${row.group_id}`, row);
+  }
+  const athleteIds = [...new Set(input.registrations.flatMap(item => item.athleteIds))];
+  if (athleteIds.length) {
+    const rows = await env.REGISTRATION_DB.prepare(`SELECT id, name, gender, birth_date, team_profile_id FROM athletes WHERE id IN (${athleteIds.map(() => '?').join(',')}) AND club_id = ? AND competition_id = ?`)
+      .bind(...athleteIds, actor.userId, input.competitionId).all<Row>();
+    for (const row of rows.results || []) cache.athletes.set(String(row.id), row);
+  }
+  const coachIds = [...new Set(input.registrations.map(item => item.coachId).filter((id): id is string => Boolean(id)))];
+  if (coachIds.length) {
+    const rows = await env.REGISTRATION_DB.prepare(`SELECT id, name FROM coaches WHERE id IN (${coachIds.map(() => '?').join(',')}) AND club_id = ? AND competition_id = ?`)
+      .bind(...coachIds, actor.userId, input.competitionId).all<Row>();
+    for (const row of rows.results || []) {
+      const coachId = String(row.id);
+      cache.coaches.set(coachId, row);
+      cache.coaches.set(`${actor.userId}:${input.competitionId}:${coachId}`, row);
+    }
+  }
+
   const prepared = [] as Array<{ registration: Row; athletes: Row[] }>;
   // 同一份替换清单会在删除旧记录前逐项预校验，预留计数防止多项合计绕过个人/集体限额。
   const quotaReservations = new Map<string, number>();
@@ -360,7 +499,7 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
       if (seenAthleteEvents.has(athleteEventKey)) throw new HttpError(409, 'An athlete may only enter an event once', 'DUPLICATE_ENTRY');
       seenAthleteEvents.add(athleteEventKey);
     }
-    prepared.push(await buildClubRegistration(env, actor, item, existingIds, quotaReservations));
+    prepared.push(await buildClubRegistration(env, actor, item, existingIds, quotaReservations, { cache }));
   }
   const now = new Date().toISOString();
   const statements: D1PreparedStatement[] = [env.REGISTRATION_DB.prepare(`UPDATE order_books SET is_stale = 1, stale_at = ? WHERE competition_id = ? AND is_current = 1`).bind(now, input.competitionId)];
