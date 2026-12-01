@@ -560,32 +560,23 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
       .bind(input.teamProfileId, actor.userId, input.competitionId).first<Row>();
     if (team) cache.teams.set(`${actor.userId}:${input.competitionId}:${input.teamProfileId}`, team);
   }
-  const eventPairs = [...new Set(input.registrations.map(item => `${item.eventId}:${item.groupId}`))]
-    .map(pair => { const [eventId, groupId] = pair.split(':'); return { eventId, groupId }; });
-  if (eventPairs.length) {
-    const eventIds = [...new Set(eventPairs.map(pair => pair.eventId))];
-    const groupIds = [...new Set(eventPairs.map(pair => pair.groupId))];
-    const rows = await env.REGISTRATION_DB.prepare(`SELECT e.*, g.id AS group_id, g.name AS group_name, g.gender AS group_gender, g.age_min, g.age_max, g.max_registrations, g.current_count
-      FROM events e JOIN event_groups g ON g.event_id = e.id
-      WHERE e.competition_id = ? AND e.id IN (${eventIds.map(() => '?').join(',')}) AND g.id IN (${groupIds.map(() => '?').join(',')})`)
-      .bind(input.competitionId, ...eventIds, ...groupIds).all<Row>();
-    for (const row of rows.results || []) cache.eventGroups.set(`${input.competitionId}:${row.id}:${row.group_id}`, row);
-  }
-  const athleteIds = [...new Set(input.registrations.flatMap(item => item.athleteIds))];
-  if (athleteIds.length) {
-    const rows = await env.REGISTRATION_DB.prepare(`SELECT id, name, gender, birth_date, team_profile_id FROM athletes WHERE id IN (${athleteIds.map(() => '?').join(',')}) AND club_id = ? AND competition_id = ?`)
-      .bind(...athleteIds, actor.userId, input.competitionId).all<Row>();
-    for (const row of rows.results || []) cache.athletes.set(String(row.id), row);
-  }
-  const coachIds = [...new Set(input.registrations.map(item => item.coachId).filter((id): id is string => Boolean(id)))];
-  if (coachIds.length) {
-    const rows = await env.REGISTRATION_DB.prepare(`SELECT id, name FROM coaches WHERE id IN (${coachIds.map(() => '?').join(',')}) AND club_id = ? AND competition_id = ?`)
-      .bind(...coachIds, actor.userId, input.competitionId).all<Row>();
-    for (const row of rows.results || []) {
-      const coachId = String(row.id);
-      cache.coaches.set(coachId, row);
-      cache.coaches.set(`${actor.userId}:${input.competitionId}:${coachId}`, row);
-    }
+  // 按「赛事 / 俱乐部」全量预加载，不用 IN(...) 拼接：D1 单查询最多 100 个绑定参数，
+  // 86 项清单的去重运动员数很容易超限；全量行数仅数百，且缓存 key 精确到行，不会串数据。
+  const eventRows = await env.REGISTRATION_DB.prepare(`SELECT e.*, g.id AS group_id, g.name AS group_name, g.gender AS group_gender, g.age_min, g.age_max, g.max_registrations, g.current_count
+    FROM events e JOIN event_groups g ON g.event_id = e.id
+    WHERE e.competition_id = ?`).bind(input.competitionId).all<Row>();
+  for (const row of eventRows.results || []) cache.eventGroups.set(`${input.competitionId}:${row.id}:${row.group_id}`, row);
+  const athleteRows = await env.REGISTRATION_DB.prepare(
+    'SELECT id, name, gender, birth_date, team_profile_id FROM athletes WHERE club_id = ? AND competition_id = ?'
+  ).bind(actor.userId, input.competitionId).all<Row>();
+  for (const row of athleteRows.results || []) cache.athletes.set(String(row.id), row);
+  const coachRows = await env.REGISTRATION_DB.prepare(
+    'SELECT id, name FROM coaches WHERE club_id = ? AND competition_id = ?'
+  ).bind(actor.userId, input.competitionId).all<Row>();
+  for (const row of coachRows.results || []) {
+    const coachId = String(row.id);
+    cache.coaches.set(coachId, row);
+    cache.coaches.set(`${actor.userId}:${input.competitionId}:${coachId}`, row);
   }
 
   // 86 项级整单：一次性预灌全部校验缓存，后续逐项循环纯内存，不再产生跨区域 D1 往返。
