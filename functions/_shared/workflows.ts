@@ -434,6 +434,109 @@ export async function createClubRegistration(request: Request, env: Env, actor: 
   await audit(env, requestId, request, actor, operation, 'registrations', String(prepared.registration.id)); return { status: 201, data };
 }
 
+/**
+ * 整单替换的校验数据一次性预加载。
+ * 原逐项校验中 duplicates / athleteQuotaCounts / limits / limitCounts 的缓存 key 含
+ * 「运动员×项目」「项目×组别」，大量清单几乎全不命中，86 项会产生 300~600 次跨区域 D1 往返，
+ * 超过网关 100s 触发 524。这里用固定 6 条 SQL 把所有会被查询的 key 预先灌满，
+ * buildClubRegistration / assertLimits 无需改动即变成纯内存校验。
+ * 填值严格等价于各自原 SQL（含 existingIds 排除、按队去重计数、status 过滤）。
+ */
+async function preloadReplaceValidationCache(
+  env: Env,
+  cache: RegistrationBuildCache,
+  competitionId: string,
+  clubId: string,
+  registrations: ClubRegistrationInput[],
+  excludeRegistrationIds: string[],
+): Promise<void> {
+  const exclusionKey = excludeRegistrationIds.join(',');
+  const exclusionSql = excludeRegistrationIds.length
+    ? ` AND r.id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})`
+    : '';
+  const excluded = excludeRegistrationIds;
+
+  // 1) 全赛事有效报名（排除本次要替换的旧记录）——用于限报计数、重复报名
+  const existingRows = await env.REGISTRATION_DB.prepare(
+    `SELECT r.id, r.event_id, r.group_id, r.team_profile_id, r.club_id
+     FROM registrations r
+     WHERE r.competition_id = ? AND r.status IN ('pending','confirmed')${exclusionSql}`
+  ).bind(competitionId, ...excluded).all<Row>();
+  const existingRegs = existingRows.results || [];
+
+  // 2) 已存在的 (运动员, 项目) 组合：原查询为 LIMIT 1，只需知道是否存在。
+  // 查全赛事分组，避免 IN 列表参数逼近 D1 上限；赛事报名量仅数百条。
+  const conflictRows = await env.REGISTRATION_DB.prepare(
+    `SELECT ra.athlete_id, r.event_id, MIN(r.id) AS id
+     FROM registration_athletes ra JOIN registrations r ON r.id = ra.registration_id
+     WHERE r.competition_id = ? AND r.status IN ('pending','confirmed')${exclusionSql}
+     GROUP BY ra.athlete_id, r.event_id`
+  ).bind(competitionId, ...excluded).all<Row>();
+  const conflictMap = new Map<string, Row>();
+  for (const row of conflictRows.results || []) {
+    conflictMap.set(`${String(row.athlete_id)}:${String(row.event_id)}`, { id: String(row.id) } as Row);
+  }
+
+  // 3) 每个运动员已报的个人 / 集体项目数（与原 SQL 的 is_individual = 1 / = 0 两次查询等价）
+  const quotaMaps: Record<'individual' | 'team', Map<string, number>> = { individual: new Map(), team: new Map() };
+  for (const [kind, flag] of [['individual', 1], ['team', 0]] as const) {
+    const rows = await env.REGISTRATION_DB.prepare(
+      `SELECT ra.athlete_id, COUNT(DISTINCT r.event_id) AS total
+       FROM registration_athletes ra
+       JOIN registrations r ON r.id = ra.registration_id
+       JOIN events e ON e.id = r.event_id
+       WHERE r.competition_id = ? AND r.status IN ('pending','confirmed')${exclusionSql}
+         AND e.is_individual = ?
+       GROUP BY ra.athlete_id`
+    ).bind(competitionId, ...excluded, flag).all<Row>();
+    for (const row of rows.results || []) quotaMaps[kind].set(String(row.athlete_id), Number(row.total || 0));
+  }
+
+  // 4) 赛事下全部限报配置（通常个位数）
+  const limitRows = await env.REGISTRATION_DB.prepare(
+    'SELECT scope, target_id, max_registrations FROM limit_configs WHERE competition_id = ?'
+  ).bind(competitionId).all<Row>();
+  const allLimits = limitRows.results || [];
+
+  // 5) 逐项把「会被查询的 key」全部预填，保证后续校验不再打 D1
+  for (const item of registrations) {
+    const scopeTarget = item.teamProfileId || clubId;
+    for (const athleteId of item.athleteIds) {
+      const dupKey = `${athleteId}:${item.eventId}:${exclusionKey}`;
+      if (!cache.duplicates.has(dupKey)) cache.duplicates.set(dupKey, conflictMap.get(`${athleteId}:${item.eventId}`) || null);
+      cache.athleteQuotaCounts.set(`${athleteId}:individual:${exclusionKey}`, quotaMaps.individual.get(athleteId) || 0);
+      cache.athleteQuotaCounts.set(`${athleteId}:team:${exclusionKey}`, quotaMaps.team.get(athleteId) || 0);
+    }
+    const limitsKey = `${competitionId}:${item.eventId}:${item.groupId}:${scopeTarget}`;
+    if (!cache.limits.has(limitsKey)) {
+      cache.limits.set(limitsKey, allLimits.filter(limit =>
+        (limit.scope === 'event' && limit.target_id === item.eventId) ||
+        (limit.scope === 'group' && limit.target_id === item.groupId) ||
+        (limit.scope === 'team' && limit.target_id === scopeTarget)));
+    }
+    const event = cache.eventGroups.get(`${competitionId}:${item.eventId}:${item.groupId}`);
+    const individualEvent = !event || (event.is_individual !== false && Number(event.is_individual) !== 0);
+    for (const limit of cache.limits.get(limitsKey) || []) {
+      const scope = String(limit.scope);
+      const target = scope === 'event' ? item.eventId : scope === 'group' ? item.groupId : scopeTarget;
+      const countKey = `${scope}:${target}:${individualEvent ? 'individual' : 'team'}:${exclusionKey}`;
+      if (cache.limitCounts.has(countKey)) continue;
+      const matched = existingRegs.filter(row => {
+        if (scope === 'event') return String(row.event_id) === target;
+        if (scope === 'group') return String(row.group_id) === target;
+        return item.teamProfileId
+          ? String(row.team_profile_id || '') === target
+          : String(row.club_id) === target;
+      });
+      // 集体项目按「队伍」去重，与 assertLimits 的 COUNT(DISTINCT COALESCE(...)) 一致
+      const total = !individualEvent && scope !== 'team'
+        ? new Set(matched.map(row => String(row.team_profile_id || '') || String(row.club_id))).size
+        : matched.length;
+      cache.limitCounts.set(countKey, total);
+    }
+  }
+}
+
 export async function replaceClubRegistrations(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {
   const key = idempotencyKey(request); const operation = 'club.registration.replace';
   const cached = await cachedResponse(env, actor.role, actor.userId, operation, key); if (cached) return cached;
@@ -484,6 +587,9 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
       cache.coaches.set(`${actor.userId}:${input.competitionId}:${coachId}`, row);
     }
   }
+
+  // 86 项级整单：一次性预灌全部校验缓存，后续逐项循环纯内存，不再产生跨区域 D1 往返。
+  await preloadReplaceValidationCache(env, cache, input.competitionId, actor.userId, input.registrations, existingIds);
 
   const prepared = [] as Array<{ registration: Row; athletes: Row[] }>;
   // 同一份替换清单会在删除旧记录前逐项预校验，预留计数防止多项合计绕过个人/集体限额。
