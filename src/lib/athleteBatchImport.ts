@@ -190,21 +190,36 @@ export function parseAthletesWorkbook(
     if (!birthDate) errors.push('缺少出生日期（身份证号无法推算）');
     if (!name) errors.push('缺少姓名');
 
-    // 收集图片
+    // 收集图片：图片「所在的列」决定它是免冠照还是身份证照
     const rowPhotos = photos?.get(r);
     let avatarDataUrl: string | undefined;
     let idCardDataUrl: string | undefined;
-    if (rowPhotos) {
+    if (rowPhotos && rowPhotos.size) {
+      const sorted = [...rowPhotos.entries()].sort((a, b) => a[0] - b[0]);
+      // 1) 先按表头列名精确匹配（表头写了「免冠照片」「身份证照片」时最准）
       if (colMap.avatar !== undefined) avatarDataUrl = rowPhotos.get(colMap.avatar);
       if (colMap.idCardPhoto !== undefined) idCardDataUrl = rowPhotos.get(colMap.idCardPhoto);
-      // 没识别到图片列时，按列位置兜底：第 5、6 列常见为免冠照 / 身份证照
+      // 2) 表头没写图片列名时，按「图片所在列的位置」推断：
+      //    图片列在数据列（姓名/性别/生日/身份证）之后的第 1、2 列 → 免冠照、身份证照
       if (!avatarDataUrl && !idCardDataUrl) {
-        const entries = [...rowPhotos.entries()].sort((a, b) => a[0] - b[0]);
-        if (entries.length === 1) avatarDataUrl = entries[0][1];
-        else if (entries.length >= 2) {
-          avatarDataUrl = entries[0][1];
-          idCardDataUrl = entries[1][1];
+        const dataCols = [colMap.name, colMap.gender, colMap.birthDate, colMap.idCard]
+          .filter(v => v !== undefined).sort((a, b) => a - b);
+        const maxDataCol = dataCols.length ? dataCols[dataCols.length - 1] : -1;
+        const imgCols = sorted.map(([c]) => c).filter(c => c > maxDataCol);
+        if (imgCols.length === 1) {
+          avatarDataUrl = rowPhotos.get(imgCols[0]);
+        } else if (imgCols.length >= 2) {
+          avatarDataUrl = rowPhotos.get(imgCols[0]);
+          idCardDataUrl = rowPhotos.get(imgCols[1]);
+        } else {
+          // 图片列和数据列交错时，按列序取前两个
+          avatarDataUrl = sorted[0][1];
+          if (sorted.length >= 2) idCardDataUrl = sorted[1][1];
         }
+      }
+      // 3) 兜底：只有一张图且没匹配上 → 当免冠照
+      if (!avatarDataUrl && !idCardDataUrl && sorted.length) {
+        avatarDataUrl = sorted[0][1];
       }
     }
 

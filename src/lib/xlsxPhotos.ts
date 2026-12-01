@@ -233,7 +233,20 @@ export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhoto
         if (row === undefined || !embed) continue;
         const mediaPath = rels[embed];
         if (!mediaPath || !media[mediaPath]) continue;
-        put(Number(row), col === undefined ? 0 : Number(col), media[mediaPath]);
+        const fromRow = Number(row);
+        const fromCol = col === undefined ? 0 : Number(col);
+        // 图片可能跨多行（from ~ to），把它关联到覆盖的所有行
+        const toBlock = /<xdr:to>([\s\S]*?)<\/xdr:to>/.exec(block)?.[1] || '';
+        const toRow = /<xdr:row>(\d+)<\/xdr:row>/.exec(toBlock)?.[1];
+        const toCol = /<xdr:col>(\d+)<\/xdr:col>/.exec(toBlock)?.[1];
+        const endRow = toRow !== undefined ? Math.max(fromRow, Number(toRow) - 1) : fromRow;
+        const endCol = toCol !== undefined ? Math.max(fromCol, Number(toCol) - 1) : fromCol;
+        for (let r = fromRow; r <= endRow; r++) {
+          for (let c = fromCol; c <= endCol; c++) {
+            // 同一格已有图就不覆盖（优先保留先出现的）
+            if (!photos.get(r)?.has(c)) put(r, c, media[mediaPath]);
+          }
+        }
         anchoredCount++;
       }
     }
