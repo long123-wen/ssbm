@@ -10,7 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/lib/supabase';
 import { athleteStore } from '@/lib/store';
 import { compressImageFile } from '@/lib/imageCompress';
-import { extractSheetPhotos } from '@/lib/xlsxPhotos';
+import { extractSheetPhotosDetailed } from '@/lib/xlsxPhotos';
 import {
   parseAthletesWorkbook, matchImagesByFileName, dataUrlToBlob,
   buildTemplateWorkbook, findDuplicateIdCards, type ParsedAthlete,
@@ -37,6 +37,7 @@ export default function ClubAthleteBatchDialog({
   const [stage, setStage] = useState<Stage>('pick');
   const [rows, setRows] = useState<ParsedAthlete[]>([]);
   const [parseHint, setParseHint] = useState('');
+  const [photoNote, setPhotoNote] = useState('');
   const [excelName, setExcelName] = useState('');
   const [extraImages, setExtraImages] = useState<Array<{ name: string; dataUrl: string }>>([]);
   const [unmatchedFiles, setUnmatchedFiles] = useState<string[]>([]);
@@ -49,7 +50,7 @@ export default function ClubAthleteBatchDialog({
 
   const reset = () => {
     setStage('pick');
-    setRows([]); setParseHint(''); setExcelName('');
+    setRows([]); setParseHint(''); setExcelName(''); setPhotoNote('');
     setExtraImages([]); setUnmatchedFiles([]);
     setProgress(0); setProgressText(''); setAlert(''); setBusy(false);
   };
@@ -65,8 +66,9 @@ export default function ClubAthleteBatchDialog({
     setBusy(true); setAlert('');
     try {
       const buffer = await file.arrayBuffer();
-      const photos = await extractSheetPhotos(file);
-      const result = parseAthletesWorkbook(buffer, photos);
+      const photoResult = await extractSheetPhotosDetailed(file);
+      setPhotoNote(photoResult.note);
+      const result = parseAthletesWorkbook(buffer, photoResult.photos);
       if (!result.rows.length) {
         setAlert(result.headerHint || '没有解析到任何运动员数据，请检查表格格式');
         setBusy(false);
@@ -272,6 +274,17 @@ export default function ClubAthleteBatchDialog({
                   <span className="text-xs text-amber-600">未匹配 {unmatchedFiles.length} 个图片（{unmatchedFiles.slice(0, 3).join('、')}）</span>
                 )}
               </div>
+
+              {photoNote && (
+                <div className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed ${
+                  withAvatar + withIdCard > 0
+                    ? 'border-blue-200 bg-blue-50/60 text-blue-800'
+                    : 'border-amber-200 bg-amber-50/70 text-amber-800'
+                }`}>
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                  <span>{photoNote}</span>
+                </div>
+              )}
 
               <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-slate-200">
                 <table className="w-full text-xs min-w-[720px]">

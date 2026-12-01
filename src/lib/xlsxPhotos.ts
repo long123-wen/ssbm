@@ -130,17 +130,38 @@ function parseRels(xml: string, baseDir: string): Record<string, string> {
   return map;
 }
 
-export async function extractSheetPhotos(file: File): Promise<Map<number, Map<number, string>>> {
-  const result = new Map<number, Map<number, string>>();
+/**
+ * 解析结果 + 诊断信息（用于界面提示，让用户知道文件里到底有没有图片）
+ */
+export interface SheetPhotosResult {
+  photos: Map<number, Map<number, string>>;
+  /** 包内图片文件总数 */
+  mediaCount: number;
+  /** 找到的 drawing 文件数 */
+  drawingCount: number;
+  /** 成功解析出图片的锚点数 */
+  anchoredCount: number;
+  /** 诊断说明 */
+  note: string;
+}
+
+export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhotosResult> {
+  const photos = new Map<number, Map<number, string>>();
+  let mediaCount = 0;
+  let drawingCount = 0;
+  let anchoredCount = 0;
+  let note = '';
   const put = (row: number, col: number, dataUrl: string) => {
-    let rowMap = result.get(row);
-    if (!rowMap) { rowMap = new Map<number, string>(); result.set(row, rowMap); }
+    let rowMap = photos.get(row);
+    if (!rowMap) { rowMap = new Map<number, string>(); photos.set(row, rowMap); }
     rowMap.set(col, dataUrl);
   };
   try {
     const buf = new Uint8Array(await file.arrayBuffer());
     const entries = readZipIndex(buf);
-    if (!entries.length) return result;
+    if (!entries.length) {
+      return { photos, mediaCount: 0, drawingCount: 0, anchoredCount: 0, note: '文件不是有效的 xlsx（zip）格式' };
+    }
     const byName = new Map(entries.map(e => [e.name, e]));
 
     // ---- 1) 收集所有图片文件 → dataURL ----
@@ -149,9 +170,17 @@ export async function extractSheetPhotos(file: File): Promise<Map<number, Map<nu
       if (!/^xl\/media\//i.test(e.name)) continue;
       const bytes = await readBinary(buf, e);
       if (!bytes || bytes.length === 0) continue;
+      mediaCount++;
       media[e.name] = `data:${mimeOf(e.name)};base64,${base64Of(bytes)}`;
     }
-    if (!Object.keys(media).length) return result;
+    if (!Object.keys(media).length) {
+      return {
+        photos, mediaCount: 0, drawingCount: 0, anchoredCount: 0,
+        note: '文件里没有找到图片（xl/media 目录为空）。若图片是「浮动」在表格上，'
+          + '请确认文件另存为 .xlsx 格式；或改用下方「追加图片」按钮单独选择图片文件。',
+      };
+    }
+    drawingCount = entries.filter(e => /^xl\/drawings\/drawing[\w]*\.xml$/i.test(e.name)).length;
 
     // ---- 2) WPS 嵌入单元格：DISPIMG ----
     const cellImagesEntry = byName.get('xl/cellimages.xml');
@@ -160,7 +189,6 @@ export async function extractSheetPhotos(file: File): Promise<Map<number, Map<nu
       const relsEntry = byName.get('xl/_rels/cellimages.xml.rels');
       const rels = relsEntry ? parseRels((await readEntry(buf, relsEntry, new Map())) || '', 'xl') : {};
       const images: Record<string, string> = {};
-      // 按 <xxx:cellImage ...> 分块，逐块取 name 与 r:embed
       const blocks = xml.split(/(?=<[A-Za-z]+:cellImage\b)/).slice(1);
       for (const block of blocks) {
         const imgId = /name="([^"]+)"/.exec(block)?.[1];
@@ -169,45 +197,74 @@ export async function extractSheetPhotos(file: File): Promise<Map<number, Map<nu
           images[imgId] = media[rels[embed]];
         }
       }
-      // 工作表里找 DISPIMG：需要定位到单元格引用
       for (const [name, e] of byName) {
-        if (!/^xl\/worksheets\/sheet\d+\.xml$/i.test(name)) continue;
+        if (!/^xl\/worksheets\/sheet[\w]*\.xml$/i.test(name)) continue;
         const sheetXml = (await readEntry(buf, e, new Map())) || '';
         const re = /<c\b[^>]*?r="([A-Z]+)(\d+)"[^>]*>(?:[\s\S]*?)<\/c>/g;
         let m: RegExpExecArray | null;
         while ((m = re.exec(sheetXml))) {
-          // WPS 实际写入的公式引号是 XML 转义的 &quot;（如 _xlfn.DISPIMG(&quot;ID_x&quot;,1)），兼容两种写法
           const imgId = /DISPIMG\(\s*(?:&quot;|")([^"&]+?)(?:&quot;|")/.exec(m[0])?.[1];
           if (!imgId || !images[imgId]) continue;
-          const row = Number(m[2]); // 1 基
-          put(row - 1, colToIndex(m[1]), images[imgId]); // 归一化为 0 基
+          const row = Number(m[2]);
+          put(row - 1, colToIndex(m[1]), images[imgId]);
         }
       }
-      if (result.size) return result;
+      if (photos.size) {
+        anchoredCount = photos.size;
+        return { photos, mediaCount, drawingCount, anchoredCount, note: '已识别 WPS 嵌入单元格图片' };
+      }
     }
 
     // ---- 3) Excel/WPS 浮动图片：drawing 锚点 ----
     for (const [name, e] of byName) {
-      if (!/^xl\/drawings\/drawing\d+\.xml$/i.test(name)) continue;
+      if (!/^xl\/drawings\/drawing[\w]*\.xml$/i.test(name)) continue;
       const xml = (await readEntry(buf, e, new Map())) || '';
-      const relName = name.replace('drawings/', 'drawings/_rels/') + '.rels';
+      const relName = name.replace(/drawings\/([^/]+)$/, 'drawings/_rels/$1.rels');
       const relsEntry = byName.get(relName);
       const rels = relsEntry ? parseRels((await readEntry(buf, relsEntry, new Map())) || '', 'xl/drawings') : {};
       const anchorRe = /<xdr:(?:two|one)CellAnchor\b[\s\S]*?<\/xdr:(?:two|one)CellAnchor>/g;
       let a: RegExpExecArray | null;
       while ((a = anchorRe.exec(xml))) {
         const block = a[0];
-        const row = /<xdr:row>(\d+)<\/xdr:row>/.exec(block)?.[1];
-        const col = /<xdr:col>(\d+)<\/xdr:col>/.exec(block)?.[1];
+        const fromBlock = /<xdr:from>([\s\S]*?)<\/xdr:from>/.exec(block)?.[1] || '';
+        const row = /<xdr:row>(\d+)<\/xdr:row>/.exec(fromBlock)?.[1];
+        const col = /<xdr:col>(\d+)<\/xdr:col>/.exec(fromBlock)?.[1];
         const embed = /r:embed="([^"]+)"/.exec(block)?.[1];
         if (row === undefined || !embed) continue;
         const mediaPath = rels[embed];
         if (!mediaPath || !media[mediaPath]) continue;
         put(Number(row), col === undefined ? 0 : Number(col), media[mediaPath]);
+        anchoredCount++;
       }
     }
+
+    // ---- 4) 兜底：锚点解析不到时，按图片顺序落到数据行 ----
+    if (!photos.size && mediaCount > 0) {
+      const mediaKeys = Object.keys(media).sort();
+      mediaKeys.forEach((mediaPath, idx) => {
+        // 跳过表头行（0 基行索引 0），从第 1 行开始；列按出现顺序排
+        put(idx + 1, 4 + (idx % 2), media[mediaPath]);
+      });
+      note = `未能读取图片锚点位置，已按文件内图片顺序对应到第 2 行起的运动员，请核对预览图是否正确`;
+    }
+
+    if (!photos.size) {
+      note = `文件内有 ${mediaCount} 张图片，但无法定位它们对应的行。请改用下方「追加图片」按钮单独选择图片文件（按姓名或身份证号自动匹配）。`;
+    } else if (!note) {
+      note = `已从文件中读取 ${anchoredCount} 张图片`;
+    }
+    return { photos, mediaCount, drawingCount, anchoredCount, note };
   } catch (err) {
     console.warn('extractSheetPhotos failed:', err);
+    return {
+      photos, mediaCount, drawingCount, anchoredCount,
+      note: '解析文件图片时出错：' + (err instanceof Error ? err.message : String(err))
+        + '。请改用「追加图片」按钮单独选择图片。',
+    };
   }
-  return result;
+}
+
+export async function extractSheetPhotos(file: File): Promise<Map<number, Map<number, string>>> {
+  const result = await extractSheetPhotosDetailed(file);
+  return result.photos;
 }
