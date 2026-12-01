@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Download, Trash2, CheckCircle, FileText, Edit3, AlertTriangle, ListTree, Users } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -143,54 +144,28 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
 
   const handleExport = () => {
     if (!filtered.length) return;
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const comp = selCompId !== 'all' ? competitions.find(c => c.id === selCompId) : null;
-    let html = `
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <title>${esc(club.clubName)} - 报名详情</title>
-  <style>
-    body { font-family: '微软雅黑', sans-serif; color: #1e293b; max-width: 900px; margin: 0 auto; padding: 30px; }
-    h1 { font-size: 22px; color: #1e40af; border-bottom: 2px solid #2563eb; padding-bottom: 8px; }
-    .meta { color: #64748b; font-size: 13px; margin: 10px 0 24px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { background: #1e40af; color: white; padding: 8px 12px; text-align: left; }
-    td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; }
-    tr:nth-child(even) td { background: #f8fafc; }
-  </style>
-</head>
-<body>
-  <h1>${esc(club.clubName)} 报名详情表</h1>
-  <div class="meta">
-    ${comp ? `赛事：${esc(comp.name)} · ` : ''}导出时间：${new Date().toLocaleString()}
-    · 共 ${filtered.length} 条报名记录
-  </div>
-  <table>
-    <thead><tr><th>竞赛项目</th><th>报名分组</th><th>参赛运动员</th><th>带队教练</th><th>报名时间</th></tr></thead>
-    <tbody>
-      ${filtered.map(r => `
-        <tr>
-          <td>${esc(r.eventName)}</td>
-          <td>${esc(r.groupName)}</td>
-          <td>${esc(r.athletes.map(a => a.name).join(' / '))}</td>
-          <td>${r.coachName ? esc(r.coachName) : '—'}</td>
-          <td>${new Date(r.createdAt).toLocaleDateString()}</td>
-        </tr>
-      `).join('')}
-    </tbody>
-  </table>
-</body>
-</html>`;
-
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${club.clubName}_报名详情.html`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const rows: Array<Array<string | number>> = [
+      [`${club.clubName} 报名详情表`],
+      [comp ? `赛事：${comp.name}` : '全部赛事', `导出时间：${new Date().toLocaleString()}`, `共 ${filtered.length} 条报名记录`],
+      [],
+      ['序号', '竞赛项目', '报名分组', '参赛运动员', '带队教练', '报名时间'],
+      ...filtered.map((r, index) => [
+        index + 1,
+        r.eventName,
+        r.groupName,
+        r.athletes.map(a => a.name).join(' / '),
+        r.coachName || '—',
+        new Date(r.createdAt).toLocaleDateString(),
+      ]),
+    ];
+    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    sheet['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 18 }, { wch: 32 }, { wch: 14 }, { wch: 14 }];
+    // 标题与说明行不套表格边框，仅数据区是表格
+    sheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, '报名详情');
+    XLSX.writeFile(workbook, `${club.clubName}_报名详情.xlsx`);
   };
 
   return (
