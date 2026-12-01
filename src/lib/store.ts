@@ -691,7 +691,9 @@ export const athleteStore = {
     }
     return mapAthlete(data);
   },
-  // 批量创建运动员（后端通用 data API 单次 payload 上限 200 行，超出自动分批）
+  /**
+   * 批量创建运动员（后端通用 data API 单次 payload 上限 200 行，超出自动分批）
+   */
   async batchCreate(inputs: Omit<Athlete, 'id'>[]): Promise<Athlete[]> {
     if (inputs.length === 0) return [];
 
@@ -754,6 +756,25 @@ export const athleteStore = {
   async delete(id: string): Promise<void> {
     const res = await supabase.from(TABLES.athletes).delete().eq('id', id);
     assertDeleted(res, '运动员');
+  },
+  /**
+   * 让服务端代为下载 WPS 云端外链图片并存入 R2。
+   * WPS 保存的 xlsx 里，插入的「嵌入单元格图片」并不在文件内，而是指向
+   * web.wps.cn 的外部链接，浏览器直接取会被 CORS 拦截，必须服务端代理。
+   * @returns 原始外链 → 本系统图片地址 的映射
+   */
+  async fetchExternalImages(urls: string[], prefix: 'avatar' | 'idcard' = 'avatar'): Promise<Record<string, string>> {
+    if (!urls.length) return {};
+    const { data, error } = await apiWorkflow<{
+      total: number; ok: number; failed: number;
+      results: Array<{ url: string; ok: boolean; publicUrl?: string; error?: string }>;
+    }>('/club/athletes/fetch-images', { urls, prefix }, { timeoutMs: 120_000 });
+    if (error || !data) throw error || new Error('图片转存失败');
+    const map: Record<string, string> = {};
+    for (const item of data.results || []) {
+      if (item.ok && item.publicUrl) map[item.url] = item.publicUrl;
+    }
+    return map;
   },
   /** 按ID列表批量查询运动员（用于验证等场景） */
   async getByIds(ids: string[]): Promise<Athlete[]> {

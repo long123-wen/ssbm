@@ -10,10 +10,12 @@ import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/lib/supabase';
 import { athleteStore } from '@/lib/store';
 import { compressImageFile } from '@/lib/imageCompress';
-import { extractSheetPhotosDetailed } from '@/lib/xlsxPhotos';
+import { extractSheetPhotosDetailed, EXTERNAL_IMAGE_PREFIX } from '@/lib/xlsxPhotos';
 import {
   parseAthletesWorkbook, matchImagesByFileName, dataUrlToBlob,
-  buildTemplateWorkbook, findDuplicateIdCards, type ParsedAthlete,
+  buildTemplateWorkbook, findDuplicateIdCards,
+  classifyExternalImages, replaceExternalImages,
+  type ParsedAthlete,
 } from '@/lib/athleteBatchImport';
 import { CenterAlert } from '@/components/CenterAlert';
 
@@ -81,10 +83,37 @@ export default function ClubAthleteBatchDialog({
       }
       // 同一批次内身份证重复会被数据库唯一约束拒绝，提前标出来
       const dupIndexes = findDuplicateIdCards(result.rows);
-      const mergedRows = result.rows.map(r => dupIndexes.has(r.rowIndex)
+      let mergedRows = result.rows.map(r => dupIndexes.has(r.rowIndex)
         ? { ...r, errors: [...r.errors, '身份证号在本表中重复'] }
         : r);
-      setRows(mergedRows);
+
+      // WPS 在线表格的图片是云端外链（不在文件内），浏览器受 CORS 限制取不到，
+      // 交给服务端代为下载并存入本系统 R2
+      let finalRows = mergedRows;
+      if (photoResult.externalUrls.length) {
+        const { avatarUrls, idCardUrls } = classifyExternalImages(mergedRows, EXTERNAL_IMAGE_PREFIX);
+        setPhotoNote(`正在从 WPS 云端转存 ${photoResult.externalUrls.length} 张图片...`);
+        const mapping: Record<string, string> = {};
+        try {
+          if (avatarUrls.length) {
+            Object.assign(mapping, await athleteStore.fetchExternalImages(avatarUrls, 'avatar'));
+          }
+          if (idCardUrls.length) {
+            Object.assign(mapping, await athleteStore.fetchExternalImages(idCardUrls, 'idcard'));
+          }
+        } catch (err: any) {
+          setAlert('图片转存失败：' + (err?.message || '未知错误') + '。可改用「追加图片」按钮手动上传。');
+          setBusy(false);
+          return;
+        }
+        finalRows = replaceExternalImages(mergedRows, EXTERNAL_IMAGE_PREFIX, mapping);
+        const failed = photoResult.externalUrls.length - Object.keys(mapping).length;
+        setPhotoNote(failed > 0
+          ? `已转存 ${Object.keys(mapping).length} 张图片，${failed} 张失败（可改用「追加图片」按钮补传）`
+          : `已从 WPS 云端转存 ${Object.keys(mapping).length} 张图片`);
+      }
+
+      setRows(finalRows);
       setParseHint(result.headerHint);
       setExcelName(file.name);
       setStage('preview');

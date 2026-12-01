@@ -47,6 +47,7 @@ import {
   responseHeaders,
   supabaseResponse,
 } from './_shared/http';
+import { fetchWpsImages } from './_shared/wpsImageProxy';
 import {
   clearAuthFailures,
   enforceRateLimit,
@@ -335,6 +336,13 @@ export const onRequest: PagesFunction<Env> = async context => {
     }
     if (segments[1] === 'data' && segments.length === 4 && segments[3] === 'query') {
       return await dataQuery(request, env, id, segments[2], context.waitUntil.bind(context));
+    }
+    // WPS 在线表格的嵌入图片是云端外链，浏览器受 CORS 限制无法直接取，
+    // 由服务端代理拉取并存入 R2，前端拿到的就是自家域名下的图片。
+    if (segments[1] === 'club' && segments[2] === 'athletes' && segments[3] === 'fetch-images' && segments.length === 4 && request.method === 'POST') {
+      const actor = await requireSession(request, env, ['club', 'admin']);
+      const result = await fetchWpsImages(request, env, actor);
+      return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
     // Critical registration writes are deliberately isolated from the generic data API.
     if (segments[1] === 'club' && segments[2] === 'registrations') {

@@ -65,3 +65,6 @@ supabase/.temp/
 scripts/.d1-*.json
 重新登录Cloudflare.bat
 _wtest.txt
+
+# R2 图片转存验证产物（勿提交）
+athlete-avatars/

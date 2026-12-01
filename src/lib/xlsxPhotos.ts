@@ -122,6 +122,11 @@ function parseRels(xml: string, baseDir: string): Record<string, string> {
     const id = /Id="([^"]+)"/.exec(tag)?.[1];
     const target = /Target="([^"]+)"/.exec(tag)?.[1];
     if (!id || !target) continue;
+    // 外链（WPS 云端图片）：TargetMode="External"，原样保留 URL
+    if (/TargetMode="External"/i.test(tag)) {
+      map[id] = target;
+      continue;
+    }
     let p = target.replace(/^\/+/, '');
     if (p.startsWith('../')) p = baseDir.replace(/\/[^/]*$/, '') + '/' + p.slice(3);
     else if (!p.startsWith(baseDir)) p = baseDir + '/' + p;
@@ -143,7 +148,15 @@ export interface SheetPhotosResult {
   anchoredCount: number;
   /** 诊断说明 */
   note: string;
+  /**
+   * WPS 云端外链图片地址（TargetMode="External"）。
+   * 这些图片不在文件里，浏览器又因 CORS 无法直接取，需交给服务端代理下载。
+   */
+  externalUrls: string[];
 }
+
+/** 外链图片在 photos 里的占位前缀 */
+export const EXTERNAL_IMAGE_PREFIX = 'wps-external:';
 
 export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhotosResult> {
   const photos = new Map<number, Map<number, string>>();
@@ -151,6 +164,7 @@ export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhoto
   let drawingCount = 0;
   let anchoredCount = 0;
   let note = '';
+  const externalUrls: string[] = [];
   const put = (row: number, col: number, dataUrl: string) => {
     let rowMap = photos.get(row);
     if (!rowMap) { rowMap = new Map<number, string>(); photos.set(row, rowMap); }
@@ -160,11 +174,11 @@ export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhoto
     const buf = new Uint8Array(await file.arrayBuffer());
     const entries = readZipIndex(buf);
     if (!entries.length) {
-      return { photos, mediaCount: 0, drawingCount: 0, anchoredCount: 0, note: '文件不是有效的 xlsx（zip）格式' };
+      return { photos, mediaCount: 0, drawingCount: 0, anchoredCount: 0, externalUrls, note: '文件不是有效的 xlsx（zip）格式' };
     }
     const byName = new Map(entries.map(e => [e.name, e]));
 
-    // ---- 1) 收集所有图片文件 → dataURL ----
+    // ---- 1) 收集包内图片文件 → dataURL ----
     const media: Record<string, string> = {};
     for (const e of entries) {
       if (!/^xl\/media\//i.test(e.name)) continue;
@@ -173,16 +187,12 @@ export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhoto
       mediaCount++;
       media[e.name] = `data:${mimeOf(e.name)};base64,${base64Of(bytes)}`;
     }
-    if (!Object.keys(media).length) {
-      return {
-        photos, mediaCount: 0, drawingCount: 0, anchoredCount: 0,
-        note: '文件里没有找到图片（xl/media 目录为空）。若图片是「浮动」在表格上，'
-          + '请确认文件另存为 .xlsx 格式；或改用下方「追加图片」按钮单独选择图片文件。',
-      };
-    }
     drawingCount = entries.filter(e => /^xl\/drawings\/drawing[\w]*\.xml$/i.test(e.name)).length;
 
     // ---- 2) WPS 嵌入单元格：DISPIMG ----
+    //     WPS 有两种写法：
+    //       a) 图片打包在文件里（xl/media/…）→ r:embed
+    //       b) 图片是云端外链（TargetMode="External"）→ r:link
     const cellImagesEntry = byName.get('xl/cellimages.xml');
     if (cellImagesEntry) {
       const xml = (await readEntry(buf, cellImagesEntry, new Map())) || '';
@@ -192,9 +202,17 @@ export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhoto
       const blocks = xml.split(/(?=<[A-Za-z]+:cellImage\b)/).slice(1);
       for (const block of blocks) {
         const imgId = /name="([^"]+)"/.exec(block)?.[1];
-        const embed = /r:embed="([^"]+)"/.exec(block)?.[1];
-        if (imgId && embed && rels[embed] && media[rels[embed]]) {
-          images[imgId] = media[rels[embed]];
+        // 外链用 r:link，内嵌用 r:embed
+        const ref = /r:link="([^"]+)"/.exec(block)?.[1] || /r:embed="([^"]+)"/.exec(block)?.[1];
+        if (!imgId || !ref) continue;
+        const target = rels[ref];
+        if (!target) continue;
+        if (/^https?:\/\//i.test(target)) {
+          // 云端外链：记下地址，等前端交给服务端代理下载
+          if (!externalUrls.includes(target)) externalUrls.push(target);
+          images[imgId] = EXTERNAL_IMAGE_PREFIX + target;
+        } else if (media[target]) {
+          images[imgId] = media[target];
         }
       }
       for (const [name, e] of byName) {
@@ -211,8 +229,21 @@ export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhoto
       }
       if (photos.size) {
         anchoredCount = photos.size;
-        return { photos, mediaCount, drawingCount, anchoredCount, note: '已识别 WPS 嵌入单元格图片' };
+        const extCount = externalUrls.length;
+        note = extCount > 0
+          ? `已识别 ${anchoredCount} 张 WPS 嵌入图片（${extCount} 张存放在 WPS 云端，正在转存到本系统）`
+          : '已识别 WPS 嵌入单元格图片';
+        return { photos, mediaCount, drawingCount, anchoredCount, note, externalUrls };
       }
+    }
+
+    // 包内没有任何图片且没有识别到 DISPIMG → 明确告知
+    if (!Object.keys(media).length) {
+      return {
+        photos, mediaCount: 0, drawingCount: 0, anchoredCount: 0, externalUrls,
+        note: '文件里没有找到图片。若图片是「浮动」在表格上，请确认文件另存为 .xlsx 格式；'
+          + '若图片来自 WPS 在线表格的云端链接，请改用下方「追加图片」按钮单独选择图片文件。',
+      };
     }
 
     // ---- 3) Excel/WPS 浮动图片：drawing 锚点 ----
@@ -266,11 +297,11 @@ export async function extractSheetPhotosDetailed(file: File): Promise<SheetPhoto
     } else if (!note) {
       note = `已从文件中读取 ${anchoredCount} 张图片`;
     }
-    return { photos, mediaCount, drawingCount, anchoredCount, note };
+    return { photos, mediaCount, drawingCount, anchoredCount, note, externalUrls };
   } catch (err) {
     console.warn('extractSheetPhotos failed:', err);
     return {
-      photos, mediaCount, drawingCount, anchoredCount,
+      photos, mediaCount, drawingCount, anchoredCount, externalUrls,
       note: '解析文件图片时出错：' + (err instanceof Error ? err.message : String(err))
         + '。请改用「追加图片」按钮单独选择图片。',
     };

@@ -247,7 +247,7 @@ export function parseAthletesWorkbook(
 }
 
 /**
- * 查出「同一批次内身份证重复」的行。
+ * 找出「同一批次内身份证重复」的行。
  * 数据库有 UNIQUE(competition_id, id_card) 约束，重复会导致整批写入失败，
  * 这里提前标出来，避免用户辛苦填完才发现导不进去。
  */
@@ -265,6 +265,41 @@ export function findDuplicateIdCards(rows: ParsedAthlete[]): Set<number> {
     }
   }
   return dup;
+}
+
+/**
+ * 把 WPS 云端外链图片按「免冠照 / 身份证照」分类，供服务端代理分目录转存。
+ * @param externalPrefix 外链占位前缀（wps-external:）
+ */
+export function classifyExternalImages(
+  rows: ParsedAthlete[],
+  externalPrefix: string,
+): { avatarUrls: string[]; idCardUrls: string[] } {
+  const avatarUrls = new Set<string>();
+  const idCardUrls = new Set<string>();
+  for (const r of rows) {
+    if (r.avatarDataUrl?.startsWith(externalPrefix)) {
+      avatarUrls.add(r.avatarDataUrl.slice(externalPrefix.length));
+    }
+    if (r.idCardDataUrl?.startsWith(externalPrefix)) {
+      idCardUrls.add(r.idCardDataUrl.slice(externalPrefix.length));
+    }
+  }
+  return { avatarUrls: [...avatarUrls], idCardUrls: [...idCardUrls] };
+}
+
+/** 把外链占位符替换成转存后的真实地址 */
+export function replaceExternalImages(
+  rows: ParsedAthlete[],
+  externalPrefix: string,
+  mapping: Record<string, string>,
+): ParsedAthlete[] {
+  const swap = (value?: string) => {
+    if (!value || !value.startsWith(externalPrefix)) return value;
+    const real = mapping[value.slice(externalPrefix.length)];
+    return real || undefined;
+  };
+  return rows.map(r => ({ ...r, avatarDataUrl: swap(r.avatarDataUrl), idCardDataUrl: swap(r.idCardDataUrl) }));
 }
 
 /**
