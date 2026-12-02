@@ -29,6 +29,7 @@ type QueryRequest = {
   filters?: QueryFilter[];
   order?: QueryOrder[];
   limit?: number;
+  offset?: number;
   single?: SingleMode;
   payload?: Record<string, unknown> | Record<string, unknown>[];
   count?: 'exact';
@@ -290,6 +291,16 @@ class QueryBuilder implements PromiseLike<ApiResult<any>> {
 
   limit(value: number): QueryBuilder {
     return this.next({ limit: value });
+  }
+
+  /** 偏移量（配合 order + limit 分页使用） */
+  offset(value: number): QueryBuilder {
+    return this.next({ offset: value });
+  }
+
+  /** 分页区间：从 from 开始取 to - from + 1 条（含首尾） */
+  range(from: number, to: number): QueryBuilder {
+    return this.next({ offset: from, limit: Math.max(0, to - from + 1) });
   }
 
   single(): QueryBuilder {

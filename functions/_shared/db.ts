@@ -73,7 +73,14 @@ export const TABLES = {
 } as const satisfies Record<string, TableConfig>;
 
 const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
-const MAX_ROWS = 1000;
+/**
+ * 单次查询返回的最大行数。
+ * 历史上限 1000 会在数据量破千后静默截断（athletes 1017 / registration_athletes 1174），
+ * 导致统计数字偏小、管理端列表缺行。放宽到 5000 并配合 offset 分页使用。
+ */
+const MAX_ROWS = 5000;
+/** 单次查询允许的最大偏移量，防止超大 offset 拖垮数据库 */
+const MAX_OFFSET = 100000;
 // Registrations have stateful domain rules and are writeable only via dedicated
 // workflow endpoints. Generic data access remains read-only for them.
 const CLUB_TABLES = new Set<TableName>(['clubs','team_profiles','team_leaders','coaches','athletes','registrations','scorecard_entries','order_book_entries','liability_agreements']);
@@ -199,6 +206,9 @@ function validateRequest(body: DataQueryRequest): void {
   if (body.limit !== undefined && (!Number.isInteger(body.limit) || body.limit < 0 || body.limit > MAX_ROWS)) {
     throw new HttpError(400, `limit must be between 0 and ${MAX_ROWS}`, 'INVALID_LIMIT');
   }
+  if (body.offset !== undefined && (!Number.isInteger(body.offset) || body.offset < 0 || body.offset > MAX_OFFSET)) {
+    throw new HttpError(400, `offset must be between 0 and ${MAX_OFFSET}`, 'INVALID_OFFSET');
+  }
   if (body.single && body.single !== 'single' && body.single !== 'maybeSingle') throw new HttpError(400, 'Invalid single mode', 'INVALID_SINGLE');
   if (body.count && body.count !== 'exact') throw new HttpError(400, 'Only exact counts are supported', 'INVALID_COUNT');
   // columns 必须是逗号分隔字符串（与前端 QueryBuilder.select(columns) 一致）。
@@ -301,7 +311,12 @@ async function selectRows(env: Env, config: TableConfig & { name: TableName }, b
   }
   const effectiveLimit = body.single ? 2 : (body.limit ?? MAX_ROWS);
   sql += ' LIMIT ?';
-  const result = await env.REGISTRATION_DB.prepare(sql).bind(...values, effectiveLimit).all<Row>();
+  // 分页：offset 必须配合 order 使用才有意义；无 order 时按 SQLite 默认顺序偏移。
+  const effectiveOffset = body.single ? 0 : (body.offset ?? 0);
+  if (effectiveOffset > 0) sql += ' OFFSET ?';
+  const result = effectiveOffset > 0
+    ? await env.REGISTRATION_DB.prepare(sql).bind(...values, effectiveLimit, effectiveOffset).all<Row>()
+    : await env.REGISTRATION_DB.prepare(sql).bind(...values, effectiveLimit).all<Row>();
   const rows = (result.results || []).map(row => decodeRow(config, row));
   if (body.single) {
     if (rows.length > 1) throw new HttpError(406, 'JSON object requested, multiple rows returned', 'PGRST116');

@@ -29,6 +29,8 @@ export default function AdminPersonnel({ competitionId }: Props) {
   const [athletes, setAthletes] = useState<Athlete[]>([]);
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [leaders, setLeaders] = useState<TeamLeader[]>([]);
+  // 精确计数（不受列表查询行数上限影响）；-1 表示尚未加载
+  const [counts, setCounts] = useState({ athletes: -1, teams: -1, coaches: -1, leaders: -1 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -61,18 +63,24 @@ export default function AdminPersonnel({ competitionId }: Props) {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [allClubs, allTeams, compAthletes, compCoaches, compLeaders] = await Promise.all([
+      const [allClubs, allTeams, compAthletes, compCoaches, compLeaders, athleteCount, teamCount, coachCount, leaderCount] = await Promise.all([
         clubStore.getAll(),
         teamProfileStore.getByCompetition(competitionId),
         athleteStore.getByCompetition(competitionId),
         coachStore.getByCompetition(competitionId),
         leaderStore.getByCompetition(competitionId),
+        // 统计数字走精确计数，不受列表查询行数上限影响（历史上限 1000 会导致破千后偏小）
+        athleteStore.countByCompetition(competitionId).catch(() => 0),
+        teamProfileStore.countByCompetition(competitionId).catch(() => 0),
+        coachStore.countByCompetition(competitionId).catch(() => 0),
+        leaderStore.countByCompetition(competitionId).catch(() => 0),
       ]);
       setClubs(allClubs);
       setTeamProfiles(allTeams);
       setAthletes(compAthletes);
       setCoaches(compCoaches);
       setLeaders(compLeaders);
+      setCounts({ athletes: athleteCount, teams: teamCount, coaches: coachCount, leaders: leaderCount });
     } catch {
       toast.error('加载数据失败');
     } finally {
@@ -369,10 +377,10 @@ export default function AdminPersonnel({ competitionId }: Props) {
 
   const stats = {
     clubs: clubs.length,
-    teams: teamProfiles.length,
-    athletes: athletes.length,
-    coaches: coaches.length,
-    leaders: leaders.length,
+    teams: counts.teams >= 0 ? counts.teams : teamProfiles.length,
+    athletes: counts.athletes >= 0 ? counts.athletes : athletes.length,
+    coaches: counts.coaches >= 0 ? counts.coaches : coaches.length,
+    leaders: counts.leaders >= 0 ? counts.leaders : leaders.length,
   };
 
   return (

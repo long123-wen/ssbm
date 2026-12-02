@@ -70,7 +70,9 @@ export default function AdminOverview({ competitionId, onNavigate }: Props) {
       athleteStore.getByCompetition(competitionId),
       teamProfileStore.getByCompetition(competitionId),
       clubStore.getAll(),
-    ]).then(([comp, compRegs, events, compAthletes, teams, allClubs]) => {
+      // 精确计数：列表接口有单次行数上限，破千后会截断，统计数字必须走独立计数
+      athleteStore.countByCompetition(competitionId).catch(() => -1),
+    ]).then(([comp, compRegs, events, compAthletes, teams, allClubs, exactAthleteCount]) => {
       // 构建 clubId → clubName 映射（用于仅有队伍无报名的俱乐部）
       const clubNameById: Record<string, string> = {};
       allClubs.forEach(c => { clubNameById[c.id] = c.clubName; });
@@ -108,11 +110,15 @@ export default function AdminOverview({ competitionId, onNavigate }: Props) {
 
       // 俱乐部数 = 有报名或有队伍的并集
       const totalClubs = regClubIds.size;
-      // 运动员数：取直接按赛事创建和报名的并集
-      const totalAthletes = new Set([
+      // 运动员数：优先用精确计数（不受列表上限影响）；
+      // 若出现「有报名但不在 athletes 表」的历史脏数据，用并集兜底补上。
+      const athleteUnionSize = new Set([
         ...regAthleteIds,
         ...compAthletes.map(a => a.id),
       ]).size;
+      const totalAthletes = exactAthleteCount >= 0
+        ? Math.max(exactAthleteCount, athleteUnionSize)
+        : athleteUnionSize;
 
       setStats({
         openCompetition: comp,

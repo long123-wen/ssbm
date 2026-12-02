@@ -425,6 +425,14 @@ export const leaderStore = {
     const clubMap = await getClubNameMap();
     return (leaders || []).map((row: Record<string, unknown>) => mapLeaderWithClub(row, clubMap));
   },
+  /** 按赛事统计领队总数（精确计数，不受单次查询行数上限影响） */
+  async countByCompetition(cid: string): Promise<number> {
+    const { count, error } = await supabase.from(TABLES.team_leaders)
+      .select('id', { count: 'exact' }).eq('competition_id', cid);
+    if (error && error.message?.includes('competition_id')) return 0;
+    if (error) throw error;
+    return Number(count || 0);
+  },
   /** 按赛事+俱乐部查询（俱乐部端专用） */
   async getByCompetitionAndClub(cid: string, clubId: string): Promise<TeamLeader[]> {
     const { data: leaders, error } = await supabase.from(TABLES.team_leaders)
@@ -536,6 +544,14 @@ export const coachStore = {
     const clubMap = await getClubNameMap();
     return (coaches || []).map((row: Record<string, unknown>) => mapCoachWithClub(row, clubMap));
   },
+  /** 按赛事统计教练员总数（精确计数，不受单次查询行数上限影响） */
+  async countByCompetition(cid: string): Promise<number> {
+    const { count, error } = await supabase.from(TABLES.coaches)
+      .select('id', { count: 'exact' }).eq('competition_id', cid);
+    if (error && error.message?.includes('competition_id')) return 0;
+    if (error) throw error;
+    return Number(count || 0);
+  },
   /** 按赛事+俱乐部查询（俱乐部端专用） */
   async getByCompetitionAndClub(cid: string, clubId: string): Promise<Coach[]> {
     const { data: coaches, error } = await supabase.from(TABLES.coaches)
@@ -644,6 +660,17 @@ export const athleteStore = {
     if (error) throw error;
     const clubMap = await getClubNameMap();
     return (athletes || []).map((row: Record<string, unknown>) => mapAthleteWithClub(row, clubMap));
+  },
+  /**
+   * 按赛事统计运动员总数（精确计数，不受单次查询行数上限影响）。
+   * 列表展示用 getByCompetition，统计数字必须用这个，否则数据破千后会偏小。
+   */
+  async countByCompetition(cid: string): Promise<number> {
+    const { count, error } = await supabase.from(TABLES.athletes)
+      .select('id', { count: 'exact' }).eq('competition_id', cid);
+    if (error && error.message?.includes('competition_id')) return 0;
+    if (error) throw error;
+    return Number(count || 0);
   },
   /** 按赛事+俱乐部查询（俱乐部端专用） */
   async getByCompetitionAndClub(cid: string, clubId: string): Promise<Athlete[]> {
@@ -950,6 +977,14 @@ export const teamProfileStore = {
     if (error && error.message?.includes('does not exist')) return [];
     if (error) throw error;
     return (data || []).map((r: Record<string, unknown>) => mapTeamProfile(r));
+  },
+  /** 按赛事统计队伍总数（精确计数，不受单次查询行数上限影响） */
+  async countByCompetition(cid: string): Promise<number> {
+    const { count, error } = await supabase.from(TABLES.team_profiles)
+      .select('id', { count: 'exact' }).eq('competition_id', cid);
+    if (error && error.message?.includes('does not exist')) return 0;
+    if (error) throw error;
+    return Number(count || 0);
   },
   /** 按赛事+俱乐部获取所有队伍资料 */
   async getByCompetitionAndClub(cid: string, clubId: string): Promise<TeamProfile[]> {

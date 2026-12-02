@@ -88,6 +88,8 @@ export interface DataQueryRequest {
   filters?: QueryFilter[];
   order?: Array<{ column: string; ascending: boolean }>;
   limit?: number;
+  /** 偏移量，配合 limit 实现分页（后端同样有 MAX_ROWS 上限，超出会被拒绝） */
+  offset?: number;
   single?: 'single' | 'maybeSingle';
   payload?: Record<string, unknown> | Array<Record<string, unknown>>;
   count?: 'exact';
