@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { CheckCircle2, AlertCircle, Loader2, Trophy, Trash2, Timer, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Loader2, Trophy, Trash2, Timer, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,7 @@ import {
   athleteStore, registrationStore, limitConfigStore, liabilityAgreementStore
 } from '@/lib/store';
 import { isGroupEligible } from '@/lib/groupMatcher';
+import { splitSelection, canSelectMore } from '@/lib/regSelectionSplit';
 import { CenterAlert } from '@/components/CenterAlert';
 import { evaluateDeadline, formatDeadlineRemaining, formatDeadlineValue, isCompetitionRegOpen } from '@/lib/deadline';
 import { AGREEMENT_VERSION } from '@/lib/liabilityAgreement';
@@ -409,7 +410,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   const referenceEvent = referenceEventId ? events.find(ev => ev.id === referenceEventId) : undefined;
   const referenceAllGroups = referenceEvent ? (groupsMap[referenceEvent.id] || []) : [];
   const referenceSelectedGroup = referenceAllGroups.find(g => g.id === referenceGroupId);
-  const referenceMaxAthletes = referenceEvent?.isIndividual === false ? (referenceEvent.maxAthletes || 1) : 1;
+  // 集合项目受 max_athletes 限制；个人项目可一次多选（0 = 不限，由配额校验自动禁选超限者）
+  const referenceMaxAthletes = referenceEvent?.isIndividual === false ? (referenceEvent.maxAthletes || 1) : 0;
 
   // 正确的筛选方向：先选定分组，再按该分组过滤运动员。
   // 规则（2026-09-20 修订）：
@@ -498,10 +500,24 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     setReferenceAthleteIds(prev => {
       if (prev.includes(athleteId)) return prev.filter(id => id !== athleteId);
       if (isAthleteQuotaReached(athleteId)) return prev;
-      if (referenceMaxAthletes <= 1) return [athleteId];
-      if (prev.length >= referenceMaxAthletes) return prev;
+      // 个人项目允许多选（确认时会拆成一人一条记录）；集合项目仍受 max_athletes 限制
+      if (!canSelectMore(prev.length, referenceMaxAthletes, referenceEvent?.isIndividual !== false)) return prev;
       return [...prev, athleteId];
     });
+  };
+
+  /** 一键选中所有符合条件的队员（跳过已在该项目填报过 / 配额已满 / 集合项目超上限的） */
+  const selectAllEligibleAthletes = () => {
+    if ((submittedLocked && !adminEditUnlocked) || deadlineBlocked) return;
+    const limit = referenceMaxAthletes;
+    const picked: string[] = [];
+    for (const a of referenceEligibleAthletes) {
+      if (referenceFilledAthleteIds.has(a.id)) continue;
+      if (isAthleteQuotaReached(a.id)) continue;
+      if (!referenceIsIndividual && picked.length >= limit) break;
+      picked.push(a.id);
+    }
+    setReferenceAthleteIds(picked);
   };
 
   const confirmReferenceAdd = () => {
@@ -509,8 +525,9 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     if (!referenceEvent || !referenceSelectedGroup) return showAlert('请选择报名组别');
     if (!referenceAthleteIds.length) return showAlert('请选择报名队员');
     if (!adminEditUnlocked && isGroupFull(referenceSelectedGroup)) return showAlert('该报名组别已满，请选择其他组别');
-    if (referenceEvent.isIndividual !== false && referenceAthleteIds.length !== 1) return showAlert('个人项目只能选择 1 名队员');
-    if (referenceEvent.isIndividual === false && referenceAthleteIds.length < 2) return showAlert('团队/集体项目至少选择 2 名队员');
+    const isIndividual = referenceEvent.isIndividual !== false;
+    // 集体项目仍要求至少 2 人；个人项目可多选，人数下限为 1
+    if (!isIndividual && referenceAthleteIds.length < 2) return showAlert('团队/集体项目至少选择 2 名队员');
     // 管理端设置的「最少参赛人数」（集体项目如 6-12 人）
     const minAthletes = Number(referenceEvent.minAthletes || 0);
     if (minAthletes > 0 && referenceAthleteIds.length < minAthletes) {
@@ -519,32 +536,50 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     const duplicated = tempRegs.some(r => r.eventId === referenceEvent.id && r.athletes.some(a => referenceAthleteIds.includes(a.athleteId)))
       || (!adminEditUnlocked && existingRegs.some(r => (r.status === 'pending' || r.status === 'confirmed') && r.eventId === referenceEvent.id && r.athletes.some((a: any) => referenceAthleteIds.includes(a.athleteId))));
     if (duplicated) return showAlert('所选队员已在该项目中报名');
-    // 混合组必须男女都有
-    if ((referenceSelectedGroup.name || '').includes('混合')) {
+    // 混合组必须男女都有（集合项目整体校验；个人项目逐条校验，每条记录 1 人无法成组）
+    if (!isIndividual && (referenceSelectedGroup.name || '').includes('混合')) {
       const genders = new Set(athletes.filter(a => referenceAthleteIds.includes(a.id)).map(a => a.gender));
       if (!genders.has('male') || !genders.has('female')) {
         return showAlert('混合组必须至少包含一名男运动员和一名女运动员，请调整队员');
       }
     }
     const athleteEntries = athletes.filter(a => referenceAthleteIds.includes(a.id)).map(a => ({ athleteId: a.id, name: a.name }));
-    const candidate: TempReg = {
-      athletes: athleteEntries,
+    // 个人项目拆分为「一人一条记录」，与生产库现有结构一致；集合项目仍是一条多人记录
+    const candidates: TempReg[] = splitSelection({
       eventId: referenceEvent.id,
       eventName: referenceEvent.name,
       groupId: referenceSelectedGroup.id,
       groupName: referenceSelectedGroup.name,
-    };
-    const quotaViolations = findQuotaViolations([...tempRegs, candidate], events, currentComp);
-    if (quotaViolations.length > 0) {
-      return showAlert('⚠️ 已达到限报数量，不能添加：' + quotaViolations.join('；'));
+      isIndividual,
+    }, athleteEntries);
+    // 逐条校验配额：个人项目允许部分成功（跳过超限者），集合项目整体校验
+    const accepted: TempReg[] = [];
+    const skipped: string[] = [];
+    let working = [...tempRegs];
+    for (const candidate of candidates) {
+      const violations = findQuotaViolations([...working, candidate], events, currentComp);
+      if (violations.length > 0) {
+        const names = candidate.athletes.map(a => a.name).join('、');
+        skipped.push(`${names}（${violations[0]}）`);
+        continue;
+      }
+      working = [...working, candidate];
+      accepted.push(candidate);
     }
-    setTempRegs(prev => [...prev, candidate]);
+    if (!accepted.length) {
+      return showAlert('⚠️ 已达到限报数量，不能添加：' + (skipped[0] || ''));
+    }
+    setTempRegs(working);
     setReferenceAthleteIds([]);
     setReferenceEventId(null);
     setReferenceGroupId('');
     setCompletedEventId(referenceEvent.id);
     setCompletedGroupId(referenceSelectedGroup.id);
     setCurrentStep('completed');
+    // 部分成功时告知用户跳过了哪些人
+    if (skipped.length) {
+      showAlert(`已添加 ${accepted.length} 名队员；以下队员因超出限报数量被跳过：${skipped.join('；')}`);
+    }
   };
 
   const resetReferenceFlow = () => {
@@ -742,8 +777,10 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
                     ? `个人项目已报满${currentComp?.maxIndividualEvents}项`
                     : `集体项目已报满${currentComp?.maxTeamEvents}项`}
                   onClearAthletes={() => setReferenceAthleteIds([])}
+                  onSelectAll={selectAllEligibleAthletes}
                   onCancel={resetReferenceFlow}
                   onConfirm={confirmReferenceAdd}
+                  isIndividual={referenceIsIndividual}
                 />
               )}
             </CardContent>
@@ -942,15 +979,20 @@ interface Step3AthletesProps {
   isAthleteQuotaReached: (id: string) => boolean;
   quotaTextFor: (id: string) => string;
   onClearAthletes: () => void;
+  /** 一键全选符合条件的队员 */
+  onSelectAll?: () => void;
   onCancel: () => void;
   onConfirm: () => void;
+  /** 个人项目可一次多选（确认时拆成一人一条记录） */
+  isIndividual?: boolean;
 }
 
 /** Step 3：选组别 + 选队员（行 908-958 段） */
 function RegFormStep3Athletes({
   event, allGroups, selectedGroupId, onSelectGroup, isGroupFull,
   eligibleAthletes, selectedAthleteIds, onToggleAthlete, maxAthletes, minAthletes,
-  disabledAthleteIds, isAthleteQuotaReached, quotaTextFor, onClearAthletes, onCancel, onConfirm,
+  disabledAthleteIds, isAthleteQuotaReached, quotaTextFor, onClearAthletes, onSelectAll, onCancel, onConfirm,
+  isIndividual = true,
 }: Step3AthletesProps) {
   const hasGroup = Boolean(selectedGroupId);
   return (
@@ -973,7 +1015,9 @@ function RegFormStep3Athletes({
         </div>
       </div>
       <div className="text-sm font-medium text-slate-700 mb-2">
-        选择报名队员（{selectedAthleteIds.length}/{maxAthletes}）
+        {isIndividual
+          ? <>选择报名队员（已选 {selectedAthleteIds.length} 人）<span className="ml-2 text-xs text-emerald-600">个人项目可一次多选，每人单独成一条报名</span></>
+          : <>选择报名队员（{selectedAthleteIds.length}/{maxAthletes}）</>}
         {minAthletes > 0 && <span className="ml-2 text-xs text-amber-600">至少需选 {minAthletes} 人</span>}
       </div>
       {!hasGroup ? (
@@ -983,6 +1027,11 @@ function RegFormStep3Athletes({
       ) : (
         <>
           <div className="flex items-center gap-2 mb-3">
+            {onSelectAll && isIndividual && (
+              <button onClick={onSelectAll} className="px-4 py-1.5 rounded-full text-xs border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                全选符合条件{eligibleAthletes.length > 0 ? ` (${eligibleAthletes.length})` : ''}
+              </button>
+            )}
             <button onClick={onClearAthletes} className={`px-4 py-1.5 rounded-full text-xs border ${selectedAthleteIds.length === 0 ? 'bg-slate-900 text-white' : 'bg-white border-slate-300'}`}>清空选择</button>
             <span className="text-xs text-slate-400">符合条件 {eligibleAthletes.length} 人</span>
           </div>
@@ -1004,7 +1053,14 @@ function RegFormStep3Athletes({
           </div>
         </>
       )}
-      <div className="mt-5 flex gap-3"><Button variant="outline" onClick={onCancel} className="flex-1">返回</Button><Button onClick={onConfirm} className="flex-1 bg-emerald-400 hover:bg-emerald-500 text-white">确认添加</Button></div>
+      <div className="mt-5 flex gap-3">
+        <Button variant="outline" onClick={onCancel} className="flex-1">返回</Button>
+        <Button onClick={onConfirm} className="flex-1 bg-emerald-400 hover:bg-emerald-500 text-white">
+          {isIndividual && selectedAthleteIds.length > 1
+            ? `确认添加 ${selectedAthleteIds.length} 人（每人一条报名）`
+            : '确认添加'}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -1150,6 +1206,13 @@ function RegFormLockedPanel({
                   {filledPanelOpen ? <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />}
                 </div>
                 <div className="text-xs text-slate-500 mt-1 truncate">{adminEditUnlocked ? '请修改项目后重新提交，最终清单将覆盖原报名信息' : submittedLocked ? '报名信息已提交，当前报名界面不可再次操作' : '点击查看项目清单并提交报名'}</div>
+                {/* 温馨提示：未提交（或管理员已解锁可再修改）时提醒先填完所有项目，避免提交后锁定无法再改 */}
+                {!(submittedLocked && !adminEditUnlocked) && (
+                  <div className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700 leading-relaxed">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                    <span>请确保已填报完成所有项目后提交报名，报名一经上传报名界面自动锁定</span>
+                  </div>
+                )}
               </button>
               <div className="flex items-center px-3 sm:px-5 lg:px-6 border-l border-slate-100">
                 <Button type="button" onClick={onOpenPanel} disabled={(submittedLocked && !adminEditUnlocked) || submitting || tempRegs.length === 0 || deadlineBlocked} className={`rounded-full px-5 sm:px-8 h-11 whitespace-nowrap ${(submittedLocked && !adminEditUnlocked) || deadlineBlocked ? 'bg-slate-200 text-slate-600 hover:bg-slate-200' : 'bg-emerald-400 hover:bg-emerald-500 text-white'}`}>

@@ -13,6 +13,7 @@ import { CenterAlert } from '@/components/CenterAlert';
 import { apiWorkflow } from '@/lib/supabase';
 import { teamProfileStore, athleteStore, registrationStore, clubStore } from '@/lib/store';
 import { analyzeTeam, buildRenamePlan, PERSONAL_TEAM_NAME, type TeamRenameCandidate } from '@/lib/teamNameRules';
+import type { ClubAccount } from '@/types';
 
 interface Props {
   open: boolean;
@@ -35,6 +36,13 @@ export default function AdminTeamBatchRenameDialog({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [keyword, setKeyword] = useState('');
   const [alert, setAlert] = useState('');
+  const [alertTitle, setAlertTitle] = useState('无法完成操作');
+  const [alertVariant, setAlertVariant] = useState<'error' | 'success'>('error');
+  const showAlert = (message: string, variant: 'error' | 'success' = 'error', title?: string) => {
+    setAlertVariant(variant);
+    setAlertTitle(title || (variant === 'success' ? '操作完成' : '无法完成操作'));
+    setAlert(message);
+  };
   const [progress, setProgress] = useState(0);
   const [progressText, setProgressText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,7 +58,8 @@ export default function AdminTeamBatchRenameDialog({
         teamProfileStore.getByCompetition(competitionId),
         athleteStore.getByCompetition(competitionId),
         registrationStore.getByCompetition(competitionId),
-        (clubStore as any).getByCompetition(competitionId).catch(() => [] as any[]),
+        // clubs 表没有 competition_id 列，只有 getAll()；失败时降级为空列表，不阻断改名功能
+        clubStore.getAll().catch(() => [] as ClubAccount[]),
       ]);
 
       const clubNameMap = new Map<string, string>();
@@ -157,7 +166,7 @@ export default function AdminTeamBatchRenameDialog({
     setNames(next);
     // 同时勾选所有个人报名队伍
     setSelected(new Set(candidates.filter(c => c.isPersonal).map(c => c.teamId)));
-    setAlert(`已把 ${n} 支个人报名队伍的名称设为「个人」，可再逐条调整后提交`);
+    showAlert(`已把 ${n} 支个人报名队伍的名称设为「个人」，可再逐条调整后提交`, 'success');
   };
 
   /** 快捷：把所有个人报名队伍的名称清空为原始队名（撤销） */
@@ -351,7 +360,7 @@ export default function AdminTeamBatchRenameDialog({
         </DialogContent>
       </Dialog>
 
-      <CenterAlert open={!!alert} message={alert} onClose={() => setAlert('')} />
+      <CenterAlert open={!!alert} title={alertTitle} message={alert} variant={alertVariant} onClose={() => setAlert('')} />
     </>
   );
 }
