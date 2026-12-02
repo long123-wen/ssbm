@@ -22,6 +22,8 @@ export default function AdminLimits({ competitionId }: Props) {
   const [liveStats, setLiveStats] = useState<Record<string, number>>({});
   // 集体项目按队伍统计：key 同上，值为去重后的队伍数
   const [teamStats, setTeamStats] = useState<Record<string, number>>({});
+  // 每队在各项目/分组维度的最大已报队次（集体项目「每队限报 N 队次」的达标判定）
+  const [maxPerTeamStats, setMaxPerTeamStats] = useState<Record<string, number>>({});
 
   // 本地编辑状态：key = `${scope}:${targetId}` → maxRegistrations
   const [editMap, setEditMap] = useState<Record<string, number | null>>({});
@@ -61,6 +63,8 @@ export default function AdminLimits({ competitionId }: Props) {
       // 实时统计：人数口径（报名记录数）与队伍口径（去重队伍）
       const stats: Record<string, number> = {};
       const teamKeys = new Map<string, Set<string>>();
+      // 每队在各项目/分组维度的已报队次：key = `${scope}:${targetId}` → Map<队伍身份, 次数>
+      const perTeamCounts = new Map<string, Map<string, number>>();
       for (const r of regs) {
         if (r.status !== 'pending' && r.status !== 'confirmed') continue;
         const identity = r.teamProfileId || r.clubId;
@@ -74,12 +78,23 @@ export default function AdminLimits({ competitionId }: Props) {
         for (const key of [`event:${r.eventId}`, `group:${r.groupId}`]) {
           if (!teamKeys.has(key)) teamKeys.set(key, new Set());
           teamKeys.get(key)!.add(identity);
+          if (!perTeamCounts.has(key)) perTeamCounts.set(key, new Map());
+          const m = perTeamCounts.get(key)!;
+          m.set(identity, (m.get(identity) || 0) + 1);
         }
       }
       const tStats: Record<string, number> = {};
       for (const [key, ids] of teamKeys) tStats[key] = ids.size;
+      // 每队最大已报队次（用于判断「是否已有队伍达到每队限额」）
+      const maxPerTeam: Record<string, number> = {};
+      for (const [key, m] of perTeamCounts) {
+        let mx = 0;
+        for (const c of m.values()) if (c > mx) mx = c;
+        maxPerTeam[key] = mx;
+      }
       setLiveStats(stats);
       setTeamStats(tStats);
+      setMaxPerTeamStats(maxPerTeam);
       setEditMap(map);
       setLoading(false);
     }).catch(err => {
@@ -168,11 +183,26 @@ export default function AdminLimits({ competitionId }: Props) {
   };
 
   const getUnit = (scope: 'team' | 'event' | 'group', targetId: string): string =>
-    isTeamCounted(scope, targetId) ? '队' : '人';
+    isTeamCounted(scope, targetId) ? '队次/队' : '人';
 
   const getCurrentCount = (scope: 'team' | 'event' | 'group', targetId: string): number => {
     const key = `${scope}:${targetId}`;
     return isTeamCounted(scope, targetId) ? (teamStats[key] || 0) : (liveStats[key] || 0);
+  };
+
+  /**
+   * 是否已达上限。
+   * 集体项目（每队限报 N 队次）：以「已有队伍的单队已报队次是否达到 N」判定，
+   *   而不是全场队伍数与 N 比较（后者会把「全场队数 ≥ N」误判为已满）。
+   * 个人项目 / 队伍维度：沿用原口径（累计数 ≥ 上限）。
+   */
+  const isFull = (scope: 'team' | 'event' | 'group', targetId: string, max: number | null, cur: number): boolean => {
+    if (max === null || max <= 0) return false;
+    if (isTeamCounted(scope, targetId)) {
+      const mx = maxPerTeamStats[`${scope}:${targetId}`] || 0;
+      return mx >= max;
+    }
+    return cur >= max;
   };
 
   const getGroupName = (groupId: string): string => {
@@ -197,7 +227,8 @@ export default function AdminLimits({ competitionId }: Props) {
         <div>
           <h2 className="text-lg font-semibold text-slate-800">限报人数配置</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            按队伍、项目、分组三个维度设置上限，留空或0表示不限制；集体项目按「队」计，个人项目按「人」计
+            按队伍、项目、分组三个维度设置上限，留空或0表示不限制；
+            <span className="font-medium text-slate-600">集体项目按「每队最多报 N 队次」计（队伍之间互不影响）</span>，个人项目按「全场 N 人」计
           </p>
         </div>
       </div>
@@ -279,7 +310,7 @@ export default function AdminLimits({ competitionId }: Props) {
             {teams.map(team => {
               const cur = getCurrentCount('team', team.id);
               const max = editMap[`team:${team.id}`] ?? null;
-              const full = max !== null && max > 0 && cur >= max;
+              const full = isFull('team', team.id, max, cur);
               return (
                 <Card key={team.id} className={`${full ? 'border-red-200 bg-red-50/30' : ''}`}>
                   <CardContent className="p-4 space-y-3">
@@ -332,7 +363,7 @@ export default function AdminLimits({ competitionId }: Props) {
               const cur = getCurrentCount('event', ev.id);
               const unit = getUnit('event', ev.id);
               const max = editMap[`event:${ev.id}`] ?? null;
-              const full = max !== null && max > 0 && cur >= max;
+              const full = isFull('event', ev.id, max, cur);
               return (
                 <Card key={ev.id} className={`${full ? 'border-red-200 bg-red-50/30' : ''}`}>
                   <CardContent className="p-4 space-y-3">
@@ -341,12 +372,14 @@ export default function AdminLimits({ competitionId }: Props) {
                         <span className="text-sm font-medium text-slate-700 truncate">
                           {ev.name}
                         </span>
-                        {unit === '队' && (
-                          <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">按队</span>
+                        {unit === '队次/队' && (
+                          <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">每队限报</span>
                         )}
                       </div>
                       <Badge variant={full ? 'destructive' : 'outline'} className="text-[11px] shrink-0">
-                        已报 {cur} {unit}{max && max > 0 ? ` / ${max}` : ''}
+                        {unit === '队次/队'
+                          ? (max && max > 0 ? `每队最多 ${max} 队次` : `不限 · 已报 ${cur} 队`)
+                          : `已报 ${cur} ${unit}${max && max > 0 ? ` / ${max}` : ''}`}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-2">
@@ -392,7 +425,7 @@ export default function AdminLimits({ competitionId }: Props) {
               const max = editMap[`group:${grp.id}`] ?? null;
               const cur = getCurrentCount('group', grp.id);
               const unit = getUnit('group', grp.id);
-              const full = max !== null && max > 0 && cur >= max;
+              const full = isFull('group', grp.id, max, cur);
               return (
                 <Card key={grp.id} className={`${full ? 'border-red-200 bg-red-50/30' : ''}`}>
                   <CardContent className="p-4 space-y-3">
@@ -404,7 +437,9 @@ export default function AdminLimits({ competitionId }: Props) {
                         {ev && <span className="text-[11px] text-slate-400">{ev.name}</span>}
                       </div>
                       <Badge variant={full ? 'destructive' : 'outline'} className="text-[11px] shrink-0 ml-2">
-                        已报 {cur} {unit}{max !== null && max > 0 ? ` / ${max}` : ''}
+                        {unit === '队次/队'
+                          ? (max !== null && max > 0 ? `每队最多 ${max} 队次` : `不限 · 已报 ${cur} 队`)
+                          : `已报 ${cur} ${unit}${max !== null && max > 0 ? ` / ${max}` : ''}`}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-2">
@@ -442,8 +477,8 @@ export default function AdminLimits({ competitionId }: Props) {
           <p><strong>限报校验规则：</strong></p>
           <ul className="list-disc pl-4 space-y-0.5">
             <li>每人限报项数：限制每名运动员可报个人/集体项目的最大项数（顶部紫色卡片）</li>
-            <li>集体项目（如 10 人长绳集体跳）限报按「队」计：填 1 就只允许 1 支队伍报名，该队报满后其他队伍及该队都不能再报该项目</li>
-            <li>个人项目仍按报名人数计；队伍维度统计该队伍下所有待审核/已确认报名记录总数</li>
+            <li>集体项目（如 10 人长绳集体跳）限报按「每队最多报 N 队次」计：填 1 表示每支队伍在该项目最多只能报 1 队次，<strong className="text-emerald-700">各队伍之间互不影响</strong>（A 队报满不影响 B 队报名）</li>
+            <li>个人项目按全场报名人数计；队伍维度统计该队伍下所有待审核/已确认报名记录总数</li>
             <li>任一超限即阻止报名，并提示具体原因</li>
           </ul>
         </div>

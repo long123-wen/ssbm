@@ -237,23 +237,41 @@ async function assertLimits(
     if (!Number.isFinite(max) || max <= 0) continue;
     const where = limit.scope === 'event' ? 'event_id = ?' : limit.scope === 'group' ? 'group_id = ?' : input.teamProfileId ? 'team_profile_id = ?' : 'club_id = ?';
     const target = limit.scope === 'event' ? input.eventId : limit.scope === 'group' ? input.groupId : scopeTarget;
-    const exclusionSql = excludeRegistrationIds.length ? ` AND id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})` : '';
-    const countExpr = !individualEvent && limit.scope !== 'team'
-      ? 'COUNT(DISTINCT COALESCE(NULLIF(team_profile_id, \'\'), club_id))'
-      : 'COUNT(*)';
-    const countKey = `${limit.scope}:${target}:${individualEvent ? 'individual' : 'team'}:${excludeRegistrationIds.join(',')}`;
+    const exclusionSql = excludeRegistrationIds.length ? ` AND r.id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})` : '';
+    /**
+     * 限额口径（三种）：
+     * - 集体项目（is_individual = 0）在项目/分组维度：语义为「每队最多报 N 队次」，
+     *   只统计**当前队伍**在该项目/分组下已有的报名记录数，队伍之间互不影响。
+     * - 个人项目在项目/分组维度：按全场报名记录数（人）统计，不做队伍过滤。
+     * - 队伍维度（scope = 'team'）：按该队报名记录数统计。
+     * 口径必须与 D1 触发器 trg_limit_configs_before_registration_* 完全一致。
+     */
+    const perTeamScope = !individualEvent && limit.scope !== 'team';
+    const teamScopeSql = perTeamScope
+      ? (input.teamProfileId
+        ? ' AND r.team_profile_id = ?'
+        : ' AND (r.team_profile_id IS NULL OR r.team_profile_id = \'\') AND r.club_id = ?')
+      : '';
+    const teamScopeParams: unknown[] = perTeamScope ? [input.teamProfileId || clubId] : [];
+    const countExpr = 'COUNT(*)';
+    const countKey = `${limit.scope}:${target}:${individualEvent ? 'individual' : 'team'}:${scopeTarget}:${excludeRegistrationIds.join(',')}`;
     let used = cache?.limitCounts.get(countKey);
     if (used === undefined) {
-      const row = await env.REGISTRATION_DB.prepare(`SELECT ${countExpr} AS total FROM registrations WHERE competition_id = ? AND ${where} AND status IN ('pending','confirmed')${exclusionSql}`)
-        .bind(input.competitionId, target, ...excludeRegistrationIds).first<Row>();
+      const row = await env.REGISTRATION_DB.prepare(`SELECT ${countExpr} AS total FROM registrations r
+        WHERE r.competition_id = ? AND ${where.replace(/^(\w+)/, 'r.$1')} AND r.status IN ('pending','confirmed')${exclusionSql}${teamScopeSql}`)
+        .bind(input.competitionId, target, ...excludeRegistrationIds, ...teamScopeParams).first<Row>();
       used = Number(row?.total || 0);
       cache?.limitCounts.set(countKey, used);
     }
     // 同一份替换清单里的多项要互相预留名额，避免逐项校验时都看到旧记录被排除后的空位。
-    const reservationKey = `${limit.scope}:${target}`;
+    const reservationKey = `${limit.scope}:${target}:${scopeTarget}`;
     const reserved = quotaReservations?.get(reservationKey) || 0;
     if (used + reserved >= max) {
-      throw new HttpError(409, individualEvent ? 'Registration quota has been reached' : 'This event is full: only one entry per team is allowed', 'REGISTRATION_QUOTA_EXCEEDED');
+      throw new HttpError(
+        409,
+        individualEvent ? 'Registration quota has been reached' : `每队在该项目最多可报 ${max} 队次，当前已达上限`,
+        'REGISTRATION_QUOTA_EXCEEDED',
+      );
     }
     quotaReservations?.set(reservationKey, reserved + 1);
   }
@@ -523,7 +541,7 @@ async function preloadReplaceValidationCache(
     for (const limit of cache.limits.get(limitsKey) || []) {
       const scope = String(limit.scope);
       const target = scope === 'event' ? item.eventId : scope === 'group' ? item.groupId : scopeTarget;
-      const countKey = `${scope}:${target}:${individualEvent ? 'individual' : 'team'}:${exclusionKey}`;
+      const countKey = `${scope}:${target}:${individualEvent ? 'individual' : 'team'}:${scopeTarget}:${exclusionKey}`;
       if (cache.limitCounts.has(countKey)) continue;
       const matched = existingRegs.filter(row => {
         if (scope === 'event') return String(row.event_id) === target;
@@ -532,9 +550,17 @@ async function preloadReplaceValidationCache(
           ? String(row.team_profile_id || '') === target
           : String(row.club_id) === target;
       });
-      // 集体项目按「队伍」去重，与 assertLimits 的 COUNT(DISTINCT COALESCE(...)) 一致
-      const total = !individualEvent && scope !== 'team'
-        ? new Set(matched.map(row => String(row.team_profile_id || '') || String(row.club_id))).size
+      /**
+       * 口径与 assertLimits 一致：
+       * - 集体项目（is_individual = 0）在项目/分组维度 = 该队已报队次数（不跨队去重）
+       * - 个人项目 / 队伍维度 = 记录数
+       * existingRegs 是全赛事记录，集体项目的 event/group 维度必须再按「本队」过滤，
+       * 否则会把其他队伍的记录算进本队配额。
+       */
+      const total = (!individualEvent && scope !== 'team')
+        ? matched.filter(row => (item.teamProfileId
+            ? String(row.team_profile_id || '') === item.teamProfileId
+            : String(row.club_id) === clubId)).length
         : matched.length;
       cache.limitCounts.set(countKey, total);
     }
