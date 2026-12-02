@@ -139,21 +139,84 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     const v = limitMap[`${scope}:${targetId}`];
     return typeof v === 'number' && v > 0 ? v : null;
   };
-  // 分组是否已满（未配置限报 = 永不满）
+  /**
+   * 本队在某个项目/分组下已报的队次（集体项目「每队限报 N 队次」的判定依据）。
+   * 口径与后端 assertLimits 一致：只算**本队**的记录，队伍之间互不影响。
+   * existingRegs = 本队已提交的报名；tempRegs = 本次会话暂存（初始化时会与已提交内容重叠，
+   * 需按「项目+组别+运动员集合」去重）。
+   */
+  const myTeamEntryCount = (scope: 'event' | 'group', targetId: string): number => {
+    const hit = (r: any) => (scope === 'event' ? r.eventId === targetId : r.groupId === targetId);
+    const seen = new Set<string>();
+    let n = 0;
+    const add = (r: any) => {
+      const key = `${r.eventId}|${r.groupId || ''}|${(r.athletes || []).map((a: any) => a.athleteId).sort().join(',')}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      n++;
+    };
+    for (const r of existingRegs) {
+      if (r.status !== 'pending' && r.status !== 'confirmed') continue;
+      if (hit(r)) add(r);
+    }
+    for (const r of tempRegs) if (hit(r)) add(r);
+    return n;
+  };
+  // 分组是否已满：集体项目按「本队已报队次」，个人项目按全场已报人数
   const isGroupFull = (grp: EventGroup): boolean => {
     const max = limitOf('group', grp.id);
-    return max !== null && grp.currentCount >= max;
+    if (max === null) return false;
+    const ev = events.find(e => e.id === grp.eventId);
+    const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
+    if (isTeamEvent) return myTeamEntryCount('group', grp.id) >= max;
+    return grp.currentCount >= max;
   };
   // 项目是否已满（项目维度未配置时，看其下所有分组是否都满）
-  const isEventFull = (eventId: string): boolean => {
-    const max = limitOf('event', eventId);
+  const isEventFull = (eventId: string): boolean => {    const max = limitOf('event', eventId);
     if (max !== null) {
+      const ev = events.find(e => e.id === eventId);
+      const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
+      // 集体项目：按本队已报队次判定（其他队报满不影响本队）
+      if (isTeamEvent) return myTeamEntryCount('event', eventId) >= max;
+      // 个人项目：按全场已报人数判定
       const used = Object.values(groupsMap[eventId] || []).reduce((n, g) => n + g.currentCount, 0);
       return used >= max;
     }
     const gs = groupsMap[eventId] || [];
     return gs.length > 0 && gs.every(isGroupFull);
   };
+
+  /**
+   * 本队在各项目的已报数量（用于卡片「已填 N 队次/项」）：
+   * - 集体项目：每条报名记录 = 1 队次
+   * - 个人项目：每条报名记录 = 1 人（个人项目一条记录只有 1 人）
+   *
+   * 注意：tempRegs 在初始化时会被「已提交报名」填充（见 loadAll 的 registrationsToTempRegs），
+   * 与 existingRegs 内容重叠，直接相加会重复计数。这里按
+   * 「项目+组别+运动员集合」去重，只统计本队。
+   */
+  const myEntriesByEvent = useMemo(() => {
+    const out: Record<string, number> = {};
+    const seen = new Set<string>();
+    const add = (r: any, eventId: string, isTeamEvent: boolean) => {
+      const key = `${eventId}|${r.groupId || ''}|${(r.athletes || []).map((a: any) => a.athleteId).sort().join(',')}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out[eventId] = (out[eventId] || 0) + (isTeamEvent ? 1 : (r.athletes?.length || 1));
+    };
+    const isTeamEventOf = (eventId: string) => {
+      const ev = events.find(e => e.id === eventId);
+      return ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
+    };
+    for (const r of existingRegs) {
+      if (r.status !== 'pending' && r.status !== 'confirmed') continue;
+      add(r, r.eventId, isTeamEventOf(r.eventId));
+    }
+    for (const r of tempRegs) {
+      add(r, r.eventId, isTeamEventOf(r.eventId));
+    }
+    return out;
+  }, [existingRegs, tempRegs, events]);
 
   // 报名截止倒计时（统一走 src/lib/deadline.ts 中心函数，与后端 functions/_shared/deadline.ts 语义一致）
   // 返回 DeadlineDecision：ok=false 时 reason ∈ {'COMPETITION_NOT_OPEN','DEADLINE_PASSED'}；level 决定 UI 颜色档位
@@ -737,6 +800,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
                   categories={categories}
                   events={referenceEvents}
                   filledByEvent={tempRegs}
+                  myEntriesByEvent={myEntriesByEvent}
                   groupsMap={groupsMap}
                   isEventFull={isEventFull}
                   getLimit={limitOf}
@@ -888,6 +952,8 @@ interface Step2EventsProps {
   categories: string[];
   events: Event[];
   filledByEvent: TempReg[];
+  /** 本队已报数量：集体项目为队次，个人项目为人数（含已提交 + 本次暂存） */
+  myEntriesByEvent: Record<string, number>;
   groupsMap: Record<string, EventGroup[]>;
   isEventFull: (eventId: string) => boolean;
   /** 限报上限查询（null = 不限），用于卡片上提示集体项目限报队数 */
@@ -899,7 +965,7 @@ interface Step2EventsProps {
 /** Step 2：项目分类/类型筛选 + 项目网格（行 808-864 段） */
 function RegFormStep2Events({
   referenceCategory, referenceType, onCategoryChange, onTypeChange,
-  categories, events, filledByEvent, groupsMap, isEventFull, getLimit, onPickEvent, disabled,
+  categories, events, filledByEvent, myEntriesByEvent, groupsMap, isEventFull, getLimit, onPickEvent, disabled,
 }: Step2EventsProps) {
   return (
     <div className={disabled ? 'pointer-events-none select-none opacity-60' : ''}>
@@ -931,7 +997,10 @@ function RegFormStep2Events({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-4">
         {events.map(ev => {
           const evGroups = groupsMap[ev.id] || [];
-          const filled = filledByEvent.filter(r => r.eventId === ev.id).reduce((n, r) => n + r.athletes.length, 0);
+          const isTeamEvent = ev.isIndividual === false || Number(ev.maxAthletes) > 1;
+          // 集体项目按「队次」计数，个人项目按「人数」计数；均只统计本队
+          const filled = myEntriesByEvent[ev.id] ?? 0;
+          const filledUnit = isTeamEvent ? '队次' : '项';
           const allFull = isEventFull(ev.id);
           return (
             <div key={ev.id} className="group rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-emerald-200 transition-all">
@@ -943,10 +1012,10 @@ function RegFormStep2Events({
                       <Badge className="bg-amber-100 text-amber-700 border-amber-200">可报组别</Badge>
                       <span className="text-xs text-slate-500 py-1">{ev.isIndividual === false ? `每队最多 ${ev.maxAthletes} 人` : '个人项目'}</span>
                       {ev.isIndividual === false && getLimit('event', ev.id) !== null && (
-                        <Badge className="bg-blue-100 text-blue-700 border-blue-200">限报 {getLimit('event', ev.id)} 队</Badge>
+                        <Badge className="bg-blue-100 text-blue-700 border-blue-200">每队限报 {getLimit('event', ev.id)} 队次</Badge>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 mt-2">已填：{filled} 项</p>
+                    <p className="text-xs text-slate-500 mt-2">已填：{filled} {filledUnit}</p>
                   </div>
                   <Button onClick={() => onPickEvent(ev.id)} disabled={allFull} className="shrink-0 bg-emerald-400 hover:bg-emerald-500 text-white rounded-full px-5">
                     {allFull ? '已满' : '填报'}
