@@ -48,6 +48,7 @@ import {
   supabaseResponse,
 } from './_shared/http';
 import { fetchWpsImages } from './_shared/wpsImageProxy';
+import { adminBatchRenameTeams } from './_shared/adminTeamRename';
 import {
   clearAuthFailures,
   enforceRateLimit,
@@ -357,6 +358,12 @@ export const onRequest: PagesFunction<Env> = async context => {
       else if (segments.length === 5 && segments[4] === 'resubmit' && request.method === 'POST') result = await resubmitClubRegistration(request, env, actor, segments[3], id);
       else if (segments.length === 4 && request.method === 'DELETE') result = await deleteClubRegistration(request, env, actor, segments[3], id);
       else throw new HttpError(405, 'Registration method is not allowed', 'METHOD_NOT_ALLOWED');
+      return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+    }
+    // 批量规范化参赛队伍名称（管理端）
+    if (segments[1] === 'admin' && segments[2] === 'teams' && segments[3] === 'batch-rename' && segments.length === 4 && request.method === 'POST') {
+      const actor = await requireSession(request, env, ['admin']);
+      const result = await adminBatchRenameTeams(request, env, actor, id);
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
     if (segments[1] === 'admin' && segments[2] === 'registrations') {

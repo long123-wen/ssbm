@@ -3,7 +3,7 @@ import { compressImageFile } from '@/lib/imageCompress';
 import {
   Search, Edit2, User, GraduationCap, UserCheck, Building2,
   X, Camera, ImageIcon, ChevronRight, ChevronDown, Trash2, AlertTriangle,
-  Phone, MapPin, UsersRound, IdCard
+  Phone, MapPin, UsersRound, IdCard, PencilLine
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Badge } from '@/components/ui/badge';
 import { athleteStore, coachStore, leaderStore, clubStore, registrationStore, teamProfileStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import AdminTeamBatchRenameDialog from './AdminTeamBatchRenameDialog';
 import type { Athlete, Coach, TeamLeader, ClubAccount, TeamProfile } from '@/types';
 import { toast } from 'sonner';
 
@@ -34,6 +35,8 @@ export default function AdminPersonnel({ competitionId }: Props) {
   // ===== UI 状态 =====
   const [expandedClubId, setExpandedClubId] = useState<string | null>(null);
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
+  // 批量修改队伍名称弹窗
+  const [batchRenameOpen, setBatchRenameOpen] = useState(false);
 
   // 编辑账号弹窗
   const [editingClub, setEditingClub] = useState<ClubAccount | null>(null);
@@ -374,9 +377,18 @@ export default function AdminPersonnel({ competitionId }: Props) {
 
   return (
     <div className="p-6">
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-slate-800">注册账号及队伍管理</h2>
-        <p className="text-slate-400 text-sm mt-0.5">管理所有注册账号及其创建的队伍、教练员、运动员和领队</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-800">注册账号及队伍管理</h2>
+          <p className="text-slate-400 text-sm mt-0.5">管理所有注册账号及其创建的队伍、教练员、运动员和领队</p>
+        </div>
+        <Button
+          size="sm"
+          onClick={() => setBatchRenameOpen(true)}
+          className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white h-9"
+        >
+          <PencilLine className="w-3.5 h-3.5" />批量修改队伍名称
+        </Button>
       </div>
 
       {/* 统计卡 */}
@@ -604,6 +616,14 @@ export default function AdminPersonnel({ competitionId }: Props) {
         onSave={saveEdit}
         onAvatarChange={handleAvatarChange}
         onClearAvatar={clearAvatar}
+      />
+
+      {/* 批量修改队伍名称 */}
+      <AdminTeamBatchRenameDialog
+        open={batchRenameOpen}
+        onOpenChange={setBatchRenameOpen}
+        competitionId={competitionId}
+        onDone={() => { loadAll(); toast.success('队伍名称已批量更新'); }}
       />
     </div>
   );
