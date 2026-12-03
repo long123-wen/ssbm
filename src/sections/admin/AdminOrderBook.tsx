@@ -474,7 +474,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                                   <td
                                     className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
                                     rowSpan={sgRowCount}
-                                    style={{ border: '1px solid #000000', verticalAlign: 'middle' }}
+                                    style={{ border: '1px solid #000000', verticalAlign: 'top' }}
                                   >
                                     {sg.ageGroup}
                                   </td>
@@ -484,7 +484,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                                   <td
                                     className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
                                     rowSpan={sgRowCount}
-                                    style={{ border: '1px solid #000000', verticalAlign: 'middle' }}
+                                    style={{ border: '1px solid #000000', verticalAlign: 'top' }}
                                   >
                                     {sg.gender}
                                   </td>
@@ -579,7 +579,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                               <td
                                 className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
                                 rowSpan={sgRowCount}
-                                style={{ border: '1px solid #000000', verticalAlign: 'middle' }}
+                                style={{ border: '1px solid #000000', verticalAlign: 'top' }}
                               >
                                 {sg.ageGroup}
                               </td>
@@ -588,7 +588,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                               <td
                                 className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
                                 rowSpan={sgRowCount}
-                                style={{ border: '1px solid #000000', verticalAlign: 'middle' }}
+                                style={{ border: '1px solid #000000', verticalAlign: 'top' }}
                               >
                                 {sg.gender}
                               </td>
