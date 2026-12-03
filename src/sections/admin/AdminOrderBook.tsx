@@ -625,6 +625,22 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
             </DialogTitle>
           </DialogHeader>
           <div className="flex-1 overflow-auto min-h-0 space-y-5 px-1">
+            {/* 快捷预设规则 */}
+            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-blue-700">快捷预设规则</span>
+                <span className="text-xs text-slate-400">点选后仍可微调下方顺序，记得保存</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => {
+                  setConfig(c => c ? { ...c, sortDimensions: ['age', 'gender', 'event'], genderOrder: ['male', 'female', 'mixed'] } : c);
+                  toast.success('已应用预设：年龄（小→大）→ 性别（男→女→混合）→ 项目顺序');
+                }} className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs text-blue-700 hover:bg-blue-100 transition-colors">
+                  年龄（小→大）→ 性别（男→女→混合）→ 项目顺序
+                </button>
+              </div>
+            </div>
+
             {/* 场地数 */}
             <div className="flex items-center gap-3">
               <Label className="text-sm text-slate-600 whitespace-nowrap">比赛场地数：</Label>
@@ -673,7 +689,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
             {/* 项目顺序 */}
             <div>
               <h4 className="text-sm font-semibold text-slate-700 mb-2">③ 项目出场顺序</h4>
-              <p className="text-xs text-slate-400 mb-2">需先把「排序维度优先级」中的「项目顺序」排在第一位，此设置才生效。</p>
+              <p className="text-xs text-slate-400 mb-2">「项目顺序」在上方维度优先级中的位置决定其生效层级，排第几位就在第几层生效。</p>
               <div className="space-y-1.5 max-h-56 overflow-auto">
                 {(config?.eventOrder || []).map((eid, i) => (
                   <div key={eid} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
