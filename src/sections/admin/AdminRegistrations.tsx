@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, LockKeyhole, Search, Swords, Unlock, Users } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, LockKeyhole, Pencil, Plus, Search, Swords, Trash2, Unlock, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { registrationStore, teamProfileStore } from '@/lib/store';
-import type { Registration, TeamProfile } from '@/types';
+import { athleteStore, coachStore, eventStore, groupStore, registrationStore, teamProfileStore } from '@/lib/store';
+import type { Athlete, Coach, Event, EventGroup, Registration, TeamProfile } from '@/types';
 import * as XLSX from 'xlsx';
 
 export default function AdminRegistrations({ competitionId, eventFilter }: { competitionId: string; eventFilter?: string }) {
@@ -22,7 +22,38 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
   const [unlockingKey, setUnlockingKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
   const [exporting, setExporting] = useState(false);
+  // 管理员代队伍管理报名项目
+  const [manageOpen, setManageOpen] = useState(false);
+  const [manageAction, setManageAction] = useState<'add' | 'update' | 'delete'>('add');
+  const [manageTarget, setManageTarget] = useState<{ clubId: string; clubName: string; teamProfileId?: string; registration?: Registration } | null>(null);
+  const [manageEvents, setManageEvents] = useState<Event[]>([]);
+  const [manageGroups, setManageGroups] = useState<EventGroup[]>([]);
+  const [manageAthletes, setManageAthletes] = useState<Athlete[]>([]);
+  const [manageCoaches, setManageCoaches] = useState<Coach[]>([]);
+  const [formEventId, setFormEventId] = useState('');
+  const [formGroupId, setFormGroupId] = useState('');
+  const [formAthleteIds, setFormAthleteIds] = useState<string[]>([]);
+  const [formCoachId, setFormCoachId] = useState('');
+  const [manageLoading, setManageLoading] = useState(false);
+  const [manageLoadingData, setManageLoadingData] = useState(false);
+  const [manageError, setManageError] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState('');
   const pageSize = 50;
+
+  // 项目列表在赛事切换时加载一次
+  useEffect(() => {
+    if (!competitionId) { setManageEvents([]); return; }
+    eventStore.getByCompetition(competitionId).then(setManageEvents).catch(() => setManageEvents([]));
+  }, [competitionId]);
+
+  // 选中的项目变化时加载其分组
+  useEffect(() => {
+    if (!formEventId) { setManageGroups([]); setFormGroupId(''); return; }
+    groupStore.getByEvent(formEventId).then(groups => {
+      setManageGroups(groups);
+      setFormGroupId(previous => groups.some(g => g.id === previous) ? previous : (groups[0]?.id || ''));
+    }).catch(() => { setManageGroups([]); setFormGroupId(''); });
+  }, [formEventId]);
 
   const loadRegistrations = () => {
     if (!competitionId) return;
@@ -100,6 +131,74 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
       setActionError(error?.message || '解除锁定失败，请稍后重试');
     } finally {
       setUnlockingKey(null);
+    }
+  };
+
+  /** 打开管理员代管理对话框，并按目标队伍加载可选运动员/教练 */
+  const openManage = async (
+    action: 'add' | 'update' | 'delete',
+    target: { clubId: string; clubName: string; teamProfileId?: string; registration?: Registration },
+  ) => {
+    setManageAction(action);
+    setManageTarget(target);
+    setManageOpen(true);
+    setManageError('');
+    setDeleteConfirm('');
+    setManageLoadingData(true);
+    setFormEventId(target.registration?.eventId || '');
+    setFormGroupId(target.registration?.groupId || '');
+    setFormAthleteIds(target.registration?.athletes.map(a => a.athleteId) || []);
+    setFormCoachId(target.registration?.coachId || '');
+    try {
+      const [athletes, coaches] = await Promise.all([
+        target.teamProfileId
+          ? athleteStore.getByCompetitionClubAndTeam(competitionId, target.clubId, target.teamProfileId)
+          : athleteStore.getByCompetitionAndClub(competitionId, target.clubId),
+        target.teamProfileId
+          ? coachStore.getByCompetitionClubAndTeam(competitionId, target.clubId, target.teamProfileId)
+          : coachStore.getByCompetitionAndClub(competitionId, target.clubId),
+      ]);
+      setManageAthletes(athletes);
+      setManageCoaches(coaches);
+    } catch (error: any) {
+      setManageError(error?.message || '加载该队伍的运动员/教练失败');
+    } finally {
+      setManageLoadingData(false);
+    }
+  };
+
+  /** 提交管理员代管理操作 */
+  const submitManage = async () => {
+    if (!manageTarget) return;
+    setManageError('');
+    if (manageAction === 'delete' && deleteConfirm.trim() !== '删除') {
+      setManageError('请输入「删除」两个字确认此操作');
+      return;
+    }
+    if (manageAction !== 'delete' && !formAthleteIds.length) {
+      setManageError('请至少选择一名运动员');
+      return;
+    }
+    if (manageAction === 'add' && (!formEventId || !formGroupId)) {
+      setManageError('请选择竞赛项目和分组');
+      return;
+    }
+    setManageLoading(true);
+    try {
+      await registrationStore.manage({
+        action: manageAction,
+        ...(manageAction === 'add'
+          ? { competitionId, clubId: manageTarget.clubId, teamProfileId: manageTarget.teamProfileId, eventId: formEventId, groupId: formGroupId }
+          : { registrationId: manageTarget.registration!.id }),
+        ...(manageAction !== 'delete' ? { athleteIds: formAthleteIds, coachId: formCoachId || undefined } : {}),
+      });
+      setManageOpen(false);
+      setDetail(null);
+      await loadRegistrations();
+    } catch (error: any) {
+      setManageError(error?.message || '操作失败，请稍后重试');
+    } finally {
+      setManageLoading(false);
     }
   };
 
@@ -248,7 +347,8 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
                     <div className="text-xs text-slate-400 mt-0.5">{team?.slogan ? <span className="mr-2">{team.slogan}</span> : null}共 {group.regs.length} 个报名项目 · {group.regs.reduce((sum, reg) => sum + reg.athletes.length, 0)} 人次</div>
                   </div>
                 </button>
-                <div className="flex items-center border-l border-slate-100 px-3 sm:px-4">
+                <div className="flex items-center gap-1.5 border-l border-slate-100 px-3 sm:px-4">
+                  <Button size="sm" variant="outline" onClick={() => openManage('add', { clubId: group.clubId, clubName: group.clubName, teamProfileId: group.regs[0]?.teamProfileId })} className="h-8 gap-1.5 text-xs text-blue-700 border-blue-200 hover:bg-blue-50" title="管理员为该队伍新增报名项目"><Plus className="w-3.5 h-3.5" />新增项目</Button>
                   {group.regs.some(reg => reg.editUnlocked) ? <span className="inline-flex items-center gap-1.5 text-xs text-amber-700"><Unlock className="w-3.5 h-3.5" />已解锁</span> : <Button size="sm" variant="outline" onClick={() => unlockClubRegistration(group)} disabled={unlockingKey === group.key} className="h-8 gap-1.5 text-xs text-amber-700 border-amber-200 hover:bg-amber-50"><LockKeyhole className="w-3.5 h-3.5" />{unlockingKey === group.key ? '解锁中...' : '取消报名界面锁定'}</Button>}
                 </div>
               </div>
@@ -283,6 +383,93 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
             {teamMap[detail.clubId] && <div className="rounded-xl border border-amber-200/60 bg-amber-50/60 p-3 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center"><Swords className="w-5 h-5 text-amber-500" /></div><div><div className="font-bold text-slate-800">{teamMap[detail.clubId].teamName}</div><div className="text-xs text-slate-500">{detail.clubName}</div></div></div>}
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">{[['竞赛项目', detail.eventName], ['报名分组', detail.groupName], ['报名时间', new Date(detail.createdAt).toLocaleString()], ['提交状态', '已提交']].map(([label, value]) => <div key={label}><div className="text-xs text-slate-500">{label}</div><div className="font-medium text-slate-800 mt-0.5">{value}</div></div>)}</div>
             <div className="border border-slate-200 rounded-xl overflow-hidden"><div className="bg-slate-50 px-4 py-2.5 font-semibold text-slate-700">参赛运动员（{detail.athletes.length}人）</div><div className="divide-y divide-slate-100">{detail.athletes.map(athlete => <div key={athlete.athleteId} className="px-4 py-3 text-slate-700">{athlete.name}</div>)}</div></div>
+            <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+              <Button size="sm" variant="outline" onClick={() => openManage('update', { clubId: detail.clubId, clubName: detail.clubName, teamProfileId: detail.teamProfileId, registration: detail })} className="gap-1.5 text-blue-700 border-blue-200 hover:bg-blue-50"><Pencil className="w-3.5 h-3.5" />修改运动员/教练</Button>
+              <Button size="sm" variant="outline" onClick={() => openManage('delete', { clubId: detail.clubId, clubName: detail.clubName, teamProfileId: detail.teamProfileId, registration: detail })} className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" />删除该项目</Button>
+            </div>
+          </div>}
+        </DialogContent>
+      </Dialog>
+
+      {/* 管理员代队伍管理报名项目对话框 */}
+      <Dialog open={manageOpen} onOpenChange={open => { if (!open) setManageOpen(false); }}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{manageAction === 'add' ? '新增报名项目' : manageAction === 'update' ? '修改报名项目' : '删除报名项目'}</DialogTitle>
+          </DialogHeader>
+          {manageTarget && <div className="space-y-4 py-2 text-sm">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3">
+              <div className="font-semibold text-slate-800">{manageTarget.clubName}{manageTarget.teamProfileId && teamMap[manageTarget.clubId] ? ` · ${teamMap[manageTarget.clubId].teamName}` : ''}</div>
+              <div className="text-xs text-slate-500 mt-0.5">管理员代操作，所有变动将记入审计日志；请确认信息无误后再提交。</div>
+            </div>
+
+            {manageAction === 'add' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">竞赛项目 <span className="text-red-500">*</span></label>
+                <select value={formEventId} onChange={e => setFormEventId(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+                  <option value="">请选择项目</option>
+                  {manageEvents.map(ev => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">报名分组 <span className="text-red-500">*</span></label>
+                <select value={formGroupId} onChange={e => setFormGroupId(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700" disabled={!formEventId}>
+                  <option value="">{formEventId ? '请选择分组' : '请先选择项目'}</option>
+                  {manageGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </div>
+            </div>}
+
+            {manageAction === 'update' && manageTarget.registration && (
+              <div className="rounded-lg bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+                项目：<span className="font-medium text-slate-800">{manageTarget.registration.eventName}</span> · 分组：<span className="font-medium text-slate-800">{manageTarget.registration.groupName}</span>（项目和分组不可修改，如需更换请删除后重新新增）
+              </div>
+            )}
+
+            {manageAction !== 'delete' && <>
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600">参赛运动员 <span className="text-red-500">*</span>（已选 {formAthleteIds.length} 人）</label>
+                  <div className="flex gap-2 text-xs">
+                    <button type="button" onClick={() => setFormAthleteIds(manageAthletes.map(a => a.id))} className="text-blue-600 hover:underline">全选</button>
+                    <button type="button" onClick={() => setFormAthleteIds([])} className="text-slate-400 hover:underline">清空</button>
+                  </div>
+                </div>
+                {manageLoadingData ? <div className="text-xs text-slate-400 py-3">加载运动员中...</div>
+                  : manageAthletes.length === 0 ? <div className="text-xs text-slate-400 py-3">该队伍暂无运动员，请先在队伍管理中录入</div>
+                  : <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2">
+                    {manageAthletes.map(a => <label key={a.id} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-xs ${formAthleteIds.includes(a.id) ? 'bg-blue-50 text-blue-700' : 'hover:bg-slate-50 text-slate-600'}`}>
+                      <input type="checkbox" checked={formAthleteIds.includes(a.id)} onChange={e => setFormAthleteIds(prev => e.target.checked ? [...prev, a.id] : prev.filter(id => id !== a.id))} className="accent-blue-600" />{a.name}
+                    </label>)}
+                  </div>}
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">教练员（可选）</label>
+                <select value={formCoachId} onChange={e => setFormCoachId(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+                  <option value="">不指定</option>
+                  {manageCoaches.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            </>}
+
+            {manageAction === 'delete' && manageTarget.registration && <>
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700 text-xs">
+                将删除「{manageTarget.registration.eventName} · {manageTarget.registration.groupName}」这项报名及其出场顺序记录，此操作不可撤销。
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">请输入「删除」确认操作</label>
+                <Input value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)} placeholder="删除" className="w-full" />
+              </div>
+            </>}
+
+            {manageError && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{manageError}</div>}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <Button size="sm" variant="outline" onClick={() => setManageOpen(false)} disabled={manageLoading}>取消</Button>
+              <Button size="sm" onClick={submitManage} disabled={manageLoading || manageLoadingData} className={manageAction === 'delete' ? 'bg-red-600 hover:bg-red-700' : ''}>
+                {manageLoading ? '提交中...' : manageAction === 'delete' ? '确认删除' : '确认提交'}
+              </Button>
+            </div>
           </div>}
         </DialogContent>
       </Dialog>

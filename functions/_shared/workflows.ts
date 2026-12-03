@@ -857,6 +857,105 @@ export async function getClubRegistrationEditState(request: Request, env: Env, a
   return { status: 200, data: { unlocked: Boolean(unlocked), unlockedAt: unlocked?.unlocked_at || null } };
 }
 
+/**
+ * 管理员代队伍管理报名（截止后补报/改项专用）。
+ * 复用 buildClubRegistration 的全部校验，仅把 actor 代理为目标俱乐部；
+ * lockDeadline:false 绕过报名截止（管理员特权），操作全程 audit 留痕。
+ *
+ * action:
+ *   add    - 为指定 club/team 新增一个项目报名（直接 confirmed）
+ *   update - 调整已有报名的运动员/教练（不换项目/组别）
+ *   delete - 删除指定报名
+ */
+export async function adminManageRegistrations(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {
+  const body = await readJson<Record<string, unknown>>(request, MAX_MUTATION_BYTES);
+  const action = body.action;
+  if (action !== 'add' && action !== 'update' && action !== 'delete') throw new HttpError(422, 'action must be add/update/delete', 'INVALID_FIELD');
+
+  // ---- delete：最简单，先处理 ----
+  if (action === 'delete') {
+    const registrationId = requiredId(body.registrationId, 'registrationId');
+    const existing = await env.REGISTRATION_DB.prepare('SELECT * FROM registrations WHERE id = ?').bind(registrationId).first<Row>();
+    if (!existing) throw new HttpError(404, 'Registration not found', 'NOT_FOUND');
+    const now = new Date().toISOString();
+    const stmts: D1PreparedStatement[] = [
+      env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
+        VALUES (?,'club',?,?,'rejected','admin',?,?,'admin_managed_delete')`).bind(crypto.randomUUID(), registrationId, String(existing.status), actor.userId, requestId),
+      env.REGISTRATION_DB.prepare('DELETE FROM registration_athletes WHERE registration_id = ?').bind(registrationId),
+      env.REGISTRATION_DB.prepare('DELETE FROM order_book_entries WHERE registration_id = ?').bind(registrationId),
+      env.REGISTRATION_DB.prepare('DELETE FROM registrations WHERE id = ?').bind(registrationId),
+    ];
+    for (let i = 0; i < stmts.length; i += 100) await env.REGISTRATION_DB.batch(stmts.slice(i, i + 100));
+    await env.REGISTRATION_DB.prepare('UPDATE order_books SET is_stale = 1, stale_at = ? WHERE competition_id = ? AND is_current = 1').bind(now, String(existing.competition_id)).run();
+    await audit(env, requestId, request, actor, 'admin.registration.manage_delete', 'registrations', registrationId, { competitionId: String(existing.competition_id), clubId: String(existing.club_id) });
+    return { status: 200, data: { action, id: registrationId, deleted: true } };
+  }
+
+  // ---- 目标俱乐部：校验存在且已批准 ----
+  let clubId: string;
+  let competitionId: string;
+  let registrationId: string | null = null;
+  if (action === 'add') {
+    competitionId = requiredId(body.competitionId, 'competitionId');
+    clubId = requiredId(body.clubId, 'clubId');
+  } else {
+    registrationId = requiredId(body.registrationId, 'registrationId');
+    const existing = await env.REGISTRATION_DB.prepare('SELECT competition_id, club_id, event_id, group_id, team_profile_id, status FROM registrations WHERE id = ?').bind(registrationId).first<Row>();
+    if (!existing) throw new HttpError(404, 'Registration not found', 'NOT_FOUND');
+    if (!['pending', 'confirmed'].includes(String(existing.status))) throw new HttpError(409, 'Only pending/confirmed registrations may be edited', 'REGISTRATION_IMMUTABLE');
+    competitionId = String(existing.competition_id);
+    clubId = String(existing.club_id);
+  }
+  const club = await env.REGISTRATION_DB.prepare('SELECT id, club_name FROM clubs WHERE id = ? AND is_approved = 1').bind(clubId).first<Row>();
+  if (!club) throw new HttpError(404, 'Approved club not found', 'CLUB_NOT_ELIGIBLE');
+
+  const athleteIds = Array.isArray(body.athleteIds) ? body.athleteIds.map(v => requiredId(v, 'athleteIds')) : [];
+  if (!athleteIds.length || athleteIds.length > 50 || new Set(athleteIds).size !== athleteIds.length) throw new HttpError(422, 'athleteIds must contain 1-50 unique IDs', 'INVALID_ATHLETES');
+  const coachId = body.coachId === undefined || body.coachId === null || body.coachId === '' ? undefined : optionalId(body.coachId, 'coachId');
+  const teamProfileId = body.teamProfileId === undefined || body.teamProfileId === null || body.teamProfileId === '' ? undefined : optionalId(body.teamProfileId, 'teamProfileId');
+
+  // 代理 actor：复用 buildClubRegistration 的归属/年龄/性别/限报/重复校验
+  const proxy: SessionPrincipal = { role: 'club', userId: clubId, sessionId: `admin-proxy:${actor.userId}`, expiresAt: actor.expiresAt };
+  const now = new Date().toISOString();
+
+  if (action === 'add') {
+    const eventId = requiredId(body.eventId, 'eventId');
+    const groupId = requiredId(body.groupId, 'groupId');
+    const validation = await buildClubRegistration(env, proxy, { competitionId, eventId, groupId, athleteIds, coachId, teamProfileId }, [], undefined, { lockDeadline: false });
+    const r = validation.registration;
+    const stmts: D1PreparedStatement[] = [
+      env.REGISTRATION_DB.prepare(`INSERT INTO registrations (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,status,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'confirmed',?,?)`).bind(r.id, r.competition_id, r.club_id, r.team_profile_id, r.club_name, r.event_id, r.event_name, r.group_id, r.group_name, r.athletes, r.coach_id, r.coach_name, now, now),
+    ];
+    for (const a of validation.athletes) stmts.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(r.id, a.id));
+    stmts.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
+      VALUES (?,'club',?,NULL,'confirmed','admin',?,?,'admin_managed_add')`).bind(crypto.randomUUID(), r.id, actor.userId, requestId));
+    stmts.push(env.REGISTRATION_DB.prepare('UPDATE order_books SET is_stale = 1, stale_at = ? WHERE competition_id = ? AND is_current = 1').bind(now, competitionId));
+    for (let i = 0; i < stmts.length; i += 100) await env.REGISTRATION_DB.batch(stmts.slice(i, i + 100));
+    await audit(env, requestId, request, actor, 'admin.registration.manage_add', 'registrations', String(r.id), { competitionId, clubId, teamProfileId: teamProfileId || null, eventId, groupId, athletes: athleteIds.length });
+    return { status: 201, data: { action, id: r.id, eventName: r.event_name, groupName: r.group_name, athletes: athleteIds.length, status: 'confirmed' } };
+  }
+
+  // action === 'update'：复用校验但排除自身，避免自撞重复
+  const currentId = String(registrationId);
+  const current = await env.REGISTRATION_DB.prepare('SELECT event_id, group_id FROM registrations WHERE id = ?').bind(currentId).first<Row>();
+  if (!current) throw new HttpError(404, 'Registration not found', 'NOT_FOUND');
+  const validation = await buildClubRegistration(env, proxy, {
+    competitionId, eventId: String(current.event_id), groupId: String(current.group_id),
+    athleteIds, coachId, teamProfileId,
+  }, [currentId], undefined, { lockDeadline: false });
+  const v = validation.registration;
+  const stmts: D1PreparedStatement[] = [
+    env.REGISTRATION_DB.prepare('DELETE FROM registration_athletes WHERE registration_id = ?').bind(currentId),
+  ];
+  for (const a of validation.athletes) stmts.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(currentId, a.id));
+  stmts.push(env.REGISTRATION_DB.prepare(`UPDATE registrations SET athletes=?, coach_id=?, coach_name=?, updated_at=? WHERE id=?`).bind(v.athletes, v.coach_id, v.coach_name, now, currentId));
+  stmts.push(env.REGISTRATION_DB.prepare('UPDATE order_books SET is_stale = 1, stale_at = ? WHERE competition_id = ? AND is_current = 1').bind(now, competitionId));
+  for (let i = 0; i < stmts.length; i += 100) await env.REGISTRATION_DB.batch(stmts.slice(i, i + 100));
+  await audit(env, requestId, request, actor, 'admin.registration.manage_update', 'registrations', currentId, { competitionId, clubId, athletes: athleteIds.length });
+  return { status: 200, data: { action, id: currentId, athletes: athleteIds.length, status: 'confirmed' } };
+}
+
 export async function listAdminRegistrations(request: Request, env: Env): Promise<{ status: number; data: unknown }> {
   const url = new URL(request.url); const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId'); const page = Math.max(1, Number(url.searchParams.get('page') || '1')); const pageSize = Number(url.searchParams.get('pageSize') || '50'); if (!Number.isInteger(page) || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) throw new HttpError(422, `pageSize must be 1-${MAX_PAGE_SIZE}`, 'INVALID_PAGINATION');
   const filters: string[] = ['r.competition_id = ?']; const values: unknown[] = [competitionId]; for (const [param,column] of [['status','r.status'],['eventId','r.event_id'],['groupId','r.group_id'],['clubId','r.club_id']] as const) { const value = url.searchParams.get(param); if (value) { filters.push(`${column} = ?`); values.push(requiredId(value,param)); } }

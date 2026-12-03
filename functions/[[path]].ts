@@ -11,6 +11,7 @@ import {
   getCurrentScorecardImport,
   unpublishScorecardImport,
   getClubScorecardEntries,
+  adminManageRegistrations,
   getCurrentOrderBook,
   getOrderConfig,
   saveOrderConfig,
@@ -381,6 +382,10 @@ export const onRequest: PagesFunction<Env> = async context => {
       }
       if (segments.length === 4 && segments[3] === 'review' && request.method === 'POST') {
         const result = await reviewBatch(request, env, actor, id);
+        return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+      }
+      if (segments.length === 4 && segments[3] === 'manage' && request.method === 'POST') {
+        const result = await adminManageRegistrations(request, env, actor, id);
         return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
       }
       throw new HttpError(405, 'Admin registration method is not allowed', 'METHOD_NOT_ALLOWED');

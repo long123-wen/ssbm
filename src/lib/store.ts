@@ -906,6 +906,26 @@ export const registrationStore = {
     const { error } = await apiWorkflow('/admin/registrations/unlock', input);
     if (error) throw error;
   },
+  /**
+   * 管理员代队伍管理报名项目（截止后补报/改项专用）。
+   * 所有校验在服务端用代理 actor 复用俱乐部报名规则，前端只传目标队伍和人员 ID。
+   */
+  async manage(input: {
+    action: 'add' | 'update' | 'delete';
+    competitionId?: string;
+    clubId?: string;
+    teamProfileId?: string;
+    registrationId?: string;
+    eventId?: string;
+    groupId?: string;
+    athleteIds?: string[];
+    coachId?: string;
+  }): Promise<{ action: string; id: string; status?: Registration['status']; [key: string]: unknown }> {
+    const { data, error } = await apiWorkflow<Record<string, unknown>>('/admin/registrations/manage', input, { timeoutMs: 120_000 });
+    if (error || !data) throw error || new Error('报名管理操作未返回结果');
+    invalidate('group:');
+    return data as { action: string; id: string; status?: Registration['status']; [key: string]: unknown };
+  },
   async create(input: Omit<Registration, 'id' | 'createdAt' | 'updatedAt'>): Promise<Registration> {
     const { data, error } = await apiWorkflow<{ id: string; status: Registration['status'] }>('/club/registrations', {
       competitionId: input.competitionId,
