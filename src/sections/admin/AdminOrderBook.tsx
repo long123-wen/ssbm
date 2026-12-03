@@ -141,14 +141,11 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
     rows.push(['项目', '年龄分组', '性别分组', '场次', '单位', '运动员']);
 
     const map = tableData;
-    const sortedEvents = Object.entries(map).sort((a, b) => a[0].localeCompare(b[0], 'zh'));
+    const sortedEvents = Object.entries(map); // 保留后端顺序
 
     for (const [eventName, subGroups] of sortedEvents) {
-      const sortedSub = [...subGroups].sort((a, b) => {
-        const ageCompare = a.ageGroup.localeCompare(b.ageGroup, 'zh');
-        if (ageCompare !== 0) return ageCompare;
-        return genderOrder(a.gender) - genderOrder(b.gender);
-      });
+      // 直接使用后端 start_order 顺序（含编排配置与人工调整结果），不再按字符串重排
+      const sortedSub = subGroups;
 
       // 项目总行数（不含表头，即该项目下所有 entry 行数）
       const eventTotalRows = sortedSub.reduce((sum, g) => sum + g.entries.length, 0);
@@ -429,11 +426,8 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
             </div>
             <div className="space-y-0">
               {Object.entries(tableData).map(([eventName, subGroups]) => {
-                const sortedSub = [...subGroups].sort((a, b) => {
-                  const ageCompare = a.ageGroup.localeCompare(b.ageGroup, 'zh');
-                  if (ageCompare !== 0) return ageCompare;
-                  return genderOrder(a.gender) - genderOrder(b.gender);
-                });
+                // 直接使用后端 start_order 顺序
+                const sortedSub = subGroups;
 
                 return (
                   <div key={eventName} className="border-b border-slate-200 last:border-0">
@@ -558,13 +552,10 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               </thead>
               <tbody>
                 {(() => {
-                  const sortedEvents = Object.entries(tableData).sort((a, b) => a[0].localeCompare(b[0], 'zh'));
+                  const sortedEvents = Object.entries(tableData); // 保留后端顺序
                   return sortedEvents.map(([eventName, subGroups]) => {
-                    const sortedSub = [...subGroups].sort((a, b) => {
-                      const ageCompare = a.ageGroup.localeCompare(b.ageGroup, 'zh');
-                      if (ageCompare !== 0) return ageCompare;
-                      return genderOrder(a.gender) - genderOrder(b.gender);
-                    });
+                    // 直接使用后端 start_order 顺序
+                    const sortedSub = subGroups;
                     const totalRowsInEvent = sortedSub.reduce((sum, g) => sum + g.entries.length, 0);
                     let isFirstEventRow = true;
 
