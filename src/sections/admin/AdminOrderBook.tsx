@@ -43,7 +43,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
   const [projectList, setProjectList] = useState<{ id: string; name: string }[]>([]);
 
   const DIM_LABELS: Record<string, string> = {
-    event: '项目顺序', age: '年龄段', gender: '性别(男→女→混合)', group: '组别顺序', time: '报名时间',
+    event: '项目顺序', age: '年龄段(小→大)', age_desc: '年龄段(大→小)', gender: '性别(男→女→混合)', group: '组别顺序', time: '报名时间',
   };
   const GENDER_LABELS: Record<string, string> = { male: '男子', female: '女子', mixed: '混合' };
 
@@ -634,14 +634,23 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                 <span className="text-sm font-semibold text-blue-700">快捷预设规则</span>
                 <span className="text-xs text-slate-400">点选后仍可微调下方顺序，记得保存</span>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button type="button" onClick={() => {
                   setConfig(c => c ? { ...c, sortDimensions: ['age', 'event', 'gender'], genderOrder: ['male', 'female', 'mixed'] } : c);
-                  toast.success('已应用预设：年龄组（U6→U9→…）→ 项目顺序 → 性别（男→女→混合）');
-                }} className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs text-blue-700 hover:bg-blue-100 transition-colors">
-                  年龄组（U6→U9→…）→ 组内所有项目 → 性别（男→女→混合）
+                  toast.success('已应用规则1：年龄组（U6→U9→…）→ 项目顺序 → 性别（男→女→混合）');
+                }} className="text-left rounded-lg border border-blue-300 bg-white px-3 py-2 hover:bg-blue-100 transition-colors">
+                  <div className="text-xs font-semibold text-blue-700">规则1 · 年龄优先</div>
+                  <div className="text-xs text-slate-600 mt-0.5">年龄组（U6→U9→…）→ 组内所有项目 → 性别（男→女→混合）</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">先排完 U6 的所有项目，再排 U9，依此类推</div>
                 </button>
-                <p className="text-xs text-slate-400">即：先排完 U6 的所有项目，再排 U9 的所有项目，依此类推；同一年龄组内按项目顺序、再按性别。</p>
+                <button type="button" onClick={() => {
+                  setConfig(c => c ? { ...c, sortDimensions: ['event', 'age_desc', 'gender'], genderOrder: ['male', 'female', 'mixed'] } : c);
+                  toast.success('已应用规则2：项目顺序 → 年龄组（U18→U6）→ 性别（男→女→混合）');
+                }} className="text-left rounded-lg border border-blue-300 bg-white px-3 py-2 hover:bg-blue-100 transition-colors">
+                  <div className="text-xs font-semibold text-blue-700">规则2 · 项目优先</div>
+                  <div className="text-xs text-slate-600 mt-0.5">项目顺序 → 年龄组（大到小 U18→U6）→ 性别（男→女→混合）</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">先按项目排，同一项目内年龄从大到小</div>
+                </button>
               </div>
             </div>
 

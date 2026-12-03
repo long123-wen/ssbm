@@ -1090,7 +1090,7 @@ export async function getClubScorecardEntries(request: Request, env: Env, actor:
 }
 
 /** 出场顺序可配置排序：合法维度白名单（防止 ORDER BY 注入） */
-const ORDER_DIMENSIONS = ['event', 'age', 'gender', 'group', 'time'] as const;
+const ORDER_DIMENSIONS = ['event', 'age', 'age_desc', 'gender', 'group', 'time'] as const;
 type OrderDimension = typeof ORDER_DIMENSIONS[number];
 const GENDER_CODES = ['male', 'female', 'mixed'] as const;
 
@@ -1138,6 +1138,8 @@ function buildOrderBy(config: OrderConfig): string {
       }
     } else if (dim === 'age') {
       parts.push('g.age_min ASC, g.age_max ASC');
+    } else if (dim === 'age_desc') {
+      parts.push('g.age_min DESC, g.age_max DESC');
     } else if (dim === 'gender') {
       const cases = config.genderOrder.map(g => `WHEN '${g.replace(/'/g, "''")}' THEN ${GENDER_CODES.indexOf(g as typeof GENDER_CODES[number]) + 1}`).join(' ');
       parts.push(`CASE g.gender ${cases} ELSE 999 END ASC`);
