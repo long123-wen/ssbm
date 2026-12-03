@@ -140,58 +140,52 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
     // 表头（第0行）
     rows.push(['项目', '年龄分组', '性别分组', '场次', '单位', '运动员']);
 
-    const map = tableData;
-    const sortedEvents = Object.entries(map); // 保留后端顺序
+    // 按年龄组分组（外层），保留后端 年龄→项目→性别 顺序
+    for (const [ageGroup, subGroups] of Object.entries(tableData)) {
+      const ageTotalRows = subGroups.reduce((sum, g) => sum + g.entries.length, 0);
+      const ageStartRow = rows.length;
+      let firstRowOfAge = true;
+      let eventBlock: { name: string; startRow: number; rows: number } | null = null;
+      const eventBlocks: { name: string; startRow: number; rows: number }[] = [];
 
-    for (const [eventName, subGroups] of sortedEvents) {
-      // 直接使用后端 start_order 顺序（含编排配置与人工调整结果），不再按字符串重排
-      const sortedSub = subGroups;
-
-      // 项目总行数（不含表头，即该项目下所有 entry 行数）
-      const eventTotalRows = sortedSub.reduce((sum, g) => sum + g.entries.length, 0);
-      const eventStartRow = rows.length; // 当前项目第一行（数据行，不含表头）
-
-      sortedSub.forEach(sg => {
+      subGroups.forEach(sg => {
         const sgRowCount = sg.entries.length;
         const sgStartRow = rows.length; // 该组别第一行
 
+        // 项目块：遇到新项目则结算上一块、开启新块
+        if (!eventBlock || eventBlock.name !== sg.eventName) {
+          if (eventBlock) eventBlocks.push(eventBlock);
+          eventBlock = { name: sg.eventName, startRow: rows.length, rows: 0 };
+        }
+
         sg.entries.forEach((e, idx) => {
           rows.push([
-            // 项目列：该项目第一行写项目名，其余留空（由合并单元格处理）
-            idx === 0 && sgStartRow === eventStartRow ? eventName : '',
-            // 年龄分组列：该组别第一行写，其余留空
-            idx === 0 ? sg.ageGroup : '',
-            // 性别分组列：该组别第一行写，其余留空
-            idx === 0 ? sg.gender : '',
+            eventBlock!.startRow === rows.length ? sg.eventName : '', // 项目列仅块首行
+            firstRowOfAge ? ageGroup : '',                             // 年龄列仅年龄组首行
+            idx === 0 ? sg.gender : '',                                // 性别列仅组别首行
             e.sessionLabel,
             getUnitName(e),
             e.athletes.join('、'),
           ]);
+          if (firstRowOfAge) firstRowOfAge = false;
+          eventBlock!.rows += 1;
         });
 
-        // 年龄分组列合并
-        if (sgRowCount > 1) {
-          merges.push({
-            s: { r: sgStartRow, c: 1 },
-            e: { r: sgStartRow + sgRowCount - 1, c: 1 },
-          });
-        }
         // 性别分组列合并
         if (sgRowCount > 1) {
-          merges.push({
-            s: { r: sgStartRow, c: 2 },
-            e: { r: sgStartRow + sgRowCount - 1, c: 2 },
-          });
+          merges.push({ s: { r: sgStartRow, c: 2 }, e: { r: sgStartRow + sgRowCount - 1, c: 2 } });
         }
       });
+      if (eventBlock) eventBlocks.push(eventBlock);
 
-      // 项目列合并（表头是第0行，数据行从第1行开始，所以 eventStartRow 已经是 1-based）
-      if (eventTotalRows > 1) {
-        merges.push({
-          s: { r: eventStartRow, c: 0 },
-          e: { r: eventStartRow + eventTotalRows - 1, c: 0 },
-        });
+      // 年龄分组列合并（整组）
+      if (ageTotalRows > 1) {
+        merges.push({ s: { r: ageStartRow, c: 1 }, e: { r: ageStartRow + ageTotalRows - 1, c: 1 } });
       }
+      // 项目列按项目块合并
+      eventBlocks.forEach(b => {
+        if (b.rows > 1) merges.push({ s: { r: b.startRow, c: 0 }, e: { r: b.startRow + b.rows - 1, c: 0 } });
+      });
     }
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -299,17 +293,20 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
   const getUnitName = (e: OrderEntry) => teamMap[e.clubId] || e.clubName;
 
   // ====== 表数据与统计（缓存 entries 派生，entries 未变时复用同一引用） ======
+  // 按「年龄组」作为第一层分组，忠实保留后端 start_order 顺序：
+  // 后端编排为 年龄→项目→性别，前端若按项目建 map 会把 U6/U9 的同名项目聚到一起，破坏顺序。
+  type SubGroup = { eventName: string; gender: string; ageGroup: string; entries: OrderEntry[] };
   const tableData = useMemo(() => {
-    const map: Record<string, { eventName: string; gender: string; ageGroup: string; entries: OrderEntry[] }[]> = {};
+    const map: Record<string, SubGroup[]> = {};
     entries.forEach(e => {
-      const evName = e.eventName;
-      if (!map[evName]) map[evName] = [];
-      const gender = extractGender(e.groupName);
       const ageGroup = extractAgeGroup(e.groupName);
-      let group = map[evName].find(g => g.gender === gender && g.ageGroup === ageGroup);
+      if (!map[ageGroup]) map[ageGroup] = [];
+      const gender = extractGender(e.groupName);
+      // 同一年龄组内按「项目 + 性别」聚合（后端已按项目顺序排列，push 保序）
+      let group = map[ageGroup].find(g => g.eventName === e.eventName && g.gender === gender);
       if (!group) {
-        group = { eventName: evName, gender, ageGroup, entries: [] };
-        map[evName].push(group);
+        group = { eventName: e.eventName, gender, ageGroup, entries: [] };
+        map[ageGroup].push(group);
       }
       group.entries.push(e);
     });
@@ -425,21 +422,29 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               </p>
             </div>
             <div className="space-y-0">
-              {Object.entries(tableData).map(([eventName, subGroups]) => {
-                // 直接使用后端 start_order 顺序
-                const sortedSub = subGroups;
+              {Object.entries(tableData).map(([ageGroup, subGroups]) => {
+                // 直接将后端 start_order 顺序按「年龄组 → 项目」展示，不再按项目名聚合
+                const ageTotalRows = subGroups.reduce((s, g) => s + g.entries.length, 0);
+                // 同一年龄组内按连续项目分块，供项目列 rowSpan 使用
+                const eventBlocks: { name: string; rows: number }[] = [];
+                subGroups.forEach(sg => {
+                  const last = eventBlocks[eventBlocks.length - 1];
+                  if (last && last.name === sg.eventName) last.rows += sg.entries.length;
+                  else eventBlocks.push({ name: sg.eventName, rows: sg.entries.length });
+                });
+                const isAgeFirst = true; // 每个年龄组表格内年龄列仅首行显示，整组合并
 
                 return (
-                  <div key={eventName} className="border-b border-slate-200 last:border-0">
-                    {/* 项目标题 */}
+                  <div key={ageGroup} className="border-b border-slate-200 last:border-0">
+                    {/* 年龄组标题 */}
                     <div className="px-5 py-2.5 bg-blue-600 text-white flex items-center gap-2">
                       <Trophy className="w-4 h-4 text-blue-200" />
-                      <span className="font-semibold text-sm">{eventName}</span>
+                      <span className="font-semibold text-sm">{ageGroup}</span>
                       <Badge className="bg-white/20 text-white border-0 text-xs ml-auto">
-                        {sortedSub.reduce((s, g) => s + g.entries.length, 0)} 条
+                        {ageTotalRows} 条
                       </Badge>
                     </div>
-              <div className="overflow-x-auto">
+                    <div className="overflow-x-auto">
                       <table className="w-full text-sm border-collapse" style={{ borderCollapse: 'collapse' }}>
                         <thead className="bg-slate-50" style={{ borderCollapse: 'collapse' }}>
                           <tr>
@@ -452,53 +457,56 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                           </tr>
                         </thead>
                         <tbody>
-                          {sortedSub.map((sg, sgIdx) => {
-                            // 计算该项目的总行数（用于项目列 rowspan）
-                            const totalRowsInEvent = sortedSub.reduce((sum, g) => sum + g.entries.length, 0);
-                            // 该组别行数
-                            const sgRowCount = sg.entries.length;
-                            return sg.entries.map((e, idx) => (
-                              <tr key={e.id} className="hover:bg-slate-50" style={{ borderCollapse: 'collapse' }}>
-                                {/* 项目列 - 仅第一行显示，rowspan 合并 */}
-                                {sgIdx === 0 && idx === 0 && (
-                                  <td
-                                    className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium"
-                                    rowSpan={totalRowsInEvent}
-                                    style={{ border: '1px solid #000000', verticalAlign: 'middle' }}
-                                  >
-                                    {eventName}
-                                  </td>
-                                )}
-                                {/* 年龄分组列 - 仅该组别第一行显示，rowspan 合并 */}
-                                {idx === 0 && (
-                                  <td
-                                    className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
-                                    rowSpan={sgRowCount}
-                                    style={{ border: '1px solid #000000', verticalAlign: 'top' }}
-                                  >
-                                    {sg.ageGroup}
-                                  </td>
-                                )}
-                                {/* 性别分组列 - 仅该组别第一行显示，rowspan 合并 */}
-                                {idx === 0 && (
-                                  <td
-                                    className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
-                                    rowSpan={sgRowCount}
-                                    style={{ border: '1px solid #000000', verticalAlign: 'top' }}
-                                  >
-                                    {sg.gender}
-                                  </td>
-                                )}
-                                <td className="px-3 py-2 text-center" style={{ border: '1px solid #000000' }}>
-                                  <span className="inline-flex items-center justify-center bg-blue-50 text-blue-700 border border-blue-200 font-mono text-xs px-2 leading-none h-[22px] rounded">
-                                    {e.sessionLabel}
-                                  </span>
-                                </td>
-                                <td className="px-3 py-2 text-slate-800 text-sm" style={{ border: '1px solid #000000' }}>{getUnitName(e)}</td>
-                                <td className="px-3 py-2 text-slate-700 text-sm" style={{ border: '1px solid #000000' }}>{e.athletes.join('、')}</td>
-                              </tr>
-                            ));
-                          })}
+                          {(() => {
+                            const rows: React.ReactNode[] = [];
+                            let eventBlockIdx = -1;
+                            let eventRowCursor = 0;
+                            subGroups.forEach((sg, sgIdx) => {
+                              // 项目块推进
+                              if (sgIdx === 0 || sg.eventName !== subGroups[sgIdx - 1].eventName) {
+                                eventBlockIdx += 1;
+                                eventRowCursor = 0;
+                              }
+                              const block = eventBlocks[eventBlockIdx];
+                              const sgRowCount = sg.entries.length;
+                              sg.entries.forEach((e, idx) => {
+                                rows.push(
+                                  <tr key={e.id} className="hover:bg-slate-50" style={{ borderCollapse: 'collapse' }}>
+                                    {/* 项目列：仅项目块首行显示 */}
+                                    {eventRowCursor === 0 && (
+                                      <td className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium"
+                                        rowSpan={block.rows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
+                                        {sg.eventName}
+                                      </td>
+                                    )}
+                                    {/* 年龄分组列：整组仅首行 */}
+                                    {isAgeFirst && sgIdx === 0 && idx === 0 && (
+                                      <td className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
+                                        rowSpan={ageTotalRows} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
+                                        {ageGroup}
+                                      </td>
+                                    )}
+                                    {/* 性别分组列：仅该组别首行 */}
+                                    {idx === 0 && (
+                                      <td className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
+                                        rowSpan={sgRowCount} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
+                                        {sg.gender}
+                                      </td>
+                                    )}
+                                    <td className="px-3 py-2 text-center" style={{ border: '1px solid #000000' }}>
+                                      <span className="inline-flex items-center justify-center bg-blue-50 text-blue-700 border border-blue-200 font-mono text-xs px-2 leading-none h-[22px] rounded">
+                                        {e.sessionLabel}
+                                      </span>
+                                    </td>
+                                    <td className="px-3 py-2 text-slate-800 text-sm" style={{ border: '1px solid #000000' }}>{getUnitName(e)}</td>
+                                    <td className="px-3 py-2 text-slate-700 text-sm" style={{ border: '1px solid #000000' }}>{e.athletes.join('、')}</td>
+                                  </tr>
+                                );
+                                eventRowCursor += 1;
+                              });
+                            });
+                            return rows;
+                          })()}
                         </tbody>
                       </table>
                     </div>
@@ -552,44 +560,39 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               </thead>
               <tbody>
                 {(() => {
-                  const sortedEvents = Object.entries(tableData); // 保留后端顺序
-                  return sortedEvents.map(([eventName, subGroups]) => {
-                    // 直接使用后端 start_order 顺序
-                    const sortedSub = subGroups;
-                    const totalRowsInEvent = sortedSub.reduce((sum, g) => sum + g.entries.length, 0);
-                    let isFirstEventRow = true;
-
-                    return sortedSub.map((sg) => {
+                  // 按年龄组 → 项目顺序展示，与后端 start_order 一致
+                  const rows: React.ReactNode[] = [];
+                  for (const [ageGroup, subGroups] of Object.entries(tableData)) {
+                    const ageTotalRows = subGroups.reduce((s, g) => s + g.entries.length, 0);
+                    const eventBlocks: { name: string; rows: number }[] = [];
+                    subGroups.forEach(sg => {
+                      const last = eventBlocks[eventBlocks.length - 1];
+                      if (last && last.name === sg.eventName) last.rows += sg.entries.length;
+                      else eventBlocks.push({ name: sg.eventName, rows: sg.entries.length });
+                    });
+                    let blockIdx = -1; let blockCursor = 0; let ageFirst = true;
+                    subGroups.forEach((sg, sgIdx) => {
+                      if (sgIdx === 0 || sg.eventName !== subGroups[sgIdx - 1].eventName) { blockIdx += 1; blockCursor = 0; }
+                      const block = eventBlocks[blockIdx];
                       const sgRowCount = sg.entries.length;
-                      let isFirstSgRow = true;
-
-                      return sg.entries.map((e) => {
-                        const row = (
+                      sg.entries.forEach((e, idx) => {
+                        rows.push(
                           <tr key={e.id} className="hover:bg-slate-50/50">
-                            {isFirstEventRow && (
-                              <td
-                                className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium bg-slate-50"
-                                rowSpan={totalRowsInEvent}
-                                style={{ border: '1px solid #000000', verticalAlign: 'middle' }}
-                              >
-                                {eventName}
+                            {blockCursor === 0 && (
+                              <td className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium bg-slate-50"
+                                rowSpan={block.rows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
+                                {sg.eventName}
                               </td>
                             )}
-                            {isFirstSgRow && (
-                              <td
-                                className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
-                                rowSpan={sgRowCount}
-                                style={{ border: '1px solid #000000', verticalAlign: 'top' }}
-                              >
-                                {sg.ageGroup}
+                            {ageFirst && sgIdx === 0 && idx === 0 && (
+                              <td className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
+                                rowSpan={ageTotalRows} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
+                                {ageGroup}
                               </td>
                             )}
-                            {isFirstSgRow && (
-                              <td
-                                className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
-                                rowSpan={sgRowCount}
-                                style={{ border: '1px solid #000000', verticalAlign: 'top' }}
-                              >
+                            {idx === 0 && (
+                              <td className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
+                                rowSpan={sgRowCount} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
                                 {sg.gender}
                               </td>
                             )}
@@ -602,12 +605,12 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                             <td className="px-3 py-2 text-slate-700 text-sm" style={{ border: '1px solid #000000' }}>{e.athletes.join('、')}</td>
                           </tr>
                         );
-                        if (isFirstEventRow) isFirstEventRow = false;
-                        if (isFirstSgRow) isFirstSgRow = false;
-                        return row;
+                        if (ageFirst) ageFirst = false;
+                        blockCursor += 1;
                       });
-                    }).flat();
-                  }).flat();
+                    });
+                  }
+                  return rows;
                 })()}
               </tbody>
             </table>
