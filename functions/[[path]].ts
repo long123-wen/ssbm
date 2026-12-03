@@ -12,6 +12,9 @@ import {
   unpublishScorecardImport,
   getClubScorecardEntries,
   getCurrentOrderBook,
+  getOrderConfig,
+  saveOrderConfig,
+  adjustOrderEntries,
   getClubRegistrationEditState,
   listAdminRegistrations,
   resubmitClubRegistration,
@@ -421,6 +424,24 @@ export const onRequest: PagesFunction<Env> = async context => {
       if (request.method !== 'POST') throw new HttpError(405, 'Order book method is not allowed', 'METHOD_NOT_ALLOWED');
       const actor = await requireSession(request, env, ['admin']);
       const result = await generateOrderBook(request, env, actor, id);
+      return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+    }
+    if (segments[1] === 'admin' && segments[2] === 'order-books' && segments[3] === 'config' && segments.length === 4) {
+      const actor = await requireSession(request, env, ['admin']);
+      if (request.method === 'GET') {
+        const result = await getOrderConfig(request, env);
+        return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+      }
+      if (request.method === 'POST') {
+        const result = await saveOrderConfig(request, env, actor, id);
+        return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+      }
+      throw new HttpError(405, 'Order config method is not allowed', 'METHOD_NOT_ALLOWED');
+    }
+    if (segments[1] === 'admin' && segments[2] === 'order-books' && segments[3] === 'adjust' && segments.length === 4) {
+      if (request.method !== 'POST') throw new HttpError(405, 'Order adjust method is not allowed', 'METHOD_NOT_ALLOWED');
+      const actor = await requireSession(request, env, ['admin']);
+      const result = await adjustOrderEntries(request, env, actor, id);
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
     if (segments[1] === 'auth' && segments[2] === 'admin' && segments[3] === 'login' && segments.length === 4) {

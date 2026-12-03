@@ -644,26 +644,46 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
     prepared.push(await buildClubRegistration(env, actor, item, existingIds, quotaReservations, { cache }));
   }
   const now = new Date().toISOString();
-  const statements: D1PreparedStatement[] = [env.REGISTRATION_DB.prepare(`UPDATE order_books SET is_stale = 1, stale_at = ? WHERE competition_id = ? AND is_current = 1`).bind(now, input.competitionId)];
+  /**
+   * 写入必须拆成「先删后插」两个批次。
+   *
+   * 原因：D1 的 batch() 并行执行语句，DELETE 旧记录与 INSERT 新记录同时在跑时，
+   * 触发器 trg_registration_athlete_duplicate_event（BEFORE INSERT ON registration_athletes）
+   * 会在插入新关联行时查到「旧记录尚未删除」，把**同一运动员同一项目的重新报名**
+   * （replace 场景的正常情况）误判为重复，RAISE(ABORT,'DUPLICATE_ENTRY') → 整批回滚 → 500。
+   * 拆批后 DELETE 一定先完成，触发器检查时旧记录已不存在。
+   */
+  const deleteStatements: D1PreparedStatement[] = [env.REGISTRATION_DB.prepare(`UPDATE order_books SET is_stale = 1, stale_at = ? WHERE competition_id = ? AND is_current = 1`).bind(now, input.competitionId)];
   for (const row of existing.results || []) {
     const registrationId = String(row.id);
-    statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions
+    deleteStatements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions
       (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
       VALUES (?,'club',? ,?,'rejected','club',?,?, 'club_registration_replaced')`).bind(crypto.randomUUID(), registrationId, row.status, actor.userId, requestId));
-    statements.push(env.REGISTRATION_DB.prepare('DELETE FROM order_book_entries WHERE registration_id = ?').bind(registrationId));
-    statements.push(env.REGISTRATION_DB.prepare('DELETE FROM registrations WHERE id = ? AND club_id = ?').bind(registrationId, actor.userId));
+    deleteStatements.push(env.REGISTRATION_DB.prepare('DELETE FROM order_book_entries WHERE registration_id = ?').bind(registrationId));
+    // registration_athletes 对 registrations 是 ON DELETE RESTRICT，必须先删关联行
+    deleteStatements.push(env.REGISTRATION_DB.prepare('DELETE FROM registration_athletes WHERE registration_id = ?').bind(registrationId));
+    deleteStatements.push(env.REGISTRATION_DB.prepare('DELETE FROM registrations WHERE id = ? AND club_id = ?').bind(registrationId, actor.userId));
   }
+  const insertStatements: D1PreparedStatement[] = [];
   for (const item of prepared) {
-    statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registrations
+    insertStatements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registrations
       (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,status,created_at,updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(item.registration.id, item.registration.competition_id, item.registration.club_id, item.registration.team_profile_id, item.registration.club_name, item.registration.event_id, item.registration.event_name, item.registration.group_id, item.registration.group_name, item.registration.athletes, item.registration.coach_id, item.registration.coach_name, 'confirmed', now, now));
-    for (const athlete of item.athletes) statements.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(item.registration.id, athlete.id));
-    statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions
+    for (const athlete of item.athletes) insertStatements.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(item.registration.id, athlete.id));
+    insertStatements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions
       (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
       VALUES (?,'club',?,NULL,'confirmed','club',?,?, 'club_registration_replaced')`).bind(crypto.randomUUID(), item.registration.id, actor.userId, requestId));
   }
-  statements.push(env.REGISTRATION_DB.prepare('DELETE FROM club_registration_edit_unlocks WHERE competition_id = ? AND club_id = ? AND team_scope = ?').bind(input.competitionId, actor.userId, scope));
-  await env.REGISTRATION_DB.batch(statements);
+  insertStatements.push(env.REGISTRATION_DB.prepare('DELETE FROM club_registration_edit_unlocks WHERE competition_id = ? AND club_id = ? AND team_scope = ?').bind(input.competitionId, actor.userId, scope));
+
+  // 第一批：删除旧记录（含状态迁移留痕）；分批执行，单批不超过 1000 条语句
+  for (let index = 0; index < deleteStatements.length; index += 1000) {
+    await env.REGISTRATION_DB.batch(deleteStatements.slice(index, index + 1000));
+  }
+  // 第二批：写入新记录。旧记录已删除，触发器不会把重新报名误判为重复。
+  for (let index = 0; index < insertStatements.length; index += 1000) {
+    await env.REGISTRATION_DB.batch(insertStatements.slice(index, index + 1000));
+  }
   const data = { replaced: prepared.length, deleted: (existing.results || []).length, status: 'confirmed' };
   await saveResponse(env, actor.role, actor.userId, operation, key, 200, data);
   await audit(env, requestId, request, actor, operation, 'registrations', undefined, { competitionId: input.competitionId, teamProfileId: input.teamProfileId || null, replaced: prepared.length });
@@ -970,15 +990,151 @@ export async function getClubScorecardEntries(request: Request, env: Env, actor:
   return { status: 200, data: { import: imported, entries } };
 }
 
+/** 出场顺序可配置排序：合法维度白名单（防止 ORDER BY 注入） */
+const ORDER_DIMENSIONS = ['event', 'age', 'gender', 'group', 'time'] as const;
+type OrderDimension = typeof ORDER_DIMENSIONS[number];
+const GENDER_CODES = ['male', 'female', 'mixed'] as const;
+
+type OrderConfig = {
+  venueCount: number;
+  dimensions: OrderDimension[];
+  genderOrder: string[];
+  eventOrder: string[];
+};
+
+/** 读取赛事的出场顺序配置；无配置或解析失败时返回默认值 */
+async function loadOrderConfig(env: Env, competitionId: string): Promise<OrderConfig> {
+  const fallback: OrderConfig = { venueCount: 8, dimensions: [...ORDER_DIMENSIONS], genderOrder: [...GENDER_CODES], eventOrder: [] };
+  const row = await env.REGISTRATION_DB.prepare('SELECT venue_count, sort_dimensions, gender_order, event_order FROM order_configs WHERE competition_id = ?').bind(competitionId).first<Row>();
+  if (!row) return fallback;
+  try {
+    const dims = JSON.parse(String(row.sort_dimensions || '[]'));
+    const dimensions = Array.isArray(dims) ? dims.filter((d): d is OrderDimension => ORDER_DIMENSIONS.includes(d)) : [];
+    const genders = JSON.parse(String(row.gender_order || '[]'));
+    const genderOrder = Array.isArray(genders) ? genders.filter(g => typeof g === 'string' && GENDER_CODES.includes(g as typeof GENDER_CODES[number])) : [];
+    const events = row.event_order ? JSON.parse(String(row.event_order)) : [];
+    const eventOrder = Array.isArray(events) ? events.filter((e): e is string => typeof e === 'string' && ID.test(e)) : [];
+    return {
+      venueCount: Number(row.venue_count) > 0 ? Number(row.venue_count) : 8,
+      dimensions: dimensions.length ? dimensions : fallback.dimensions,
+      genderOrder: genderOrder.length ? genderOrder : fallback.genderOrder,
+      eventOrder,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+/** 依据配置生成安全的 ORDER BY 片段 */
+function buildOrderBy(config: OrderConfig): string {
+  const parts: string[] = [];
+  for (const dim of config.dimensions) {
+    if (dim === 'event') {
+      // 自定义项目顺序优先；否则用项目自带 order_index
+      if (config.eventOrder.length) {
+        const cases = config.eventOrder.map((id, i) => `WHEN '${id.replace(/'/g, "''")}' THEN ${i + 1}`).join(' ');
+        parts.push(`CASE e.id ${cases} ELSE 999 END ASC`);
+      } else {
+        parts.push('e.order_index ASC');
+      }
+    } else if (dim === 'age') {
+      parts.push('g.age_min ASC, g.age_max ASC');
+    } else if (dim === 'gender') {
+      const cases = config.genderOrder.map(g => `WHEN '${g.replace(/'/g, "''")}' THEN ${GENDER_CODES.indexOf(g as typeof GENDER_CODES[number]) + 1}`).join(' ');
+      parts.push(`CASE g.gender ${cases} ELSE 999 END ASC`);
+    } else if (dim === 'group') {
+      parts.push('g.order_index ASC');
+    } else if (dim === 'time') {
+      parts.push('r.created_at ASC, r.id ASC');
+    }
+  }
+  parts.push('r.id ASC'); // 唯一兜底，保证排序稳定
+  return parts.join(', ');
+}
+
+/** 读取出场顺序配置（管理端） */
+export async function getOrderConfig(request: Request, env: Env): Promise<{ status: number; data: unknown }> {
+  const url = new URL(request.url);
+  const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId');
+  const config = await loadOrderConfig(env, competitionId);
+  return { status: 200, data: {
+    competitionId,
+    venueCount: config.venueCount,
+    sortDimensions: config.dimensions,
+    genderOrder: config.genderOrder,
+    eventOrder: config.eventOrder,
+  } };
+}
+
+/** 保存出场顺序配置（管理端） */
+export async function saveOrderConfig(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {
+  const body = await readJson<Record<string, unknown>>(request, 32 * 1024);
+  const competitionId = requiredId(body.competitionId, 'competitionId');
+  const venueCount = Number(body.venueCount ?? 8);
+  if (!Number.isInteger(venueCount) || venueCount < 1 || venueCount > 100) throw new HttpError(422, 'venueCount must be 1-100', 'INVALID_FIELD');
+  const dims = Array.isArray(body.sortDimensions) ? (body.sortDimensions as unknown[]).filter((d): d is OrderDimension => typeof d === 'string' && ORDER_DIMENSIONS.includes(d as OrderDimension)) : [];
+  if (!dims.length) throw new HttpError(422, 'sortDimensions must not be empty', 'INVALID_FIELD');
+  const genders = Array.isArray(body.genderOrder) ? (body.genderOrder as unknown[]).filter(g => typeof g === 'string' && GENDER_CODES.includes(g as typeof GENDER_CODES[number])) as string[] : [];
+  const events = Array.isArray(body.eventOrder) ? (body.eventOrder as unknown[]).filter((e): e is string => typeof e === 'string' && ID.test(e)) : [];
+  const now = new Date().toISOString();
+  await env.REGISTRATION_DB.prepare(`INSERT INTO order_configs (competition_id,venue_count,sort_dimensions,gender_order,event_order,updated_at,updated_by)
+    VALUES (?,?,?,?,?,?,?) ON CONFLICT(competition_id) DO UPDATE SET
+    venue_count=excluded.venue_count, sort_dimensions=excluded.sort_dimensions, gender_order=excluded.gender_order,
+    event_order=excluded.event_order, updated_at=excluded.updated_at, updated_by=excluded.updated_by`)
+    .bind(competitionId, venueCount, JSON.stringify(dims), JSON.stringify(genders.length ? genders : [...GENDER_CODES]), events.length ? JSON.stringify(events) : null, now, actor.userId).run();
+  const data = { competitionId, venueCount, sortDimensions: dims, genderOrder: genders.length ? genders : [...GENDER_CODES], eventOrder: events };
+  await audit(env, requestId, request, actor, 'admin.orderbook.config.save', 'order_configs', competitionId, { competitionId, venueCount });
+  return { status: 200, data };
+}
+
+/** 手动调整出场顺序：接收当前版本的完整条目顺序，整体重排 start_order + 场次/场地 */
+export async function adjustOrderEntries(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {
+  // 精简数组格式 [id, sessionNumber, venueNumber][]，显著降低大批量请求体积
+  const body = await readJson<{ competitionId?: string; rows?: [string, number, number][] }>(request, 512 * 1024);
+  const competitionId = requiredId(body.competitionId, 'competitionId');
+  const rows = body.rows;
+  if (!Array.isArray(rows) || !rows.length) throw new HttpError(422, 'rows must not be empty', 'INVALID_FIELD');
+  if (rows.length > 5000) throw new HttpError(422, 'too many entries', 'INVALID_FIELD');
+  const book = await env.REGISTRATION_DB.prepare('SELECT id FROM order_books WHERE competition_id = ? AND is_current = 1 LIMIT 1').bind(competitionId).first<Row>();
+  if (!book) throw new HttpError(404, 'No current order book', 'ORDER_BOOK_NOT_FOUND');
+  const entries = rows.map(r => ({ id: r?.[0], sessionNumber: r?.[1], venueNumber: r?.[2] }));
+  // 校验所有 id 都属于当前版本，且场次/场地合法
+  for (const e of entries) {
+    if (typeof e.id !== 'string' || !ID.test(e.id)) throw new HttpError(422, 'invalid entry id', 'INVALID_FIELD');
+    if (!Number.isInteger(e.sessionNumber) || e.sessionNumber < 1 || e.sessionNumber > 10000) throw new HttpError(422, 'invalid sessionNumber', 'INVALID_FIELD');
+    if (!Number.isInteger(e.venueNumber) || e.venueNumber < 1 || e.venueNumber > 100) throw new HttpError(422, 'invalid venueNumber', 'INVALID_FIELD');
+  }
+  // 不用 IN (2150 个 ?)：D1 单查询有绑定参数上限。改为拉取当前版本全部 id 到 Set 在应用层比对。
+  const allRows = await env.REGISTRATION_DB.prepare('SELECT id FROM order_book_entries WHERE order_book_id = ?').bind(book.id).all<Row>();
+  const ownedIds = new Set((allRows.results || []).map(r => String(r.id)));
+  const ids = entries.map(e => e.id);
+  if (ids.some(id => !ownedIds.has(id))) throw new HttpError(422, 'some entries do not belong to current order book', 'INVALID_FIELD');
+  const now = new Date().toISOString();
+  const OFFSET = 1000000; // 先整体平移，避开 UNIQUE(order_book_id,start_order) 中间态冲突
+  const s1: D1PreparedStatement[] = [env.REGISTRATION_DB.prepare('UPDATE order_book_entries SET start_order = start_order + ? WHERE order_book_id = ?').bind(OFFSET, book.id)];
+  const s2: D1PreparedStatement[] = [];
+  entries.forEach((e, i) => {
+    const label = `${e.sessionNumber}-${e.venueNumber}`;
+    s2.push(env.REGISTRATION_DB.prepare(`UPDATE order_book_entries SET start_order = ?, session_number = ?, venue_number = ?, session_label = ?, bib_number = ?, created_at = created_at WHERE order_book_id = ? AND id = ?`)
+      .bind(i + 1, e.sessionNumber, e.venueNumber, label, label, book.id, e.id));
+  });
+  for (let i = 0; i < s1.length; i += 100) await env.REGISTRATION_DB.batch(s1.slice(i, i + 100));
+  for (let i = 0; i < s2.length; i += 100) await env.REGISTRATION_DB.batch(s2.slice(i, i + 100));
+  await env.REGISTRATION_DB.prepare('UPDATE order_books SET published_at = ?, is_stale = 0 WHERE id = ?').bind(now, book.id).run();
+  const data = { adjusted: entries.length, version: 0 };
+  await audit(env, requestId, request, actor, 'admin.orderbook.adjust', 'order_books', String(book.id), { competitionId, adjusted: entries.length });
+  return { status: 200, data };
+}
+
 export async function generateOrderBook(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {
-  const body = await readJson<Record<string, unknown>>(request, 16 * 1024); const competitionId = requiredId(body.competitionId, 'competitionId'); const venueCount = Number(body.venueCount || 8); if (!Number.isInteger(venueCount) || venueCount < 1 || venueCount > 100) throw new HttpError(422, 'venueCount must be 1-100', 'INVALID_FIELD'); const key = idempotencyKey(request); const operation = `admin.orderbook.generate:${competitionId}`; const cached = await cachedResponse(env, actor.role, actor.userId, operation, key); if (cached) return cached;
+  const body = await readJson<Record<string, unknown>>(request, 16 * 1024); const competitionId = requiredId(body.competitionId, 'competitionId'); const config = await loadOrderConfig(env, competitionId); const venueCount = Number(body.venueCount ?? config.venueCount); if (!Number.isInteger(venueCount) || venueCount < 1 || venueCount > 100) throw new HttpError(422, 'venueCount must be 1-100', 'INVALID_FIELD'); const key = idempotencyKey(request); const operation = `admin.orderbook.generate:${competitionId}`; const cached = await cachedResponse(env, actor.role, actor.userId, operation, key); if (cached) return cached;
   const token = crypto.randomUUID(); const now = new Date().toISOString(); const lock = await env.REGISTRATION_DB.prepare(`INSERT INTO order_generation_locks (competition_id,lock_token,locked_by,acquired_at,expires_at) VALUES (?,?,?,?,?)
     ON CONFLICT(competition_id) DO UPDATE SET lock_token=excluded.lock_token, locked_by=excluded.locked_by, acquired_at=excluded.acquired_at, expires_at=excluded.expires_at WHERE order_generation_locks.expires_at < excluded.acquired_at RETURNING lock_token`).bind(competitionId,token,actor.userId,now,new Date(Date.now() + 5 * 60_000).toISOString()).first<Row>();
   if (!lock || lock.lock_token !== token) throw new HttpError(409, 'Order generation is already running for this competition', 'ORDER_GENERATION_LOCKED');
   try {
     const competition = await getCompetition(env, competitionId); const versions = await env.REGISTRATION_DB.prepare('SELECT COALESCE(MAX(version), 0) AS version FROM order_books WHERE competition_id = ?').bind(competitionId).first<Row>(); const orderBookId = crypto.randomUUID(); const version = Number(versions?.version || 0) + 1;
     await env.REGISTRATION_DB.prepare(`INSERT INTO order_books (id,competition_id,version,status,is_current,is_stale,generated_by,generated_at) VALUES (?,?,?,'building',0,0,?,?)`).bind(orderBookId,competitionId,version,actor.userId,now).run();
-    const registrations = await env.REGISTRATION_DB.prepare(`SELECT r.*, e.category AS category FROM registrations r JOIN events e ON e.id = r.event_id JOIN event_groups g ON g.id = r.group_id WHERE r.competition_id = ? AND r.status = 'confirmed' ORDER BY e.order_index ASC, g.age_min ASC, g.age_max ASC, CASE g.gender WHEN 'male' THEN 1 WHEN 'female' THEN 2 ELSE 3 END ASC, g.order_index ASC, r.created_at ASC, r.id ASC`).bind(competitionId).all<Row>();
+    const registrations = await env.REGISTRATION_DB.prepare(`SELECT r.*, e.category AS category FROM registrations r JOIN events e ON e.id = r.event_id JOIN event_groups g ON g.id = r.group_id WHERE r.competition_id = ? AND r.status = 'confirmed' ORDER BY ${buildOrderBy(config)}`).bind(competitionId).all<Row>();
     const rows = registrations.results || []; let order = 1; let session = 1; let venue = 1; let currentEventId = ''; const statements: D1PreparedStatement[] = [];
     for (const registration of rows) {
       // 切换项目时，无论上一项目使用了多少场地，均从下一场次的 1 号场地重新开始。

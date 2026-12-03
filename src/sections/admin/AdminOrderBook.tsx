@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Download, FileText, Trophy, Printer, MapPin, Eye } from 'lucide-react';
+import { Download, FileText, Trophy, Printer, MapPin, Eye, Settings2, ArrowUp, ArrowDown, Save, X, GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { competitionStore, orderStore, registrationStore, teamProfileStore } from '@/lib/store';
+import type { OrderConfig } from '@/lib/store';
 import { toast } from 'sonner';
 import type { Competition, OrderEntry, TeamProfile } from '@/types';
 import * as XLSX from 'xlsx';
@@ -32,16 +33,38 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
   const [showExcelPreview, setShowExcelPreview] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
 
+  // ===== 可人工调节：配置 + 调整面板 =====
+  const [showConfig, setShowConfig] = useState(false);
+  const [showAdjust, setShowAdjust] = useState(false);
+  const [config, setConfig] = useState<OrderConfig | null>(null);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [savingAdjust, setSavingAdjust] = useState(false);
+  const [draftAdjust, setDraftAdjust] = useState<OrderEntry[]>([]);
+  const [projectList, setProjectList] = useState<{ id: string; name: string }[]>([]);
+
+  const DIM_LABELS: Record<string, string> = {
+    event: '项目顺序', age: '年龄段', gender: '性别(男→女→混合)', group: '组别顺序', time: '报名时间',
+  };
+  const GENDER_LABELS: Record<string, string> = { male: '男子', female: '女子', mixed: '混合' };
+
   useEffect(() => {
     competitionStore.getById(competitionId).then(c => setComp(c));
     loadExisting(competitionId);
-    // 加载队伍资料
     if (competitionId) {
       teamProfileStore.getByCompetition(competitionId).then(teams => {
         const map: Record<string, string> = {};
         teams.forEach(t => { map[t.clubId] = t.teamName; });
         setTeamMap(map);
       });
+      orderStore.getConfig(competitionId).then(cfg => {
+        setConfig(cfg);
+        setVenueCount(cfg.venueCount);
+      }).catch(() => {});
+      registrationStore.getByCompetition(competitionId).then(regs => {
+        const map = new Map<string, string>();
+        regs.forEach(r => { if (r.eventId && r.eventName) map.set(r.eventId, r.eventName); });
+        setProjectList([...map].map(([id, name]) => ({ id, name })));
+      }).catch(() => {});
     }
   }, [competitionId]);
 
@@ -58,6 +81,13 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
   const handleGenerate = async () => {
     if (!competitionId) return;
     try {
+      // 生成前把当前编排配置持久化，保证「配置」与「结果」一致
+      if (config) {
+        await orderStore.saveConfig(competitionId, {
+          venueCount, sortDimensions: config.sortDimensions,
+          genderOrder: config.genderOrder, eventOrder: config.eventOrder,
+        });
+      }
       const result = await orderStore.generate(competitionId, venueCount);
       setGenerationMeta({ version: result.version, entryCount: result.entryCount, stale: result.stale });
       const currentEntries = await orderStore.getByCompetition(competitionId);
@@ -67,6 +97,38 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
       loadExisting(competitionId);
     } catch (error: any) {
       toast.error(`生成失败：${error?.message || '请稍后重试'}`);
+    }
+  };
+
+  // 数组元素上移/下移通用工具
+  const moveItem = <T,>(arr: T[], index: number, dir: -1 | 1): T[] => {
+    const next = [...arr];
+    const target = index + dir;
+    if (target < 0 || target >= next.length) return arr;
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  };
+
+  const openAdjust = () => {
+    setDraftAdjust(entries.map(e => ({ ...e, sessionNumber: e.sessionNumber, venueNumber: e.venueNumber })));
+    setShowAdjust(true);
+  };
+
+  const handleSaveAdjust = async () => {
+    if (!competitionId) return;
+    try {
+      setSavingAdjust(true);
+      await orderStore.adjust(competitionId, draftAdjust.map(e => ({
+        id: e.id, sessionNumber: e.sessionNumber, venueNumber: e.venueNumber,
+      })));
+      const currentEntries = await orderStore.getByCompetition(competitionId);
+      setEntries(currentEntries);
+      setShowAdjust(false);
+      toast.success(`已保存 ${draftAdjust.length} 条出场调整，导出文件已同步`);
+    } catch (error: any) {
+      toast.error(`保存调整失败：${error?.message || '请稍后重试'}`);
+    } finally {
+      setSavingAdjust(false);
     }
   };
 
@@ -277,7 +339,8 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-slate-800">出场顺序表</h2>
           <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
-            场地分配算法：项目 → 年龄分组 → 性别分组(男子→女子→混合) → 场次-场地编号
+            场地分配算法：{config ? config.sortDimensions.map(d => DIM_LABELS[d] || d).join(' → ') : '项目 → 年龄分组 → 性别分组 → 场次-场地编号'}
+            <span className="text-blue-500"> · 可在「编排设置」中调节</span>
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -297,6 +360,14 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               </Button>
             </>
           )}
+          {generated && (
+            <Button variant="outline" onClick={openAdjust} className="gap-1.5 text-slate-600 border-amber-300 text-amber-700 hover:bg-amber-50">
+              <GripVertical className="w-4 h-4" />人工调整
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => setShowConfig(true)} className="gap-1.5 text-slate-600">
+            <Settings2 className="w-4 h-4" />编排设置
+          </Button>
           <Button onClick={handleGenerate} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
             <FileText className="w-4 h-4" />{generated ? '重新生成' : '生成出场顺序表'}
           </Button>
@@ -549,6 +620,163 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                 })()}
               </tbody>
             </table>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ====== 编排设置弹窗（排序规则 / 性别顺序 / 项目顺序 / 场地数） ====== */}
+      <Dialog open={showConfig} onOpenChange={setShowConfig}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl max-h-[88vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Settings2 className="w-5 h-5 text-blue-600" />
+              编排设置 — 调节场地分配算法
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-auto min-h-0 space-y-5 px-1">
+            {/* 场地数 */}
+            <div className="flex items-center gap-3">
+              <Label className="text-sm text-slate-600 whitespace-nowrap">比赛场地数：</Label>
+              <Input type="number" min={1} max={100} value={venueCount}
+                onChange={e => setVenueCount(Math.max(1, Math.min(100, +e.target.value || 1)))}
+                className="w-20 h-8 text-sm" />
+              <span className="text-xs text-slate-400">计数赛按此数量轮询分配场地</span>
+            </div>
+
+            {/* 排序维度顺序 */}
+            <div>
+              <h4 className="text-sm font-semibold text-slate-700 mb-2">① 排序维度优先级（从上到下依次生效）</h4>
+              <div className="space-y-1.5">
+                {(config?.sortDimensions || []).map((d, i) => (
+                  <div key={d} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                    <span className="text-xs font-mono text-slate-400 w-5">{i + 1}</span>
+                    <GripVertical className="w-4 h-4 text-slate-300" />
+                    <span className="text-sm text-slate-700 flex-1">{DIM_LABELS[d] || d}</span>
+                    <button type="button" onClick={() => setConfig(c => c ? { ...c, sortDimensions: moveItem(c.sortDimensions, i, -1) } : c)}
+                      disabled={i === 0} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4 text-slate-500" /></button>
+                    <button type="button" onClick={() => setConfig(c => c ? { ...c, sortDimensions: moveItem(c.sortDimensions, i, 1) } : c)}
+                      disabled={i === (config?.sortDimensions.length || 0) - 1} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4 text-slate-500" /></button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 性别顺序 */}
+            <div>
+              <h4 className="text-sm font-semibold text-slate-700 mb-2">② 性别出场顺序</h4>
+              <div className="space-y-1.5">
+                {(config?.genderOrder || []).map((g, i) => (
+                  <div key={g} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                    <span className="text-xs font-mono text-slate-400 w-5">{i + 1}</span>
+                    <GripVertical className="w-4 h-4 text-slate-300" />
+                    <span className="text-sm text-slate-700 flex-1">{GENDER_LABELS[g] || g}</span>
+                    <button type="button" onClick={() => setConfig(c => c ? { ...c, genderOrder: moveItem(c.genderOrder, i, -1) } : c)}
+                      disabled={i === 0} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4 text-slate-500" /></button>
+                    <button type="button" onClick={() => setConfig(c => c ? { ...c, genderOrder: moveItem(c.genderOrder, i, 1) } : c)}
+                      disabled={i === (config?.genderOrder.length || 0) - 1} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4 text-slate-500" /></button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 项目顺序 */}
+            <div>
+              <h4 className="text-sm font-semibold text-slate-700 mb-2">③ 项目出场顺序</h4>
+              <p className="text-xs text-slate-400 mb-2">需先把「排序维度优先级」中的「项目顺序」排在第一位，此设置才生效。</p>
+              <div className="space-y-1.5 max-h-56 overflow-auto">
+                {(config?.eventOrder || []).map((eid, i) => (
+                  <div key={eid} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                    <span className="text-xs font-mono text-slate-400 w-5">{i + 1}</span>
+                    <GripVertical className="w-4 h-4 text-slate-300" />
+                    <span className="text-sm text-slate-700 flex-1 truncate">{projectList.find(p => p.id === eid)?.name || eid}</span>
+                    <button type="button" onClick={() => setConfig(c => c ? { ...c, eventOrder: moveItem(c.eventOrder, i, -1) } : c)}
+                      disabled={i === 0} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4 text-slate-500" /></button>
+                    <button type="button" onClick={() => setConfig(c => c ? { ...c, eventOrder: moveItem(c.eventOrder, i, 1) } : c)}
+                      disabled={i === (config?.eventOrder.length || 0) - 1} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4 text-slate-500" /></button>
+                  </div>
+                ))}
+                {!config?.eventOrder.length && <p className="text-xs text-slate-400 py-2">当前使用系统默认项目顺序（生成出场顺序表后自动载入）</p>}
+              </div>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-3 border-t">
+            <Button variant="outline" onClick={() => setShowConfig(false)}>取消</Button>
+            <Button onClick={async () => {
+              if (!competitionId || !config) return;
+              try {
+                setSavingConfig(true);
+                await orderStore.saveConfig(competitionId, {
+                  venueCount, sortDimensions: config.sortDimensions,
+                  genderOrder: config.genderOrder, eventOrder: config.eventOrder,
+                });
+                setShowConfig(false);
+                toast.success('编排配置已保存，点击「重新生成」应用新规则');
+              } catch (error: any) {
+                toast.error(`保存失败：${error?.message || '请稍后重试'}`);
+              } finally { setSavingConfig(false); }
+            }} disabled={savingConfig} className="bg-blue-600 text-white gap-1.5">
+              <Save className="w-4 h-4" />{savingConfig ? '保存中...' : '保存配置'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ====== 人工调整弹窗（逐条上移下移 / 改场次场地） ====== */}
+      <Dialog open={showAdjust} onOpenChange={setShowAdjust}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-4xl max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <GripVertical className="w-5 h-5 text-amber-600" />
+              人工调整出场顺序 — {draftAdjust.length} 条
+            </DialogTitle>
+            <p className="text-xs text-slate-400">上移/下移改变出场先后；直接修改场次、场地可重新分配。保存后 Excel/PDF 导出同步更新。</p>
+          </DialogHeader>
+          <div className="flex-1 overflow-auto min-h-0 border border-slate-200 rounded-lg">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 sticky top-0 z-10 text-xs text-slate-600">
+                <tr>
+                  <th className="px-2 py-2 w-10">#</th>
+                  <th className="px-2 py-2 text-left">项目</th>
+                  <th className="px-2 py-2 text-left">单位</th>
+                  <th className="px-2 py-2 w-16">场次</th>
+                  <th className="px-2 py-2 w-16">场地</th>
+                  <th className="px-2 py-2 w-20">调整</th>
+                </tr>
+              </thead>
+              <tbody>
+                {draftAdjust.map((e, i) => (
+                  <tr key={e.id} className="border-t border-slate-100 hover:bg-slate-50/60">
+                    <td className="px-2 py-1.5 text-center text-slate-400 font-mono">{i + 1}</td>
+                    <td className="px-2 py-1.5 text-slate-700 truncate max-w-[220px]" title={e.eventName}>{e.eventName}</td>
+                    <td className="px-2 py-1.5 text-slate-700 truncate max-w-[200px]">{getUnitName(e)}</td>
+                    <td className="px-2 py-1.5">
+                      <Input type="number" min={1} max={10000} value={e.sessionNumber}
+                        onChange={ev => setDraftAdjust(list => list.map((x, j) => j === i ? { ...x, sessionNumber: Math.max(1, +ev.target.value || 1) } : x))}
+                        className="w-14 h-7 text-xs px-1" />
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <Input type="number" min={1} max={100} value={e.venueNumber}
+                        onChange={ev => setDraftAdjust(list => list.map((x, j) => j === i ? { ...x, venueNumber: Math.max(1, Math.min(100, +ev.target.value || 1)) } : x))}
+                        className="w-14 h-7 text-xs px-1" />
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <div className="flex gap-0.5">
+                        <button type="button" onClick={() => setDraftAdjust(list => moveItem(list, i, -1))} disabled={i === 0}
+                          className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4 text-slate-500" /></button>
+                        <button type="button" onClick={() => setDraftAdjust(list => moveItem(list, i, 1))} disabled={i === draftAdjust.length - 1}
+                          className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4 text-slate-500" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex justify-end gap-2 pt-3 border-t">
+            <Button variant="outline" onClick={() => setShowAdjust(false)}><X className="w-4 h-4 mr-1" />取消</Button>
+            <Button onClick={handleSaveAdjust} disabled={savingAdjust} className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5">
+              <Save className="w-4 h-4" />{savingAdjust ? '保存中...' : '保存为正式版本'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

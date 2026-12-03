@@ -1044,6 +1044,14 @@ export const teamProfileStore = {
 };
 
 // ========== 出场顺序生成 ==========
+export interface OrderConfig {
+  competitionId: string;
+  venueCount: number;
+  sortDimensions: string[];
+  genderOrder: string[];
+  eventOrder: string[];
+}
+
 export const orderStore = {
   async generate(competitionId: string, venueCount: number = 8): Promise<{ id: string; competitionId: string; version: number; entryCount: number; status: string; stale: boolean }> {
     const { data, error } = await apiWorkflow<{ id: string; competitionId: string; version: number; entryCount: number; status: string; stale: boolean }>('/admin/order-books/generate', { competitionId, venueCount });
@@ -1054,6 +1062,22 @@ export const orderStore = {
     const { data, error } = await apiWorkflow<{ entries?: Record<string, unknown>[]; book?: { is_stale?: number } | null }>(`/admin/order-books/current?competitionId=${encodeURIComponent(cid)}`);
     if (error) throw error;
     return (data?.entries || []).map(mapOrderEntry);
+  },
+  async getConfig(cid: string): Promise<OrderConfig> {
+    const { data, error } = await apiWorkflow<OrderConfig>(`/admin/order-books/config?competitionId=${encodeURIComponent(cid)}`);
+    if (error) throw error;
+    return data!;
+  },
+  async saveConfig(cid: string, config: Omit<OrderConfig, 'competitionId'>): Promise<OrderConfig> {
+    const { data, error } = await apiWorkflow<OrderConfig>('/admin/order-books/config', { competitionId: cid, ...config });
+    if (error || !data) throw error || new Error('保存排序配置失败');
+    return data;
+  },
+  async adjust(cid: string, entries: { id: string; sessionNumber: number; venueNumber: number }[]): Promise<{ adjusted: number }> {
+    const rows = entries.map(e => [e.id, e.sessionNumber, e.venueNumber] as [string, number, number]);
+    const { data, error } = await apiWorkflow<{ adjusted: number }>('/admin/order-books/adjust', { competitionId: cid, rows }, { timeoutMs: 120_000 });
+    if (error || !data) throw error || new Error('保存调整失败');
+    return data;
   },
 };
 
