@@ -141,16 +141,14 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
     const rows: any[][] = [];
     const merges: XLSX.Range[] = [];
 
-    // 表头随第一排序维度变化：项目优先时不再重复显示项目列，项目名作为分组标题
-    const headers = isEventFirst
-      ? ['年龄分组', '性别分组', '场次', '单位', '运动员']
-      : ['项目', '年龄分组', '性别分组', '场次', '单位', '运动员'];
+    // 表头固定 6 列：项目始终保留，避免导出后无法识别每行属于哪个比赛项目
+    const headers = ['项目', '年龄分组', '性别分组', '场次', '单位', '运动员'];
     rows.push(headers);
 
-    const primaryCol = isEventFirst ? 0 : 0;
-    const outerCol = isEventFirst ? -1 : 1;
-    const genderCol = isEventFirst ? 1 : 2;
-    const leftStartCol = isEventFirst ? 3 : 4;
+    const EVENT_COL = 0;
+    const AGE_COL = 1;
+    const GENDER_COL = 2;
+    const LEFT_END_COL = 4;
 
     tableData.forEach(group => {
       const groupStartRow = rows.length;
@@ -172,57 +170,59 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         const sgStartRow = rows.length;
 
         sg.entries.forEach((e, idx) => {
-          const row = isEventFirst
-            ? [
-                blockCursor === 0 ? sg.ageGroup : '',
-                idx === 0 ? sg.gender : '',
-                e.sessionLabel,
-                getUnitName(e),
-                e.athletes.join('、'),
-              ]
-            : [
-                blockCursor === 0 ? sg.eventName : '',
-                sgIdx === 0 && idx === 0 ? group.title : '',
-                idx === 0 ? sg.gender : '',
-                e.sessionLabel,
-                getUnitName(e),
-                e.athletes.join('、'),
-              ];
-          rows.push(row);
+          // 项目列：项目优先时按整个项目块合并；年龄优先时按项目子块合并
+          const eventCell = isEventFirst
+            ? (sgIdx === 0 && idx === 0 ? group.title : '')
+            : (blockCursor === 0 ? sg.eventName : '');
+          // 年龄分组列：项目优先时按年龄段子块合并；年龄优先时按整个年龄组合并
+          const ageCell = isEventFirst
+            ? (blockCursor === 0 ? sg.ageGroup : '')
+            : (sgIdx === 0 && idx === 0 ? group.title : '');
+
+          rows.push([
+            eventCell,
+            ageCell,
+            idx === 0 ? sg.gender : '',
+            e.sessionLabel,
+            getUnitName(e),
+            e.athletes.join('、'),
+          ]);
           blockCursor += 1;
         });
 
         if (sg.entries.length > 1) {
           merges.push({
-            s: { r: sgStartRow, c: genderCol },
-            e: { r: sgStartRow + sg.entries.length - 1, c: genderCol },
+            s: { r: sgStartRow, c: GENDER_COL },
+            e: { r: sgStartRow + sg.entries.length - 1, c: GENDER_COL },
           });
         }
       });
 
-      // 第一列内层分组（项目优先时按年龄段合并；年龄优先时按项目合并）
+      // 子块列合并（项目优先→年龄段块；年龄优先→项目块）
+      const blockCol = isEventFirst ? AGE_COL : EVENT_COL;
       group.blocks.forEach((b, i) => {
         if (b.rows > 1) {
           merges.push({
-            s: { r: blockStartRows[i], c: primaryCol },
-            e: { r: blockStartRows[i] + b.rows - 1, c: primaryCol },
+            s: { r: blockStartRows[i], c: blockCol },
+            e: { r: blockStartRows[i] + b.rows - 1, c: blockCol },
           });
         }
       });
-      // 年龄优先时，年龄列按整个年龄组纵向合并
-      if (!isEventFirst && outerCol >= 0 && group.totalRows > 1) {
+      // 整组列合并（项目优先→项目列；年龄优先→年龄分组列）
+      const wholeCol = isEventFirst ? EVENT_COL : AGE_COL;
+      if (group.totalRows > 1) {
         merges.push({
-          s: { r: groupStartRow, c: outerCol },
-          e: { r: groupStartRow + group.totalRows - 1, c: outerCol },
+          s: { r: groupStartRow, c: wholeCol },
+          e: { r: groupStartRow + group.totalRows - 1, c: wholeCol },
         });
       }
     });
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!merges'] = merges;
-    ws['!cols'] = isEventFirst
-      ? [{ wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 22 }, { wch: 28 }]
-      : [{ wch: 26 }, { wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 22 }, { wch: 28 }];
+    ws['!cols'] = [
+      { wch: 26 }, { wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 22 }, { wch: 28 },
+    ];
 
     // 边框 + 居中样式（与现有导出保持一致）
     for (let r = 0; r < rows.length; r++) {
@@ -238,7 +238,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
             right:  { style: 'thin', color: { rgb: '000000' } },
           },
           alignment: {
-            horizontal: c < leftStartCol ? 'center' : 'left',
+            horizontal: c < LEFT_END_COL ? 'center' : 'left',
             vertical: 'center',
             wrapText: true,
           },
@@ -362,12 +362,9 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
     });
   }, [entries, isEventFirst]);
 
-  const tableHeaders = isEventFirst
-    ? ['年龄分组', '性别分组', '场次', '单位', '运动员']
-    : ['项目', '年龄分组', '性别分组', '场次', '单位', '运动员'];
-  const headerWidths = isEventFirst
-    ? ['w-[12%]', 'w-[8%]', 'w-[10%]', 'w-[25%]', '']
-    : ['w-[18%]', 'w-[10%]', 'w-[8%]', 'w-[10%]', 'w-[22%]', ''];
+  // 表头固定 6 列，「项目」列始终保留
+  const tableHeaders = ['项目', '年龄分组', '性别分组', '场次', '单位', '运动员'];
+  const headerWidths = ['w-[18%]', 'w-[10%]', 'w-[8%]', 'w-[10%]', 'w-[22%]', ''];
 
   /** 生成某一分组的表格行；主预览与 Excel 预览复用，确保两处列结构一致 */
   const renderGroupRows = (group: TableGroup) => {
@@ -389,20 +386,22 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
 
       sg.entries.forEach((e, idx) => {
         const cells: React.ReactNode[] = [];
+        // 项目优先：项目列整组合并（group.title），年龄分组列按年龄子块合并
+        // 年龄优先：项目列按项目子块合并，年龄分组列整组合并（group.title）
         if (isEventFirst) {
+          if (sgIdx === 0 && idx === 0) {
+            cells.push(
+              <td key="event" className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium"
+                rowSpan={group.totalRows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
+                {group.title}
+              </td>,
+            );
+          }
           if (blockCursor === 0) {
             cells.push(
               <td key="age" className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium"
                 rowSpan={block.rows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
                 {sg.ageGroup}
-              </td>,
-            );
-          }
-          if (idx === 0) {
-            cells.push(
-              <td key="gender" className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
-                rowSpan={sgRowCount} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
-                {sg.gender}
               </td>,
             );
           }
@@ -423,14 +422,14 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               </td>,
             );
           }
-          if (idx === 0) {
-            cells.push(
-              <td key="gender" className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
-                rowSpan={sgRowCount} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
-                {sg.gender}
-              </td>,
-            );
-          }
+        }
+        if (idx === 0) {
+          cells.push(
+            <td key="gender" className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
+              rowSpan={sgRowCount} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
+              {sg.gender}
+            </td>,
+          );
         }
         cells.push(
           <td key="session" className="px-3 py-2 text-center" style={{ border: '1px solid #000000' }}>
