@@ -633,11 +633,12 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => {
-                  setConfig(c => c ? { ...c, sortDimensions: ['age', 'gender', 'event'], genderOrder: ['male', 'female', 'mixed'] } : c);
-                  toast.success('已应用预设：年龄（小→大）→ 性别（男→女→混合）→ 项目顺序');
+                  setConfig(c => c ? { ...c, sortDimensions: ['age', 'event', 'gender'], genderOrder: ['male', 'female', 'mixed'] } : c);
+                  toast.success('已应用预设：年龄组（U6→U9→…）→ 项目顺序 → 性别（男→女→混合）');
                 }} className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs text-blue-700 hover:bg-blue-100 transition-colors">
-                  年龄（小→大）→ 性别（男→女→混合）→ 项目顺序
+                  年龄组（U6→U9→…）→ 组内所有项目 → 性别（男→女→混合）
                 </button>
+                <p className="text-xs text-slate-400">即：先排完 U6 的所有项目，再排 U9 的所有项目，依此类推；同一年龄组内按项目顺序、再按性别。</p>
               </div>
             </div>
 
