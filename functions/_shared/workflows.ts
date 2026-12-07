@@ -1,7 +1,7 @@
 import type { D1PreparedStatement, Env, Row, SessionPrincipal } from './types';
 import { audit } from './auth';
 import { HttpError, readJson } from './http';
-import { assertCompetitionOpen } from './deadline';
+import { assertCompetitionOpen, evaluateSelfEditWindow } from './deadline';
 
 const MAX_MUTATION_BYTES = 96 * 1024;
 const MAX_REVIEW_IDS = 50;
@@ -613,9 +613,14 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
   const cached = await cachedResponse(env, actor.role, actor.userId, operation, key); if (cached) return cached;
   const input = parseClubRegistrationReplaceInput(await readJson(request, MAX_MUTATION_BYTES));
   const scope = input.teamProfileId || '';
-  const unlock = await env.REGISTRATION_DB.prepare(`SELECT 1 FROM club_registration_edit_unlocks
-    WHERE competition_id = ? AND club_id = ? AND team_scope = ? LIMIT 1`).bind(input.competitionId, actor.userId, scope).first<Row>();
-  if (!unlock) throw new HttpError(409, 'This registration is not unlocked by an administrator', 'REGISTRATION_NOT_UNLOCKED');
+  // 自助修改窗口内，俱乐部可直接整单替换；窗口关闭后仍须管理员解锁（管理员特权保留）。
+  const competition = await getCompetition(env, input.competitionId);
+  const selfEdit = evaluateSelfEditWindow(competition);
+  if (!selfEdit.ok) {
+    const unlock = await env.REGISTRATION_DB.prepare(`SELECT 1 FROM club_registration_edit_unlocks
+      WHERE competition_id = ? AND club_id = ? AND team_scope = ? LIMIT 1`).bind(input.competitionId, actor.userId, scope).first<Row>();
+    if (!unlock) throw new HttpError(409, 'Self-service edit window is closed and this registration is not unlocked by an administrator', 'SELF_EDIT_CLOSED');
+  }
   const existing = await env.REGISTRATION_DB.prepare(`SELECT id, status FROM registrations
     WHERE competition_id = ? AND club_id = ? AND COALESCE(team_profile_id, '') = ?`).bind(input.competitionId, actor.userId, scope).all<Row>();
   const existingIds = (existing.results || []).map(row => String(row.id));
@@ -641,7 +646,9 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
       if (seenAthleteEvents.has(athleteEventKey)) throw new HttpError(409, 'An athlete may only enter an event once', 'DUPLICATE_ENTRY');
       seenAthleteEvents.add(athleteEventKey);
     }
-    prepared.push(await buildClubRegistration(env, actor, item, existingIds, quotaReservations, { cache }));
+    // replace 是「修改已提交报名」路径：已通过自助窗口或管理员解锁校验，
+    // 不再重复卡报名截止时间（与 update/adminManage 的 lockDeadline:false 语义一致）。
+    prepared.push(await buildClubRegistration(env, actor, item, existingIds, quotaReservations, { cache, lockDeadline: false }));
   }
   const now = new Date().toISOString();
   /**
@@ -817,10 +824,20 @@ export async function cancelClubRegistrations(request: Request, env: Env, actor:
   const body = await readJson<Record<string, unknown>>(request, MAX_MUTATION_BYTES);
   const competitionId = requiredId(body.competitionId, 'competitionId');
   const teamProfileId = optionalId(body.teamProfileId, 'teamProfileId');
+  // 自助窗口内可直接取消；窗口关闭后须管理员解锁该队（保留管理员特权路径）。
+  const competition = await getCompetition(env, competitionId);
+  const selfEdit = evaluateSelfEditWindow(competition);
+  if (!selfEdit.ok) {
+    const unlock = await env.REGISTRATION_DB.prepare(`SELECT 1 FROM club_registration_edit_unlocks
+      WHERE competition_id = ? AND club_id = ? AND team_scope = ? LIMIT 1`).bind(competitionId, actor.userId, teamProfileId || '').first<Row>();
+    if (!unlock) throw new HttpError(409, 'Self-service edit window is closed', 'SELF_EDIT_CLOSED');
+  }
   const rows = await env.REGISTRATION_DB.prepare(`SELECT id FROM registrations WHERE club_id = ? AND competition_id = ? AND COALESCE(team_profile_id, '') = COALESCE(?, '') AND status IN ('pending','confirmed','rejected')`).bind(actor.userId, competitionId, teamProfileId).all<Row>();
   const ids = (rows.results || []).map(row => String(row.id));
   if (!ids.length) return { status: 200, data: { deleted: 0, ids: [] } };
-  const statements: D1PreparedStatement[] = [];
+  const statements: D1PreparedStatement[] = [env.REGISTRATION_DB.prepare(
+    'UPDATE order_books SET is_stale = 1, stale_at = ? WHERE competition_id = ? AND is_current = 1'
+  ).bind(new Date().toISOString(), competitionId)];
   for (const id of ids) {
     statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason) SELECT ?, 'club', id, status, 'rejected', 'club', ?, ?, 'club_cancelled' FROM registrations WHERE id = ?`).bind(crypto.randomUUID(), actor.userId, requestId, id));
     statements.push(env.REGISTRATION_DB.prepare('DELETE FROM order_book_entries WHERE registration_id = ?').bind(id));
@@ -852,9 +869,16 @@ export async function getClubRegistrationEditState(request: Request, env: Env, a
   const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId');
   const teamProfileId = optionalId(url.searchParams.get('teamProfileId'), 'teamProfileId');
   const scope = teamProfileId || '';
+  const competition = await getCompetition(env, competitionId);
+  const selfEdit = evaluateSelfEditWindow(competition);
   const unlocked = await env.REGISTRATION_DB.prepare(`SELECT unlocked_at FROM club_registration_edit_unlocks
     WHERE competition_id = ? AND club_id = ? AND team_scope = ? LIMIT 1`).bind(competitionId, actor.userId, scope).first<Row>();
-  return { status: 200, data: { unlocked: Boolean(unlocked), unlockedAt: unlocked?.unlocked_at || null } };
+  return { status: 200, data: {
+    unlocked: Boolean(unlocked),
+    unlockedAt: unlocked?.unlocked_at || null,
+    selfEditOpen: selfEdit.ok,
+    selfEditDeadline: competition.self_edit_deadline ? String(competition.self_edit_deadline) : null,
+  } };
 }
 
 /**

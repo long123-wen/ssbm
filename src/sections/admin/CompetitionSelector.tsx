@@ -26,7 +26,7 @@ const statusMap: Record<string, { label: string; cls: string }> = {
 
 const emptyForm = {
   name: '', subtitle: '', venue: '', startDate: '', endDate: '',
-  registrationDeadline: '', status: 'draft' as Competition['status'], description: '',
+  registrationDeadline: '', selfEditDeadline: '', status: 'draft' as Competition['status'], description: '',
 };
 
 export default function CompetitionSelector({ onSelect, onLogout }: Props) {
@@ -114,6 +114,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
       startDate: comp.startDate || '',
       endDate: comp.endDate || '',
       registrationDeadline: toDatetimeLocalValue(comp.registrationDeadline),
+      selfEditDeadline: comp.selfEditDeadline ? toDatetimeLocalValue(comp.selfEditDeadline) : '',
       status: comp.status || 'draft',
       description: comp.description || '',
     });
@@ -149,6 +150,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
         startDate: form.startDate,
         endDate: form.endDate,
         registrationDeadline: form.registrationDeadline || form.endDate,
+        selfEditDeadline: form.selfEditDeadline || null,
         status: form.status,
         description: form.description.trim() || undefined,
       };
@@ -366,6 +368,19 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                 onChange={e => setForm(p => ({ ...p, registrationDeadline: e.target.value }))}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
               />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                自助修改截止时间
+                <span className="ml-2 text-xs font-normal text-slate-400">留空=不允许自助改，仍需管理员解锁</span>
+              </label>
+              <input
+                type="datetime-local"
+                value={form.selfEditDeadline}
+                onChange={e => setForm(p => ({ ...p, selfEditDeadline: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
+              />
+              <p className="mt-1 text-xs text-slate-400">此前报名单位可自行取消报名、增删或更改项目，无需找管理员解锁；到期自动锁定。</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">赛事状态</label>

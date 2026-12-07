@@ -145,6 +145,20 @@ export function formatDeadlineRemaining(decision: DeadlineDecision): string {
 }
 
 /**
+ * 赛事是否处于「自助修改期」：报名截止后，管理端仍开放了一段自助修改窗口。
+ * 与后端 evaluateSelfEditWindow 同语义：仅看 self_edit_deadline，状态须为 open。
+ * 用于让截止后的赛事仍出现在报名表单的可选列表中（否则用户无法进入自助修改）。
+ */
+export function isCompetitionSelfEditOpen(comp: {
+  status?: string | null;
+  selfEditDeadline?: string | null;
+}): boolean {
+  if (comp.status !== 'open') return false;
+  const at = parseDeadlineAt(comp.selfEditDeadline);
+  return at !== null && at.getTime() > Date.now();
+}
+
+/**
  * 根据错误码返回用户可读的中文提示（用于 toast / 横幅）。
  */
 export function deadlineErrorMessage(code: DeadlineErrorCode | null): string {

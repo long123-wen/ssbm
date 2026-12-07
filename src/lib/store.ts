@@ -70,6 +70,7 @@ export const competitionStore = {
       name: input.name, subtitle: input.subtitle, venue: input.venue,
       start_date: input.startDate, end_date: input.endDate,
       registration_deadline: input.registrationDeadline,
+      self_edit_deadline: input.selfEditDeadline || null,
       status: input.status, description: input.description, logo_url: input.logoUrl,
       max_individual_events: input.maxIndividualEvents ?? null,
       max_team_events: input.maxTeamEvents ?? null,
@@ -86,6 +87,7 @@ export const competitionStore = {
     if (input.startDate !== undefined) patch.start_date = input.startDate;
     if (input.endDate !== undefined) patch.end_date = input.endDate;
     if (input.registrationDeadline !== undefined) patch.registration_deadline = input.registrationDeadline;
+    if (input.selfEditDeadline !== undefined) patch.self_edit_deadline = input.selfEditDeadline || null;
     if (input.status !== undefined) patch.status = input.status;
     if (input.description !== undefined) patch.description = input.description;
     if (input.logoUrl !== undefined) patch.logo_url = input.logoUrl;
@@ -877,12 +879,23 @@ export const registrationStore = {
     if (error) throw error;
     return (data || []).map(mapRegistration);
   },
-  async getEditState(competitionId: string, teamProfileId?: string): Promise<{ unlocked: boolean; unlockedAt?: string }> {
+  async getEditState(competitionId: string, teamProfileId?: string): Promise<{ unlocked: boolean; unlockedAt?: string; selfEditOpen: boolean; selfEditDeadline?: string }> {
     const params = new URLSearchParams({ competitionId });
     if (teamProfileId) params.set('teamProfileId', teamProfileId);
-    const { data, error } = await apiWorkflow<{ unlocked?: boolean; unlockedAt?: string | null }>(`/club/registrations/edit-state?${params}`);
+    const { data, error } = await apiWorkflow<{ unlocked?: boolean; unlockedAt?: string | null; selfEditOpen?: boolean; selfEditDeadline?: string | null }>(`/club/registrations/edit-state?${params}`);
     if (error) throw error;
-    return { unlocked: Boolean(data?.unlocked), unlockedAt: data?.unlockedAt || undefined };
+    return {
+      unlocked: Boolean(data?.unlocked),
+      unlockedAt: data?.unlockedAt || undefined,
+      selfEditOpen: Boolean(data?.selfEditOpen),
+      selfEditDeadline: data?.selfEditDeadline || undefined,
+    };
+  },
+  async cancelRegistrations(competitionId: string, teamProfileId?: string): Promise<{ deleted: number; ids: string[] }> {
+    const { data, error } = await apiWorkflow<{ deleted: number; ids: string[] }>('/club/registrations', { competitionId, ...(teamProfileId ? { teamProfileId } : {}) }, { method: 'DELETE', timeoutMs: 120_000 });
+    if (error || !data) throw error || new Error('取消报名未返回结果');
+    invalidate('reg:');
+    return data;
   },
   async replaceForUnlockedCompetition(input: { competitionId: string; teamProfileId?: string; registrations: Array<{ competitionId?: string; eventId: string; groupId: string; athleteIds: string[] }> }): Promise<{ replaced: number; deleted: number; status: Registration['status'] }> {
     // 86 项级别的整单替换需要逐项校验 + 批量写入，单独放宽到 120s；正常报名仍走默认 60s。
@@ -1263,7 +1276,9 @@ function mapCompetition(row: Record<string, unknown>): Competition {
   return {
     id: row.id as string, name: row.name as string, subtitle: row.subtitle as string, venue: row.venue as string,
     startDate: row.start_date as string, endDate: row.end_date as string,
-    registrationDeadline: row.registration_deadline as string, status: row.status as RegistrationStatus,
+    registrationDeadline: row.registration_deadline as string,
+    selfEditDeadline: row.self_edit_deadline ? String(row.self_edit_deadline) : undefined,
+    status: row.status as RegistrationStatus,
     description: row.description as string, logoUrl: row.logo_url as string,
     maxIndividualEvents: row.max_individual_events as number,
     maxTeamEvents: row.max_team_events as number,

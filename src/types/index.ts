@@ -28,6 +28,8 @@ export interface Competition {
   startDate: string;
   endDate: string;
   registrationDeadline: string;
+  /** 自助修改截止时间：此时间前俱乐部可自行取消/增删/更改报名项目，无需管理员解锁 */
+  selfEditDeadline?: string;
   status: RegistrationStatus;
   description?: string;
   logoUrl?: string;

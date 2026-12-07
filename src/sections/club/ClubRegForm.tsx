@@ -14,7 +14,7 @@ import {
 import { isGroupEligible } from '@/lib/groupMatcher';
 import { splitSelection, canSelectMore } from '@/lib/regSelectionSplit';
 import { CenterAlert } from '@/components/CenterAlert';
-import { evaluateDeadline, formatDeadlineRemaining, formatDeadlineValue, isCompetitionRegOpen } from '@/lib/deadline';
+import { evaluateDeadline, formatDeadlineRemaining, formatDeadlineValue, isCompetitionRegOpen, isCompetitionSelfEditOpen } from '@/lib/deadline';
 import { AGREEMENT_VERSION } from '@/lib/liabilityAgreement';
 import LiabilityAgreementDialog from '@/components/LiabilityAgreementDialog';
 import { WechatGroupDialog } from '@/components/WechatGroupNotice';
@@ -128,6 +128,10 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   const [filledPanelOpen, setFilledPanelOpen] = useState(false);
   const [submittedLocked, setSubmittedLocked] = useState(false);
   const [adminEditUnlocked, setAdminEditUnlocked] = useState(false);
+  // 自助修改窗口是否开放（由服务端 self_edit_deadline 判定）
+  const [selfEditOpen, setSelfEditOpen] = useState(false);
+  const [selfEditDeadlineLabel, setSelfEditDeadlineLabel] = useState('');
+  const [canceling, setCanceling] = useState(false);
   // 当前选中的赛事
   const currentComp = useMemo(() => competitions.find(c => c.id === selCompId), [competitions, selCompId]);
   const categories = useMemo(() => [...new Set(events.map(event => event.category))], [events]);
@@ -258,7 +262,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       athleteStore.getByClubAndTeam(club.id, teamProfileId),
       registrationStore.getByClubAndTeam(club.id, teamProfileId),
     ]).then(([comps, aths, regs]) => {
-      const openComps = comps.filter(isCompetitionRegOpen);
+      // 报名已截止但自助修改窗口仍开放的赛事也要保留，否则用户无法进入表单自助改项/取消
+      const openComps = comps.filter(c => isCompetitionRegOpen(c) || isCompetitionSelfEditOpen(c));
       setCompetitions(openComps);
       // 如果父级已预选赛事，且该赛事在开放列表中，直接使用
       if (competitionId && openComps.some(c => c.id === competitionId)) {
@@ -303,9 +308,16 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       .catch(() => setAgreement(null))
       .finally(() => setAgreementLoading(false));
     registrationStore.getEditState(selCompId, teamProfileId).then(state => {
-      setAdminEditUnlocked(state.unlocked);
-      if (state.unlocked) setSubmittedLocked(false);
-    }).catch(() => setAdminEditUnlocked(false));
+      setSelfEditOpen(state.selfEditOpen);
+      // 存储值是北京时间裸时间串，直接用 formatDeadlineValue 展示，避免按浏览器本地时区解释产生偏差
+      setSelfEditDeadlineLabel(state.selfEditDeadline
+        ? formatDeadlineValue(state.selfEditDeadline)
+        : '另行通知');
+      // 自助窗口开放时自动进入可编辑态（等价于「已解锁」），无需管理员介入
+      const editable = state.unlocked || state.selfEditOpen;
+      setAdminEditUnlocked(editable);
+      if (editable) setSubmittedLocked(false);
+    }).catch(() => { setAdminEditUnlocked(false); setSelfEditOpen(false); });
     setTempRegs(readTempRegistrations(club.id, teamProfileId, selCompId));
     eventStore.getByCompetition(selCompId).then(ev => {
       const sorted = ev.sort((a, b) => a.orderIndex - b.orderIndex);
@@ -393,7 +405,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         });
         // 清单替换已由服务端完成；不要等待额外的数据刷新，以免网络波动让按钮长期停留在“提交中”。
         setSubmittedLocked(true);
-        setAdminEditUnlocked(false);
+        // 自助窗口仍开放时保持可编辑态，允许用户继续多次修改；仅管理员解锁路径在提交后收回。
+        if (!selfEditOpen) setAdminEditUnlocked(false);
         setFilledPanelOpen(false);
         setCurrentStep('catalog');
         registrationStore.getByClubAndTeam(club.id, teamProfileId).then(setExistingRegs).catch(() => {});
@@ -458,6 +471,32 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       setFilledPanelOpen(true);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  /** 整队取消报名：自助窗口内或管理员解锁后可用，需二次确认 */
+  const handleCancelAll = async () => {
+    if (!selCompId || !adminEditUnlocked) return;
+    const ok = window.confirm(
+      '确定取消本队在该赛事的全部报名吗？\n\n' +
+      '所有已提交的项目报名将被删除，已生成的出场顺序需要管理员重新生成。\n' +
+      '此操作不可撤销，请谨慎确认。'
+    );
+    if (!ok) return;
+    setCanceling(true);
+    try {
+      const result = await registrationStore.cancelRegistrations(selCompId, teamProfileId);
+      setTempRegs([]);
+      setExistingRegs([]);
+      setSubmittedLocked(false);
+      setAdminEditUnlocked(false);
+      setFilledPanelOpen(false);
+      setCurrentStep('catalog');
+      showAlert(`已取消 ${result.deleted} 项报名`);
+    } catch (err: any) {
+      showAlert(`取消失败：${err?.message || '请稍后重试'}`);
+    } finally {
+      setCanceling(false);
     }
   };
 
@@ -760,6 +799,20 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         </div>
       )}
 
+      {/* 自助修改窗口提示：已提交报名仍可自行增删/更改/取消 */}
+      {selfEditOpen && submittedLocked && (
+        <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex flex-wrap items-center gap-2.5 text-sm text-blue-700">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span className="font-medium">报名已提交，当前处于自助修改期</span>
+          <span className="text-xs opacity-80">
+            可继续增删或更改报名项目，修改后直接生效；截止 {selfEditDeadlineLabel}
+          </span>
+          <Button size="sm" variant="outline" onClick={handleCancelAll} disabled={canceling}
+            className="ml-auto border-red-300 text-red-600 hover:bg-red-50 h-7 text-xs gap-1.5">
+            {canceling ? '取消中...' : '取消本队全部报名'}
+          </Button>
+        </div>
+      )}
 
       {athletes.length === 0 && !loading && (
         <div className="mb-5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center gap-2.5 text-amber-700 text-sm">
@@ -862,6 +915,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         onClosePanel={() => setFilledPanelOpen(false)}
         submittedLocked={submittedLocked}
         adminEditUnlocked={adminEditUnlocked}
+        selfEditOpen={selfEditOpen}
+        selfEditDeadlineLabel={selfEditDeadlineLabel}
         deadlineInfo={deadlineInfo}
         deadlineLabel={formatDeadlineValue(competitions.find(c => c.id === selCompId)?.registrationDeadline)}
         submitting={submitting}
@@ -1195,6 +1250,8 @@ interface LockedPanelProps {
   onClosePanel: () => void;
   submittedLocked: boolean;
   adminEditUnlocked: boolean;
+  selfEditOpen: boolean;
+  selfEditDeadlineLabel: string;
   deadlineInfo: { expired: boolean; level: string; text: string; reason: string | null; ok: boolean } | null;
   deadlineLabel: string;
   submitting: boolean;
@@ -1205,7 +1262,7 @@ interface LockedPanelProps {
 /** LockedPanel：底部固定栏 + 已填报抽屉 */
 function RegFormLockedPanel({
   club, currentStep, tempRegs, filledPanelOpen, onOpenPanel, onClosePanel,
-  submittedLocked, adminEditUnlocked, deadlineInfo, deadlineLabel, submitting,
+  submittedLocked, adminEditUnlocked, selfEditOpen, selfEditDeadlineLabel, deadlineInfo, deadlineLabel, submitting,
   onRemoveItem, onSubmit,
 }: LockedPanelProps) {
   const showDrawer = filledPanelOpen && tempRegs.length > 0 && currentStep === 'catalog' && (!submittedLocked || adminEditUnlocked);
@@ -1252,7 +1309,7 @@ function RegFormLockedPanel({
             </div>
             <div className="px-5 py-4 border-t border-slate-100">
               <Button onClick={onSubmit} disabled={submitting || tempRegs.length === 0 || (submittedLocked && !adminEditUnlocked) || deadlineBlocked} className="w-full rounded-full bg-emerald-400 hover:bg-emerald-500 text-white h-12 disabled:bg-slate-200 disabled:text-slate-500">
-                {submitting ? '提交中...' : adminEditUnlocked ? '确认修改后的项目清单并提交' : deadlineBtnLabel || '确认项目清单并提交报名'}
+                {submitting ? '提交中...' : selfEditOpen ? '保存修改后的报名项目' : adminEditUnlocked ? '确认修改后的项目清单并提交' : deadlineBtnLabel || '确认项目清单并提交报名'}
               </Button>
             </div>
           </div>
@@ -1267,19 +1324,19 @@ function RegFormLockedPanel({
               <button
                 type="button"
                 onClick={onOpenPanel}
-                disabled={submittedLocked || tempRegs.length === 0}
+                disabled={(submittedLocked && !adminEditUnlocked) || tempRegs.length === 0}
                 className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 py-3 text-left transition-colors hover:bg-slate-50 disabled:cursor-default disabled:hover:bg-transparent"
               >
                 <div className="font-medium text-slate-800 flex items-center gap-1.5 truncate">
-                  {adminEditUnlocked ? '管理员已允许修改报名项目' : submittedLocked ? '报名已提交，界面已锁定' : `已报名项目（${tempRegs.length}项）`}
+                  {selfEditOpen ? `已报名项目（${tempRegs.length}项）· 可修改` : adminEditUnlocked ? '管理员已允许修改报名项目' : submittedLocked ? '报名已提交，界面已锁定' : `已报名项目（${tempRegs.length}项）`}
                   {filledPanelOpen ? <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />}
                 </div>
-                <div className="text-xs text-slate-500 mt-1 truncate">{adminEditUnlocked ? '请修改项目后重新提交，最终清单将覆盖原报名信息' : submittedLocked ? '报名信息已提交，当前报名界面不可再次操作' : '点击查看项目清单并提交报名'}</div>
+                <div className="text-xs text-slate-500 mt-1 truncate">{selfEditOpen ? '自助修改期内，可增删项目后保存，直接生效' : adminEditUnlocked ? '请修改项目后重新提交，最终清单将覆盖原报名信息' : submittedLocked ? '报名信息已提交，当前报名界面不可再次操作' : '点击查看项目清单并提交报名'}</div>
                 {/* 温馨提示：未提交（或管理员已解锁可再修改）时提醒先填完所有项目，避免提交后锁定无法再改 */}
                 {!(submittedLocked && !adminEditUnlocked) && (
                   <div className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700 leading-relaxed">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
-                    <span>请确保已填报完成所有项目后提交报名，报名一经上传报名界面自动锁定</span>
+                    <span>{selfEditDeadlineLabel ? `请确保已填报完成所有项目后提交；自助修改开放至 ${selfEditDeadlineLabel}，期间可随时更改` : '请确保已填报完成所有项目后提交报名，报名一经上传报名界面自动锁定'}</span>
                   </div>
                 )}
               </button>

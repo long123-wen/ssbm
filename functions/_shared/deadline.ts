@@ -121,6 +121,39 @@ export function assertCompetitionOpen(row: Row, now: Date = new Date(), options:
 }
 
 /**
+ * 自助修改窗口判定（2026-12-08 新增）。
+ *
+ * 语义：报名提交后，俱乐部可在 self_edit_deadline 之前自助取消/增删/更改报名项目，
+ * 无需管理员解锁。窗口用尽后仍走原有管理员 unlock 路径（管理员特权保留）。
+ *
+ * - self_edit_deadline 为 null/空/非法 → 不开放自助修改（保守，默认锁）
+ * - 时间解释与 parseDeadlineAt 一致（北京时间）
+ * - 时间未到/正好等于截止时刻 → 开放；之后 → 关闭
+ */
+export function evaluateSelfEditWindow(
+  row: { self_edit_deadline?: unknown },
+  now: Date = new Date(),
+): { ok: boolean; reason?: 'SELF_EDIT_CLOSED'; deadlineAt: Date | null; remaining_ms: number | null } {
+  const deadlineAt = parseDeadlineAt(row.self_edit_deadline);
+  if (!deadlineAt) {
+    return { ok: false, reason: 'SELF_EDIT_CLOSED', deadlineAt: null, remaining_ms: null };
+  }
+  const remaining_ms = deadlineAt.getTime() - now.getTime();
+  if (remaining_ms <= 0) {
+    return { ok: false, reason: 'SELF_EDIT_CLOSED', deadlineAt, remaining_ms };
+  }
+  return { ok: true, deadlineAt, remaining_ms };
+}
+
+/** 抛错版：自助修改窗口已关闭时抛 409 SELF_EDIT_CLOSED */
+export function assertSelfEditOpen(row: Row, now: Date = new Date()): void {
+  const decision = evaluateSelfEditWindow(row, now);
+  if (!decision.ok) {
+    throw new HttpError(409, 'Self-service edit window is closed', 'SELF_EDIT_CLOSED');
+  }
+}
+
+/**
  * 仅在需要保留旧 code 字符串时使用（仅限给前端字符串匹配用，非主路径）。
  * 当前统一改用 COMPETITION_NOT_OPEN / DEADLINE_PASSED 即可。
  */
