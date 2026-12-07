@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { CheckCircle2, AlertCircle, AlertTriangle, Loader2, Trophy, Trash2, Timer, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, Trophy, Trash2, Timer, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -916,7 +916,6 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         submittedLocked={submittedLocked}
         adminEditUnlocked={adminEditUnlocked}
         selfEditOpen={selfEditOpen}
-        selfEditDeadlineLabel={selfEditDeadlineLabel}
         deadlineInfo={deadlineInfo}
         deadlineLabel={formatDeadlineValue(competitions.find(c => c.id === selCompId)?.registrationDeadline)}
         submitting={submitting}
@@ -1251,7 +1250,6 @@ interface LockedPanelProps {
   submittedLocked: boolean;
   adminEditUnlocked: boolean;
   selfEditOpen: boolean;
-  selfEditDeadlineLabel: string;
   deadlineInfo: { expired: boolean; level: string; text: string; reason: string | null; ok: boolean } | null;
   deadlineLabel: string;
   submitting: boolean;
@@ -1262,7 +1260,7 @@ interface LockedPanelProps {
 /** LockedPanel：底部固定栏 + 已填报抽屉 */
 function RegFormLockedPanel({
   club, currentStep, tempRegs, filledPanelOpen, onOpenPanel, onClosePanel,
-  submittedLocked, adminEditUnlocked, selfEditOpen, selfEditDeadlineLabel, deadlineInfo, deadlineLabel, submitting,
+  submittedLocked, adminEditUnlocked, selfEditOpen, deadlineInfo, deadlineLabel, submitting,
   onRemoveItem, onSubmit,
 }: LockedPanelProps) {
   const showDrawer = filledPanelOpen && tempRegs.length > 0 && currentStep === 'catalog' && (!submittedLocked || adminEditUnlocked);
@@ -1332,13 +1330,6 @@ function RegFormLockedPanel({
                   {filledPanelOpen ? <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />}
                 </div>
                 <div className="text-xs text-slate-500 mt-1 truncate">{selfEditOpen ? '自助修改期内，可增删项目后保存，直接生效' : adminEditUnlocked ? '请修改项目后重新提交，最终清单将覆盖原报名信息' : submittedLocked ? '报名信息已提交，当前报名界面不可再次操作' : '点击查看项目清单并提交报名'}</div>
-                {/* 温馨提示：未提交（或管理员已解锁可再修改）时提醒先填完所有项目，避免提交后锁定无法再改 */}
-                {!(submittedLocked && !adminEditUnlocked) && (
-                  <div className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700 leading-relaxed">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
-                    <span>{selfEditDeadlineLabel ? `请确保已填报完成所有项目后提交；自助修改开放至 ${selfEditDeadlineLabel}，期间可随时更改` : '请确保已填报完成所有项目后提交报名，报名一经上传报名界面自动锁定'}</span>
-                  </div>
-                )}
               </button>
               <div className="flex items-center px-3 sm:px-5 lg:px-6 border-l border-slate-100">
                 <Button type="button" onClick={onOpenPanel} disabled={(submittedLocked && !adminEditUnlocked) || submitting || tempRegs.length === 0 || deadlineBlocked} className={`rounded-full px-5 sm:px-8 h-11 whitespace-nowrap ${(submittedLocked && !adminEditUnlocked) || deadlineBlocked ? 'bg-slate-200 text-slate-600 hover:bg-slate-200' : 'bg-emerald-400 hover:bg-emerald-500 text-white'}`}>
