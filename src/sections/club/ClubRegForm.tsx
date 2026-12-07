@@ -265,27 +265,27 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       // 报名已截止但自助修改窗口仍开放的赛事也要保留，否则用户无法进入表单自助改项/取消
       const openComps = comps.filter(c => isCompetitionRegOpen(c) || isCompetitionSelfEditOpen(c));
       setCompetitions(openComps);
-      // 如果父级已预选赛事，且该赛事在开放列表中，直接使用
-      if (competitionId && openComps.some(c => c.id === competitionId)) {
-        setSelCompId(competitionId);
-      } else if (!selCompId) {
-        // 没有预选赛事的原有逻辑：优先选择可报名的赛事
-        const unlockedIds = new Set<string>();
-        regs.forEach((r: any) => {
-          if (r.status === 'pending' || r.status === 'confirmed') unlockedIds.add(r.competitionId);
-        });
-        const firstAvailable = openComps.find(c => c.id && !unlockedIds.has(c.id));
-        if (firstAvailable) {
-          setSelCompId(firstAvailable.id);
-        } else if (openComps.length) {
-          setSelCompId(openComps[0].id);
-        }
-      }
+      // 本队已报名的赛事（pending/confirmed），用于优先挑一个还没报名的
+      const registeredIds = new Set<string>();
+      regs.forEach((r: any) => {
+        if (r.status === 'pending' || r.status === 'confirmed') registeredIds.add(r.competitionId);
+      });
+      // 默认赛事选择：
+      //  1) 父级预选赛事仍在开放列表中 → 沿用（二维码直达 / 顶部切换赛事的场景）
+      //  2) 否则默认选中一个「正在报名中」的赛事，优先尚未报名的那个
+      //  3) 没有正在报名的赛事时，退回自助修改期赛事
+      // 关键：不能沿用父级传入的已截止赛事 ID，否则下拉框 value 不在选项里会显示空白。
+      const regOpenComps = openComps.filter(c => isCompetitionRegOpen(c));
+      const parentPreselected = competitionId && openComps.some(c => c.id === competitionId) ? competitionId : '';
+      const defaultCompId = parentPreselected
+        || (regOpenComps.find(c => c.id && !registeredIds.has(c.id))?.id || '')
+        || (regOpenComps[0]?.id || '')
+        || (openComps.find(c => c.id && !registeredIds.has(c.id))?.id || '')
+        || (openComps[0]?.id || '');
+      setSelCompId(defaultCompId);
       setAthletes(aths);
       setExistingRegs(regs);
-      const initialCompetitionId = competitionId && openComps.some(c => c.id === competitionId)
-        ? competitionId
-        : (openComps.find(c => c.id === selCompId)?.id || openComps[0]?.id || '');
+      const initialCompetitionId = defaultCompId;
       const submittedTempRegs = registrationsToTempRegistrations(regs, initialCompetitionId);
       if (submittedTempRegs.length > 0) {
         setTempRegs(submittedTempRegs);
