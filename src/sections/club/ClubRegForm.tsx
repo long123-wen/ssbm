@@ -313,8 +313,9 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       setSelfEditDeadlineLabel(state.selfEditDeadline
         ? formatDeadlineValue(state.selfEditDeadline)
         : '另行通知');
-      // 自助窗口开放时自动进入可编辑态（等价于「已解锁」），无需管理员介入
-      const editable = state.unlocked || state.selfEditOpen;
+      // 自助窗口只开放「取消报名 → 重新填报」入口，不自动解锁为就地编辑态；
+      // 已提交报名保持锁定外观，用户如需修改自行取消后重新填报。管理员解锁仍走可编辑态。
+      const editable = state.unlocked;
       setAdminEditUnlocked(editable);
       if (editable) setSubmittedLocked(false);
     }).catch(() => { setAdminEditUnlocked(false); setSelfEditOpen(false); });
@@ -404,9 +405,9 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
           })),
         });
         // 清单替换已由服务端完成；不要等待额外的数据刷新，以免网络波动让按钮长期停留在“提交中”。
+        // 提交后一律回到锁定态：自助窗口只提供「取消报名 → 重新填报」入口，不支持就地反复编辑。
         setSubmittedLocked(true);
-        // 自助窗口仍开放时保持可编辑态，允许用户继续多次修改；仅管理员解锁路径在提交后收回。
-        if (!selfEditOpen) setAdminEditUnlocked(false);
+        setAdminEditUnlocked(false);
         setFilledPanelOpen(false);
         setCurrentStep('catalog');
         registrationStore.getByClubAndTeam(club.id, teamProfileId).then(setExistingRegs).catch(() => {});
@@ -476,7 +477,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
 
   /** 整队取消报名：自助窗口内或管理员解锁后可用，需二次确认 */
   const handleCancelAll = async () => {
-    if (!selCompId || !adminEditUnlocked) return;
+    if (!selCompId || !(selfEditOpen || adminEditUnlocked)) return;
     const ok = window.confirm(
       '确定取消本队在该赛事的全部报名吗？\n\n' +
       '所有已提交的项目报名将被删除，已生成的出场顺序需要管理员重新生成。\n' +
@@ -799,13 +800,13 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         </div>
       )}
 
-      {/* 自助修改窗口提示：已提交报名仍可自行增删/更改/取消 */}
+      {/* 自助修改窗口提示：已提交报名保持锁定，如需修改可自行取消后重新填报 */}
       {selfEditOpen && submittedLocked && (
         <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex flex-wrap items-center gap-2.5 text-sm text-blue-700">
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span className="font-medium">报名已提交，当前处于自助修改期</span>
+          <span className="font-medium">已提交报名</span>
           <span className="text-xs opacity-80">
-            可继续增删或更改报名项目，修改后直接生效；截止 {selfEditDeadlineLabel}
+            如需修改可自行取消报名进行修改；截止 {selfEditDeadlineLabel}
           </span>
           <Button size="sm" variant="outline" onClick={handleCancelAll} disabled={canceling}
             className="ml-auto border-red-300 text-red-600 hover:bg-red-50 h-7 text-xs gap-1.5">
@@ -1326,10 +1327,10 @@ function RegFormLockedPanel({
                 className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 py-3 text-left transition-colors hover:bg-slate-50 disabled:cursor-default disabled:hover:bg-transparent"
               >
                 <div className="font-medium text-slate-800 flex items-center gap-1.5 truncate">
-                  {selfEditOpen ? `已报名项目（${tempRegs.length}项）· 可修改` : adminEditUnlocked ? '管理员已允许修改报名项目' : submittedLocked ? '报名已提交，界面已锁定' : `已报名项目（${tempRegs.length}项）`}
-                  {filledPanelOpen ? <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />}
+                  {selfEditOpen && submittedLocked ? '已提交报名' : adminEditUnlocked ? '管理员已允许修改报名项目' : submittedLocked ? '报名已提交，界面已锁定' : `已报名项目（${tempRegs.length}项）`}
+                  {(filledPanelOpen || (!submittedLocked || adminEditUnlocked)) && (filledPanelOpen ? <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />)}
                 </div>
-                <div className="text-xs text-slate-500 mt-1 truncate">{selfEditOpen ? '自助修改期内，可增删项目后保存，直接生效' : adminEditUnlocked ? '请修改项目后重新提交，最终清单将覆盖原报名信息' : submittedLocked ? '报名信息已提交，当前报名界面不可再次操作' : '点击查看项目清单并提交报名'}</div>
+                <div className="text-xs text-slate-500 mt-1 truncate">{selfEditOpen && submittedLocked ? '如需修改可自行取消报名进行修改' : adminEditUnlocked ? '请修改项目后重新提交，最终清单将覆盖原报名信息' : submittedLocked ? '报名信息已提交，当前报名界面不可再次操作' : '点击查看项目清单并提交报名'}</div>
               </button>
               <div className="flex items-center px-3 sm:px-5 lg:px-6 border-l border-slate-100">
                 <Button type="button" onClick={onOpenPanel} disabled={(submittedLocked && !adminEditUnlocked) || submitting || tempRegs.length === 0 || deadlineBlocked} className={`rounded-full px-5 sm:px-8 h-11 whitespace-nowrap ${(submittedLocked && !adminEditUnlocked) || deadlineBlocked ? 'bg-slate-200 text-slate-600 hover:bg-slate-200' : 'bg-emerald-400 hover:bg-emerald-500 text-white'}`}>
