@@ -475,25 +475,28 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     }
   };
 
-  /** 整队取消报名：自助窗口内或管理员解锁后可用，需二次确认 */
+  /** 整队取消报名：自助窗口内或管理员解锁后可用，需二次确认；原报名项目保留为草稿便于修改后重报 */
   const handleCancelAll = async () => {
     if (!selCompId || !(selfEditOpen || adminEditUnlocked)) return;
     const ok = window.confirm(
       '确定取消本队在该赛事的全部报名吗？\n\n' +
-      '所有已提交的项目报名将被删除，已生成的出场顺序需要管理员重新生成。\n' +
+      '已提交的项目报名记录将被删除，已生成的出场顺序需要管理员重新生成。\n' +
+      '原有报名项目会保留在清单中，可修改后重新提交。\n' +
       '此操作不可撤销，请谨慎确认。'
     );
     if (!ok) return;
     setCanceling(true);
     try {
+      // 先把本赛事已提交的项目转成草稿清单，取消后不清零，方便用户直接增删改后重报
+      const kept = registrationsToTempRegistrations(existingRegs, selCompId);
       const result = await registrationStore.cancelRegistrations(selCompId, teamProfileId);
-      setTempRegs([]);
+      setTempRegs(kept);
       setExistingRegs([]);
       setSubmittedLocked(false);
       setAdminEditUnlocked(false);
       setFilledPanelOpen(false);
       setCurrentStep('catalog');
-      showAlert(`已取消 ${result.deleted} 项报名`);
+      showAlert(`已取消 ${result.deleted} 项报名，原项目已保留在清单中，可修改后重新提交`);
     } catch (err: any) {
       showAlert(`取消失败：${err?.message || '请稍后重试'}`);
     } finally {
