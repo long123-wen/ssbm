@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { CheckCircle2, AlertCircle, Loader2, Trophy, Trash2, Timer, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,6 +18,7 @@ import { evaluateDeadline, formatDeadlineRemaining, formatDeadlineValue, isCompe
 import { AGREEMENT_VERSION } from '@/lib/liabilityAgreement';
 import LiabilityAgreementDialog from '@/components/LiabilityAgreementDialog';
 import { WechatGroupDialog } from '@/components/WechatGroupNotice';
+import { registrationDraftStore } from '@/lib/registrationDraftStore';
 import type { Competition, Event, EventGroup, Athlete, ClubAccount, LiabilityAgreement } from '@/types';
 
 interface Props { club: ClubAccount; competitionId: string; teamProfileId: string }
@@ -48,6 +49,16 @@ function readTempRegistrations(clubId: string, teamProfileId: string, competitio
       && Array.isArray((item as TempReg).athletes));
   } catch {
     return [];
+  }
+}
+
+/** 本地缓存兜底（离线/加载中仍能显示），云端草稿才是跨设备权威来源 */
+function writeLocalDraft(clubId: string, teamProfileId: string, competitionId: string, items: TempReg[]): void {
+  if (!competitionId || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(tempRegistrationStorageKey(clubId, teamProfileId, competitionId), JSON.stringify(items));
+  } catch {
+    // 存储容量不足等异常时静默降级，不影响云端草稿
   }
 }
 
@@ -101,6 +112,12 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
 
   // 临时报名清单（所有运动员的所有项目）
   const [tempRegs, setTempRegs] = useState<TempReg[]>([]);
+  // 草稿已就绪标记：云端草稿读取完成前不要自动写回，避免用空本地草稿覆盖云端
+  const draftReadyRef = useRef(false);
+  // 已提交标记：草稿异步回填时若发现已提交，放弃覆盖，避免冲掉已提交清单
+  const submittedLockedRef = useRef(false);
+  // 草稿加载令牌：赛事快速切换时，只允许最后一次加载结果落盘，避免旧赛事草稿覆盖新赛事
+  const draftLoadTokenRef = useRef(0);
 
   const [currentStep, setCurrentStep] = useState<Step>('catalog');
   // 居中模态弹窗（替代角落的一行字 toast，更醒目）：error 红叉 / success 绿勾
@@ -255,6 +272,9 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
 
   useEffect(() => {
     setLoading(true);
+    // 失效此前所有草稿读取（含 selCompId effect 在首帧发起的读取）
+    draftLoadTokenRef.current += 1;
+    submittedLockedRef.current = false;
     setSubmittedLocked(false);
     setFilledPanelOpen(false);
     setLoadError('');
@@ -288,12 +308,37 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       setExistingRegs(regs);
       const initialCompetitionId = defaultCompId;
       const submittedTempRegs = registrationsToTempRegistrations(regs, initialCompetitionId);
-      if (submittedTempRegs.length > 0) {
+      const hasSubmitted = submittedTempRegs.length > 0;
+      submittedLockedRef.current = hasSubmitted;
+      setSubmittedLocked(hasSubmitted);
+      if (hasSubmitted) {
+        // 已提交报名：清单来自已提交记录；清掉可能残留的云端草稿
         setTempRegs(submittedTempRegs);
-        if (typeof window !== 'undefined') window.localStorage.setItem(tempRegistrationStorageKey(club.id, teamProfileId, initialCompetitionId), JSON.stringify(submittedTempRegs));
+        writeLocalDraft(club.id, teamProfileId, initialCompetitionId, submittedTempRegs);
+        registrationDraftStore.clear(initialCompetitionId, teamProfileId).catch(() => {});
+        draftReadyRef.current = true;
+        setLoading(false);
+      } else {
+        // 未提交：以云端草稿为准（跨浏览器/设备），本地缓存兜底
+        const token = draftLoadTokenRef.current;
+        draftReadyRef.current = false;
+        registrationDraftStore.get(initialCompetitionId, teamProfileId).then(cloudDraft => {
+          if (token !== draftLoadTokenRef.current) return;
+          const localDraft = readTempRegistrations(club.id, teamProfileId, initialCompetitionId);
+          const draft = cloudDraft.length ? cloudDraft : localDraft;
+          setTempRegs(draft);
+          writeLocalDraft(club.id, teamProfileId, initialCompetitionId, draft);
+          // 本地有而云端无（旧版升级）→ 迁移到云端
+          if (!cloudDraft.length && localDraft.length) {
+            registrationDraftStore.save(initialCompetitionId, teamProfileId, localDraft).catch(() => {});
+          }
+          draftReadyRef.current = true;
+        }).catch(() => {
+          if (token !== draftLoadTokenRef.current) return;
+          setTempRegs(readTempRegistrations(club.id, teamProfileId, initialCompetitionId));
+          draftReadyRef.current = true;
+        }).finally(() => setLoading(false));
       }
-      setSubmittedLocked(submittedTempRegs.some(registration => registration.eventId));
-      setLoading(false);
     }).catch((err: any) => {
       setLoadError(err?.message || '数据加载失败，请检查网络连接');
       setLoading(false);
@@ -318,9 +363,27 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       // 已提交报名保持锁定外观，用户如需修改自行取消后重新填报。管理员解锁仍走可编辑态。
       const editable = state.unlocked;
       setAdminEditUnlocked(editable);
-      if (editable) setSubmittedLocked(false);
+      if (editable) { submittedLockedRef.current = false; setSubmittedLocked(false); }
     }).catch(() => { setAdminEditUnlocked(false); setSelfEditOpen(false); });
-    setTempRegs(readTempRegistrations(club.id, teamProfileId, selCompId));
+    // 切换赛事时加载该赛事的云端草稿（首次加载由上面的 effect 处理，避免重复覆盖）
+    // 已提交报名时不加载草稿，避免误覆盖已提交清单
+    if (!submittedLocked) {
+      const token = ++draftLoadTokenRef.current;
+      draftReadyRef.current = false;
+      registrationDraftStore.get(selCompId, teamProfileId).then(cloudDraft => {
+        if (token !== draftLoadTokenRef.current) return;
+        if (submittedLockedRef.current) { draftReadyRef.current = true; return; }
+        const localDraft = readTempRegistrations(club.id, teamProfileId, selCompId);
+        const draft = cloudDraft.length ? cloudDraft : localDraft;
+        setTempRegs(draft);
+        writeLocalDraft(club.id, teamProfileId, selCompId, draft);
+        draftReadyRef.current = true;
+      }).catch(() => {
+        if (token !== draftLoadTokenRef.current) return;
+        if (!submittedLockedRef.current) setTempRegs(readTempRegistrations(club.id, teamProfileId, selCompId));
+        draftReadyRef.current = true;
+      });
+    }
     eventStore.getByCompetition(selCompId).then(ev => {
       const sorted = ev.sort((a, b) => a.orderIndex - b.orderIndex);
       setEvents(sorted);
@@ -350,8 +413,15 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
 
   useEffect(() => {
     if (!selCompId || typeof window === 'undefined') return;
-    window.localStorage.setItem(tempRegistrationStorageKey(club.id, teamProfileId, selCompId), JSON.stringify(tempRegs));
-  }, [club.id, teamProfileId, selCompId, tempRegs]);
+    // 本地缓存始终同步（离线兜底）
+    writeLocalDraft(club.id, teamProfileId, selCompId, tempRegs);
+    // 云端草稿：仅在草稿已就绪且未锁定时写回，避免加载中的空清单覆盖云端
+    if (!draftReadyRef.current || submittedLocked) return;
+    const timer = window.setTimeout(() => {
+      registrationDraftStore.save(selCompId, teamProfileId, tempRegs).catch(() => {});
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [club.id, teamProfileId, selCompId, tempRegs, submittedLocked]);
 
   // 从临时清单中删除
   const removeTempReg = (index: number) => {
@@ -407,10 +477,14 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         });
         // 清单替换已由服务端完成；不要等待额外的数据刷新，以免网络波动让按钮长期停留在“提交中”。
         // 提交后一律回到锁定态：自助窗口只提供「取消报名 → 重新填报」入口，不支持就地反复编辑。
+        submittedLockedRef.current = true;
         setSubmittedLocked(true);
         setAdminEditUnlocked(false);
         setFilledPanelOpen(false);
         setCurrentStep('catalog');
+        // 已提交 → 清掉草稿（本地 + 云端），下次登录不会误显示待提交项目
+        writeLocalDraft(club.id, teamProfileId, selCompId, []);
+        registrationDraftStore.clear(selCompId, teamProfileId).catch(() => {});
         registrationStore.getByClubAndTeam(club.id, teamProfileId).then(setExistingRegs).catch(() => {});
         return;
       }
@@ -462,10 +536,14 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         showAlert(failedItems.join('；'));
       }
       if (successCount > 0) {
+        submittedLockedRef.current = true;
         setSubmittedLocked(true);
         setFilledPanelOpen(false);
         setCurrentStep('catalog');
         setShowWechatDialog(true);
+        // 已提交 → 清掉草稿（本地 + 云端）
+        writeLocalDraft(club.id, teamProfileId, selCompId, []);
+        registrationDraftStore.clear(selCompId, teamProfileId).catch(() => {});
       }
       } catch (err: any) {
       const message = err?.message || '请稍后重试';
@@ -492,7 +570,10 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       const kept = registrationsToTempRegistrations(existingRegs, selCompId);
       const result = await registrationStore.cancelRegistrations(selCompId, teamProfileId);
       setTempRegs(kept);
+      // 保留的项目应立即同步到云端草稿，换浏览器也能续填
+      registrationDraftStore.save(selCompId, teamProfileId, kept).catch(() => {});
       setExistingRegs([]);
+      submittedLockedRef.current = false;
       setSubmittedLocked(false);
       setAdminEditUnlocked(false);
       setFilledPanelOpen(false);

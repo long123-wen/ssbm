@@ -432,4 +432,5 @@ export const TABLES = {
   limit_configs: 'limit_configs',
   liability_agreements: 'liability_agreements',
   app_configs: 'app_configs',
+  registration_drafts: 'registration_drafts',
 } as const;
