@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
-import { QrCode, Upload, ImageIcon, ExternalLink } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { QrCode, Upload, ImageIcon, ExternalLink, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CenterAlert } from '@/components/CenterAlert';
 import { supabase } from '@/lib/supabase';
-import { WECHAT_GROUP_TITLE, WECHAT_QR_KEY, wechatQrUrl } from '@/lib/wechatGroup';
+import { WECHAT_GROUP_TITLE, WECHAT_QR_KEY, getWechatGroupTitle, saveWechatGroupTitle, wechatQrUrl } from '@/lib/wechatGroup';
 
 const MAX_QR_BYTES = 10 * 1024 * 1024;
 
@@ -12,7 +12,29 @@ export default function AdminWechatGroup() {
   const [src, setSrc] = useState(() => wechatQrUrl());
   const [uploading, setUploading] = useState(false);
   const [alertMsg, setAlertMsg] = useState<string | null>(null);
+  const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
+  const [savingTitle, setSavingTitle] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    getWechatGroupTitle().then(setTitle).catch(() => {});
+  }, []);
+
+  const handleSaveTitle = async () => {
+    if (!title.trim()) {
+      setAlertMsg('群名称不能为空');
+      return;
+    }
+    setSavingTitle(true);
+    try {
+      await saveWechatGroupTitle(title);
+      setAlertMsg('群名称已更新，俱乐部端刷新后即可看到');
+    } catch (err: any) {
+      setAlertMsg('保存失败：' + (err?.message || '请重试'));
+    } finally {
+      setSavingTitle(false);
+    }
+  };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -64,7 +86,23 @@ export default function AdminWechatGroup() {
               <img src={src} alt="微信群二维码" className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-sm font-medium text-slate-800">{WECHAT_GROUP_TITLE}通知群</p>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-slate-600" htmlFor="wechat-group-title">群名称（可直接修改）</label>
+                <div className="flex gap-2">
+                  <input
+                    id="wechat-group-title"
+                    type="text"
+                    value={title}
+                    maxLength={100}
+                    onChange={e => setTitle(e.target.value)}
+                    className="flex-1 min-w-0 h-9 rounded-lg border border-slate-300 px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+                  />
+                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 h-9" onClick={handleSaveTitle} disabled={savingTitle || !title.trim()}>
+                    <Save className="w-3.5 h-3.5" />
+                    {savingTitle ? '保存中...' : '保存'}
+                  </Button>
+                </div>
+              </div>
               <p className="text-xs text-slate-500 leading-relaxed">
                 俱乐部负责人登录后，在团队管理和在线报名页顶部可见；报名提交成功后会弹窗提醒加入。
               </p>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MessageCircle, QrCode } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { WECHAT_GROUP_TITLE, wechatQrUrl } from '@/lib/wechatGroup';
+import { WECHAT_GROUP_TITLE, getWechatGroupTitle, wechatQrUrl } from '@/lib/wechatGroup';
 
 interface DialogProps {
   open: boolean;
@@ -11,9 +11,13 @@ interface DialogProps {
 /** 报名提交成功后的微信群提示弹窗 */
 export function WechatGroupDialog({ open, onOpenChange }: DialogProps) {
   const [src, setSrc] = useState(() => wechatQrUrl());
+  const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
 
   useEffect(() => {
-    if (open) setSrc(wechatQrUrl());
+    if (open) {
+      setSrc(wechatQrUrl());
+      getWechatGroupTitle().then(setTitle).catch(() => {});
+    }
   }, [open]);
 
   return (
@@ -29,7 +33,7 @@ export function WechatGroupDialog({ open, onOpenChange }: DialogProps) {
           <div className="w-56 h-56 rounded-xl border border-slate-200 bg-white p-2 flex items-center justify-center">
             <img src={src} alt="微信群二维码" className="w-full h-full object-contain" />
           </div>
-          <p className="text-sm font-medium text-slate-800">{WECHAT_GROUP_TITLE}通知群</p>
+          <p className="text-sm font-medium text-slate-800">{title}</p>
           <p className="text-xs text-slate-500 text-center leading-relaxed">
             请用微信「扫一扫」识别二维码。二维码如有有效期，以图片提示为准；失效后请联系管理员更换。
           </p>
@@ -43,6 +47,11 @@ export function WechatGroupDialog({ open, onOpenChange }: DialogProps) {
 export function WechatGroupBanner() {
   const [src, setSrc] = useState(() => wechatQrUrl());
   const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
+
+  useEffect(() => {
+    getWechatGroupTitle().then(setTitle).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (open) setSrc(wechatQrUrl());
@@ -65,7 +74,7 @@ export function WechatGroupBanner() {
             <MessageCircle className="w-4 h-4 shrink-0" />
             报名后请加入微信群
           </p>
-          <p className="text-xs text-emerald-800/80 mt-0.5 truncate">{WECHAT_GROUP_TITLE}通知群</p>
+          <p className="text-xs text-emerald-800/80 mt-0.5 truncate">{title}</p>
           <p className="text-[11px] text-emerald-700/70 mt-1 hidden sm:flex items-center gap-1">
             <QrCode className="w-3 h-3" />
             手机长按识别二维码，或保存图片后用微信扫一扫；点击可放大
