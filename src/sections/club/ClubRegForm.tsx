@@ -1394,7 +1394,7 @@ function RegFormLockedPanel({
             </div>
             <div className="px-5 py-4 border-t border-slate-100">
               <Button onClick={onSubmit} disabled={submitting || tempRegs.length === 0 || (submittedLocked && !adminEditUnlocked) || deadlineBlocked} className="w-full rounded-full bg-emerald-400 hover:bg-emerald-500 text-white h-12 disabled:bg-slate-200 disabled:text-slate-500">
-                {submitting ? '提交中...' : selfEditOpen ? '保存修改后的报名项目' : adminEditUnlocked ? '确认修改后的项目清单并提交' : deadlineBtnLabel || '确认项目清单并提交报名'}
+                {submitting ? '提交中...' : selfEditOpen ? '提交报名' : adminEditUnlocked ? '确认修改后的项目清单并提交' : deadlineBtnLabel || '确认项目清单并提交报名'}
               </Button>
             </div>
           </div>
