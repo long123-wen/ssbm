@@ -103,9 +103,10 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   const [tempRegs, setTempRegs] = useState<TempReg[]>([]);
 
   const [currentStep, setCurrentStep] = useState<Step>('catalog');
-  // 居中模态报错弹窗（替代角落的一行字 toast，更醒目）
-  const [alertBox, setAlertBox] = useState<{ title: string; message: string } | null>(null);
-  const showAlert = (message: string, title = '无法完成操作') => setAlertBox({ title, message });
+  // 居中模态弹窗（替代角落的一行字 toast，更醒目）：error 红叉 / success 绿勾
+  const [alertBox, setAlertBox] = useState<{ title: string; message: string; variant: 'error' | 'success' } | null>(null);
+  const showAlert = (message: string, title = '无法完成操作') => setAlertBox({ title, message, variant: 'error' });
+  const showSuccess = (message: string, title = '操作成功') => setAlertBox({ title, message, variant: 'success' });
 
   // 已提交到后台的报名记录（用于重复检测 + 赛事锁定）
   const [existingRegs, setExistingRegs] = useState<any[]>([]);
@@ -496,7 +497,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       setAdminEditUnlocked(false);
       setFilledPanelOpen(false);
       setCurrentStep('catalog');
-      showAlert(`已取消 ${result.deleted} 项报名，原项目已保留在清单中，可修改后重新提交`);
+      showSuccess(`已取消 ${result.deleted} 项报名，原项目已保留在清单中，可修改后重新提交`);
     } catch (err: any) {
       showAlert(`取消失败：${err?.message || '请稍后重试'}`);
     } finally {
@@ -684,7 +685,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     setCurrentStep('completed');
     // 部分成功时告知用户跳过了哪些人
     if (skipped.length) {
-      showAlert(`已添加 ${accepted.length} 名队员；以下队员因超出限报数量被跳过：${skipped.join('；')}`);
+      showSuccess(`已添加 ${accepted.length} 名队员；以下队员因超出限报数量被跳过：${skipped.join('；')}`, '添加完成');
     }
   };
 
@@ -751,6 +752,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         open={!!alertBox}
         title={alertBox?.title}
         message={alertBox?.message || ''}
+        variant={alertBox?.variant}
         onClose={() => setAlertBox(null)}
       />
       <WechatGroupDialog open={showWechatDialog} onOpenChange={setShowWechatDialog} />
