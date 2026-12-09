@@ -1354,3 +1354,57 @@ export async function generateOrderBook(request: Request, env: Env, actor: Sessi
     const data = { id: orderBookId, competitionId, version, entryCount: rows.length, status: 'published', stale: false, competition: competition.name }; await saveResponse(env, actor.role, actor.userId, operation, key, 201, data); await audit(env, requestId, request, actor, operation, 'order_books', orderBookId, { version, entryCount: rows.length }); return { status: 201, data };
   } catch (error) { throw error; } finally { await env.REGISTRATION_DB.prepare('DELETE FROM order_generation_locks WHERE competition_id = ? AND lock_token = ?').bind(competitionId,token).run(); }
 }
+
+/**
+ * 运动员跨赛事自动继承（迁移无关，纯 INSERT，绝不修改/删除任何现有记录）。
+ * 场景：某单位报名新赛事时，自动把该账号历史赛事报过名/上传过的运动员复制到当前赛事+队伍下，
+ *       避免重复上传。按身份证号去重：同一身份证在历史多条只取最近 created_at 的一条；
+ *       若当前赛事下已存在该身份证（UNIQUE(competition_id,id_card)）则跳过。
+ * 安全：只按 actor.userId(club_id) 取自己的运动员；team_profile_id 必须属于该 club；
+ *       全程幂等——重复调用只会返回 copied=0。
+ */
+export async function inheritClubAthletes(request: Request, env: Env, actor: SessionPrincipal, requestId: string): Promise<{ status: number; data: unknown }> {
+  if (actor.role !== 'club') throw new HttpError(403, 'Only club accounts can inherit athletes', 'FORBIDDEN');
+  const body = await readJson<{ competitionId?: unknown; teamProfileId?: unknown }>(request);
+  const competitionId = requiredId(body.competitionId, 'competitionId');
+  const teamProfileId = requiredId(body.teamProfileId, 'teamProfileId');
+
+  // 校验赛事存在且属于可见范围
+  const competition = await env.REGISTRATION_DB.prepare('SELECT id, name FROM competitions WHERE id = ?').bind(competitionId).first<Row>();
+  if (!competition) throw new HttpError(404, 'Competition not found', 'COMPETITION_NOT_FOUND');
+
+  // 校验目标队伍必须属于本俱乐部且属于当前赛事（防止把运动员建到错误赛事）
+  const team = await env.REGISTRATION_DB.prepare('SELECT id FROM team_profiles WHERE id = ? AND club_id = ? AND competition_id = ?').bind(teamProfileId, actor.userId, competitionId).first<Row>();
+  if (!team) throw new HttpError(403, 'Team profile does not belong to current club/competition', 'INVALID_TEAM');
+
+  // 当前赛事下已有的身份证集合（跳过，避免 UNIQUE(competition_id,id_card) 冲突）
+  const existingRows = await env.REGISTRATION_DB.prepare('SELECT id_card FROM athletes WHERE club_id = ? AND competition_id = ?').bind(actor.userId, competitionId).all<Row>();
+  const existingCards = new Set((existingRows.results || []).map(r => String(r.id_card || '')));
+
+  // 历史所有赛事的运动员（排除当前赛事），按 id_card 去重取最新一条
+  const historyRows = await env.REGISTRATION_DB.prepare(`SELECT id, name, gender, birth_date, id_card, phone, avatar_url, id_card_photo, created_at
+    FROM athletes WHERE club_id = ? AND competition_id <> ? ORDER BY created_at ASC`).bind(actor.userId, competitionId).all<Row>();
+  const byCard = new Map<string, Row>();
+  for (const row of historyRows.results || []) {
+    const card = String(row.id_card || '');
+    if (!card || existingCards.has(card)) continue;
+    // ORDER BY created_at ASC：后写覆盖先写，最终保留最新一条
+    byCard.set(card, row);
+  }
+
+  const now = new Date().toISOString();
+  const statements: D1PreparedStatement[] = [];
+  for (const row of byCard.values()) {
+    statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO athletes
+      (id, club_id, competition_id, team_profile_id, name, gender, birth_date, id_card, phone, avatar_url, id_card_photo, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(crypto.randomUUID(), actor.userId, competitionId, teamProfileId,
+        row.name, row.gender, row.birth_date, row.id_card,
+        row.phone ?? null, row.avatar_url ?? null, row.id_card_photo ?? null, now, now));
+  }
+  for (let i = 0; i < statements.length; i += 100) await env.REGISTRATION_DB.batch(statements.slice(i, i + 100));
+
+  const data = { competitionId, teamProfileId, copied: statements.length, totalAvailable: byCard.size };
+  if (statements.length) await audit(env, requestId, request, actor, 'athletes.inherit', 'athletes', competitionId, { copied: statements.length });
+  return { status: 200, data };
+}

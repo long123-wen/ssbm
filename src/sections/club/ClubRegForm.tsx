@@ -120,6 +120,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   const submittedLockedRef = useRef(false);
   // 草稿加载令牌：赛事快速切换时，只允许最后一次加载结果落盘，避免旧赛事草稿覆盖新赛事
   const draftLoadTokenRef = useRef(0);
+  // 跨赛事运动员继承：每个 赛事+队伍 只尝试一次，避免重复请求；后端幂等
+  const inheritAttemptedRef = useRef<Set<string>>(new Set());
 
   const [currentStep, setCurrentStep] = useState<Step>('catalog');
   // 居中模态弹窗（替代角落的一行字 toast，更醒目）：error 红叉 / success 绿勾
@@ -326,6 +328,23 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       setSelCompId(defaultCompId);
       setAthletes(aths);
       setExistingRegs(regs);
+
+      // 跨赛事自动继承：当前队伍在本赛事还没有运动员时，从该账号历史赛事复制一份（服务端只增不改不删、幂等）。
+      // 每个 赛事+队伍 只尝试一次；继承成功后重新拉取运动员列表。失败不影响正常报名（仍可手动上传）。
+      const inheritKey = `${defaultCompId}:${teamProfileId}`;
+      if (aths.length === 0 && teamProfileId && defaultCompId && !inheritAttemptedRef.current.has(inheritKey)) {
+        inheritAttemptedRef.current.add(inheritKey);
+        athleteStore.inherit(defaultCompId, teamProfileId).then(result => {
+          if (result.copied > 0) {
+            return athleteStore.getByClubAndTeam(club.id, teamProfileId);
+          }
+          return null;
+        }).then(fresh => {
+          if (fresh) setAthletes(fresh);
+        }).catch(err => {
+          console.warn('[ClubRegForm] 运动员跨赛事继承失败', err);
+        });
+      }
       const initialCompetitionId = defaultCompId;
       const submittedTempRegs = registrationsToTempRegistrations(regs, initialCompetitionId);
       const hasSubmitted = submittedTempRegs.length > 0;

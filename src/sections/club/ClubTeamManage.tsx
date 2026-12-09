@@ -50,6 +50,24 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
   const [deleteAthleteId, setDeleteAthleteId] = useState<string | null>(null);
   // 批量上传运动员弹窗
   const [batchDialog, setBatchDialog] = useState(false);
+  const [inheriting, setInheriting] = useState(false);
+  // 从历史赛事导入运动员（服务端只增不改不删、幂等）
+  const handleInheritAthletes = async () => {
+    setInheriting(true);
+    try {
+      const result = await athleteStore.inherit(competitionId, teamProfileId);
+      if (result.copied > 0) {
+        toast.success(`已从往期赛事导入 ${result.copied} 名运动员`);
+        load();
+      } else {
+        toast.info('没有可导入的往期运动员，或已全部导入');
+      }
+    } catch (e: any) {
+      toast.error('导入失败：' + (e?.message || '未知错误'));
+    } finally {
+      setInheriting(false);
+    }
+  };
   // 居中提示（必填校验），比角落 toast 更醒目
   const [alertMsg, setAlertMsg] = useState<string | null>(null);
   const showAlert = (message: string) => setAlertMsg(message);
@@ -398,6 +416,8 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
           athletes={athletes}
           onAdd={() => openAthlete()}
           onBatch={() => setBatchDialog(true)}
+          onInherit={handleInheritAthletes}
+          inheriting={inheriting}
           onEdit={openAthlete}
           onDelete={setDeleteAthleteId}
         />
@@ -649,16 +669,21 @@ interface AthletesTabProps {
   athletes: Athlete[];
   onAdd: () => void;
   onBatch: () => void;
+  onInherit: () => void;
+  inheriting: boolean;
   onEdit: (a: Athlete) => void;
   onDelete: (id: string) => void;
 }
 
-function AthletesTab({ athletes, onAdd, onBatch, onEdit, onDelete }: AthletesTabProps) {
+function AthletesTab({ athletes, onAdd, onBatch, onInherit, inheriting, onEdit, onDelete }: AthletesTabProps) {
   return (
     <TabsContent value="athletes" className="p-3 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 sm:mb-4 gap-2">
         <span className="text-sm text-slate-600">共 {athletes.length} 名运动员</span>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Button size="sm" onClick={onInherit} disabled={inheriting} variant="outline" className="gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+            <UserCheck className="w-3.5 h-3.5" />{inheriting ? '导入中...' : '从往期导入'}
+          </Button>
           <Button size="sm" onClick={onBatch} variant="outline" className="gap-1.5 border-blue-200 text-blue-700 hover:bg-blue-50">
             <Upload className="w-3.5 h-3.5" />批量上传
           </Button>

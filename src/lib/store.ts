@@ -770,6 +770,18 @@ export const athleteStore = {
     }
     return all;
   },
+  /**
+   * 跨赛事自动继承：把该账号历史赛事的运动员复制到当前赛事+队伍（服务端只增不改不删、幂等）。
+   * @returns copied=本次新增条数
+   */
+  async inherit(competitionId: string, teamProfileId: string): Promise<{ competitionId: string; teamProfileId: string; copied: number; totalAvailable: number }> {
+    const { data, error } = await apiWorkflow<{ competitionId: string; teamProfileId: string; copied: number; totalAvailable: number }>(
+      '/club/athletes/inherit', { competitionId, teamProfileId }, { timeoutMs: 120_000 },
+    );
+    if (error) throw error;
+    if (!data) throw new Error('继承运动员失败：无返回数据');
+    return data;
+  },
   async update(id: string, input: Partial<Athlete>): Promise<Athlete | null> {
     const patch: Record<string, any> = {};
     if (input.name !== undefined) patch.name = input.name;

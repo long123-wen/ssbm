@@ -22,6 +22,7 @@ import {
   reviewBatch,
   updateClubRegistration,
   batchCreateClubRegistrations,
+  inheritClubAthletes,
 } from './_shared/workflows';
 import {
   audit,
@@ -347,6 +348,12 @@ export const onRequest: PagesFunction<Env> = async context => {
     if (segments[1] === 'club' && segments[2] === 'athletes' && segments[3] === 'fetch-images' && segments.length === 4 && request.method === 'POST') {
       const actor = await requireSession(request, env, ['club', 'admin']);
       const result = await fetchWpsImages(request, env, actor);
+      return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+    }
+    // 运动员跨赛事自动继承：把该账号历史赛事运动员复制到当前赛事+队伍（只增不改不删，幂等）
+    if (segments[1] === 'club' && segments[2] === 'athletes' && segments[3] === 'inherit' && segments.length === 4 && request.method === 'POST') {
+      const actor = await requireSession(request, env, ['club']);
+      const result = await inheritClubAthletes(request, env, actor, id);
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
     // Critical registration writes are deliberately isolated from the generic data API.
