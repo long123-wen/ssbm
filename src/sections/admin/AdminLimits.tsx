@@ -136,14 +136,11 @@ export default function AdminLimits({ competitionId }: Props) {
     [events],
   );
 
-  // 组别选项：所选「个人项目」下所有组别的并集（集体项目按整项目计，无需组别）
+  // 组别选项：所选项目（个人+集体）下所有组别的并集。集体项目同样可按组别限报。
   const groupOptions: Option[] = useMemo(() => {
     const ids = new Set<string>();
     for (const eid of selEvents) {
-      const ev = events.find(e => e.id === eid);
-      if (ev && !isTeamEvent(ev)) {
-        for (const g of allGroups.filter(g => g.eventId === eid)) ids.add(g.id);
-      }
+      for (const g of allGroups.filter(g => g.eventId === eid)) ids.add(g.id);
     }
     return [...ids].map(gid => {
       const g = allGroups.find(x => x.id === gid)!;
@@ -161,23 +158,28 @@ export default function AdminLimits({ competitionId }: Props) {
     });
   }, [groupOptions]);
 
-  const hasIndividualSelected = selEvents.some(eid => {
-    const ev = events.find(e => e.id === eid);
-    return ev && !isTeamEvent(ev);
-  });
+  // 所选项目中是否有「没有任何组别」的项目（这类项目只能按整项目限报）
+  const selectedNoGroupEvents = selEvents.filter(eid => !allGroups.some(g => g.eventId === eid));
+  // 是否有项目选了组别（决定组别框是否必选）
+  const hasGroupedEvent = selEvents.some(eid => allGroups.some(g => g.eventId === eid));
 
-  // 根据所选项目+组别，预览将生成的规则（集体项目=整项目一条；个人项目=每个有效组别一条）
+  // 生成规则：
+  //  - 项目有组别且选了组别 → 按每个「项目×组别」生成一条（个人=人数，集体=队次）
+  //  - 项目有组别但没选组别 → 该项目按整项目生成一条（group_id=''，作为总上限）
+  //  - 项目本身无组别（如大集体） → 按整项目一条
   const previewRules = useMemo(() => {
     const rules: { eventId: string; groupId: string; label: string }[] = [];
     for (const eid of selEvents) {
       const ev = events.find(e => e.id === eid);
       if (!ev) continue;
-      if (isTeamEvent(ev)) {
-        rules.push({ eventId: eid, groupId: '', label: `${ev.name}（集体 · 整项目）` });
+      const eventGroups = allGroups.filter(g => g.eventId === eid);
+      const chosenForEvent = selGroups.filter(gid => eventGroups.some(g => g.id === gid));
+      if (eventGroups.length === 0 || chosenForEvent.length === 0) {
+        rules.push({ eventId: eid, groupId: '', label: `${ev.name}${isTeamEvent(ev) ? '（集体 · 整项目）' : '（个人 · 整项目）'}` });
       } else {
-        for (const gid of selGroups) {
-          const grp = allGroups.find(g => g.id === gid && g.eventId === eid);
-          if (grp) rules.push({ eventId: eid, groupId: gid, label: `${ev.name} · ${grp.name}` });
+        for (const gid of chosenForEvent) {
+          const grp = allGroups.find(g => g.id === gid)!;
+          rules.push({ eventId: eid, groupId: gid, label: `${ev.name} · ${grp.name}` });
         }
       }
     }
@@ -205,7 +207,6 @@ export default function AdminLimits({ competitionId }: Props) {
 
   const saveCombo = async () => {
     if (selEvents.length === 0) { toast.error('请至少选择一个项目'); return; }
-    if (hasIndividualSelected && selGroups.length === 0) { toast.error('个人项目请至少选择一个组别'); return; }
     if (previewRules.length === 0) { toast.error('没有可保存的规则，请检查项目和组别选择'); return; }
     const max = Number(limitValue);
     if (!Number.isInteger(max) || max <= 0) { toast.error('请填写大于 0 的整数上限'); return; }
@@ -349,7 +350,7 @@ export default function AdminLimits({ competitionId }: Props) {
           <Layers className="w-4 h-4 text-blue-500" /> 项目 × 组别 组合限报
         </h3>
         <p className="text-xs text-slate-400 mb-3">
-          项目和组别均可多选、全选；批量生成规则。集体项目按整项目计（无需选组别），个人项目按所选组别生成。一条规则对所有队伍生效，各队独立计数、互不影响。
+          项目和组别均可多选、全选；批量生成规则。个人项目按所选组别人数限报，集体项目可按组别或整项目限报队次；留空组别则按整项目生成。一条规则对所有队伍生效，各队独立计数、互不影响。
         </p>
 
         <Card className="border-blue-200">
@@ -366,19 +367,24 @@ export default function AdminLimits({ competitionId }: Props) {
               </div>
               <div>
                 <Label className="text-xs text-slate-500">
-                  组别（可多选/全选）{hasIndividualSelected && <span className="text-red-500"> *</span>}
+                  组别（可多选/全选，可留空）{hasGroupedEvent && <span className="text-slate-400 text-[10px]">·留空按整项目</span>}
                 </Label>
-                {!hasIndividualSelected ? (
+                {!hasGroupedEvent ? (
                   <div className="mt-1 h-9 flex items-center px-2 text-sm text-slate-400 bg-slate-50 rounded-md border border-slate-200">
-                    {selEvents.length === 0 ? '先选择项目' : '所选均为集体项目，无需选组别'}
+                    {selEvents.length === 0 ? '先选择项目' : '所选项目均无组别，将按整项目限报'}
                   </div>
                 ) : (
                   <MultiSelect
                     options={groupOptions}
                     selected={selGroups}
                     onChange={setSelGroups}
-                    placeholder="请选择组别"
+                    placeholder="请选择组别（可留空）"
                   />
+                )}
+                {selectedNoGroupEvents.length > 0 && (
+                  <p className="text-[10px] text-amber-600 mt-1">
+                    {selectedNoGroupEvents.length} 个所选项目未配置组别，将按整项目限报
+                  </p>
                 )}
               </div>
               <div>
@@ -407,7 +413,7 @@ export default function AdminLimits({ competitionId }: Props) {
                   {previewRules.length > 30 && <Badge variant="outline" className="text-[11px]">…另有 {previewRules.length - 30} 条</Badge>}
                 </div>
               ) : (
-                <p className="mt-1 text-[11px] text-slate-400">选择项目（及个人项目的组别）后显示将生成的规则</p>
+                <p className="mt-1 text-[11px] text-slate-400">选择项目及其组别后显示将生成的规则；未选组别的项目按整项目生成</p>
               )}
             </div>
 
@@ -448,10 +454,11 @@ export default function AdminLimits({ competitionId }: Props) {
                         </Badge>
                         <Flag className="w-4 h-4 text-green-500 shrink-0" />
                         <span className="text-sm text-slate-700 truncate max-w-[200px]" title={ev?.name}>{ev?.name || l.eventId}</span>
-                        {!teamEvent && <span className="text-slate-300">/</span>}
-                        {!teamEvent && (
+                        {l.groupId && <span className="text-slate-300">/</span>}
+                        {l.groupId && (
                           <span className="text-xs text-slate-500" title={grp?.name}>{grp?.name || l.groupId}</span>
                         )}
+                        {!l.groupId && teamEvent && <span className="text-[10px] text-slate-400">（整项目）</span>}
                       </div>
                       <Badge variant={full ? 'destructive' : 'outline'} className="text-[11px] shrink-0">
                         各队最高 {top} / 上限 {l.maxRegistrations} {teamEvent ? '队次' : '人'}
@@ -480,7 +487,7 @@ export default function AdminLimits({ competitionId }: Props) {
             <ul className="list-disc pl-4 space-y-0.5">
               <li>每人限报项数：限制每名运动员可报个人/集体项目的最大项数（顶部紫色卡片）</li>
               <li>项目×组别组合限报：可多选项目/组别批量生成，一条规则对所有队伍生效</li>
-              <li>个人项目限每队该组别人数，集体项目限每队该项目队次；各队伍独立计数、互不影响</li>
+              <li>个人项目限每队该组别人数，集体项目可按组别或整项目限每队队次；各队伍独立计数、互不影响</li>
               <li>任一超限即阻止报名，并提示具体原因</li>
             </ul>
           </div>

@@ -188,22 +188,34 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     for (const r of tempRegs) if (hit(r)) add(r);
     return n;
   };
-  // 组合限报（team_event_limits）：取本队在 eventId+groupId 上的上限，null=未配置
-  // 集体项目 groupId=''（整项目限队次），个人项目 groupId=具体组别（限人数）
+  // 组合限报（team_event_limits）：取 eventId+groupId 上的上限，null=未配置
+  // 个人项目落具体组别（限每队该组别人数）；集体项目可落具体组别（每队该组别队次）或整项目 groupId=''（每队该项目队次）
   const comboLimitOf = (eventId: string, groupId: string): number | null => {
     const hit = comboLimits.find(l => l.eventId === eventId && l.groupId === groupId);
     return hit && hit.max > 0 ? hit.max : null;
   };
-  // 分组是否已满：集体项目按「本队已报队次」，个人项目按全场已报人数；叠加组合限报
+  /**
+   * 解析某组别实际生效的组合限报：具体组别规则优先，集体项目再回退整项目规则。
+   * 计数口径与后端 assertLimits / 触发器一致（只算本队）。
+   */
+  const comboForGroup = (grp: EventGroup): { max: number; used: number; unit: string } | null => {
+    const ev = events.find(e => e.id === grp.eventId);
+    const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
+    let max = comboLimitOf(grp.eventId, grp.id);
+    let used = myTeamEntryCount('group', grp.id);
+    if (max === null && isTeamEvent) {
+      max = comboLimitOf(grp.eventId, '');
+      used = myTeamEntryCount('event', grp.eventId);
+    }
+    if (max === null) return null;
+    return { max, used, unit: isTeamEvent ? '队次' : '人' };
+  };
+  // 分组是否已满：组合限报优先（集体项目支持具体组别），再叠加旧 limit_configs
   const isGroupFull = (grp: EventGroup): boolean => {
     const ev = events.find(e => e.id === grp.eventId);
     const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
-    // 组合限报（队伍×项目×组别）优先：集体项目 groupId=''，个人项目为具体组别
-    const comboMax = comboLimitOf(grp.eventId, isTeamEvent ? '' : grp.id);
-    if (comboMax !== null) {
-      const used = isTeamEvent ? myTeamEntryCount('event', grp.eventId) : myTeamEntryCount('group', grp.id);
-      if (used >= comboMax) return true;
-    }
+    const combo = comboForGroup(grp);
+    if (combo && combo.used >= combo.max) return true;
     const max = limitOf('group', grp.id);
     if (max === null) return false;
     if (isTeamEvent) return myTeamEntryCount('group', grp.id) >= max;
@@ -211,16 +223,18 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   };
   /**
    * 组别限报提示信息（用于选组别界面在按钮上标注）。
-   * 优先组合限报（全局规则），其次旧 limit_configs 分组维度；used 按本队口径统计。
+   * 优先组合限报（全局规则，集体项目支持具体组别），其次旧 limit_configs 分组维度。
    */
   const groupLimitInfoFor = (grp: EventGroup): { max: number | null; used: number; unit: string } => {
     const ev = events.find(e => e.id === grp.eventId);
     const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
-    const comboMax = comboLimitOf(grp.eventId, isTeamEvent ? '' : grp.id);
-    const max = comboMax ?? limitOf('group', grp.id);
-    const unit = isTeamEvent ? '队次' : '人';
-    const used = isTeamEvent ? myTeamEntryCount('event', grp.eventId) : myTeamEntryCount('group', grp.id);
-    return { max, used, unit };
+    const combo = comboForGroup(grp);
+    if (combo) return { max: combo.max, used: combo.used, unit: combo.unit };
+    return {
+      max: limitOf('group', grp.id),
+      used: isTeamEvent ? myTeamEntryCount('group', grp.id) : grp.currentCount,
+      unit: isTeamEvent ? '队次' : '人',
+    };
   };
   // 项目是否已满（项目维度未配置时，看其下所有分组是否都满）
   const isEventFull = (eventId: string): boolean => {
