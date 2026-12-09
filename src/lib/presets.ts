@@ -328,6 +328,7 @@ export const PRESET_EVENTS: PresetEvent[] = [
   { id: 'ev_19', name: '民族个人花样步步高（二级）',     code: 'MF-2',  category: '花样赛', subCategory: '个人花样', maxAthletes: 1, isIndividual: true },
   { id: 'ev_20', name: '民族个人花样步步高（三级）',     code: 'MF-3',  category: '花样赛', subCategory: '个人花样', maxAthletes: 1, isIndividual: true },
   { id: 'ev_21', name: '个人花样自编',                   code: 'FS-C',  category: '花样赛', subCategory: '个人花样', maxAthletes: 1, isIndividual: true, description: '自编套路' },
+  { id: 'ev_41', name: '个人花样（国内）',               code: 'FS-CN', category: '花样赛', subCategory: '个人花样', maxAthletes: 1, isIndividual: true },
 
   // ---- 2. 花样赛 > 两人车轮花样 ----
   { id: 'ev_22', name: '两人中国轮花样赛',               code: 'CF-2',  category: '花样赛', subCategory: '两人车轮花样', maxAthletes: 2, isIndividual: false },
