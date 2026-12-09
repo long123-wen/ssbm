@@ -21,8 +21,8 @@ export const TABLES = {
     booleans: ['force_open','liability_required'], publicRead: true,
   },
   events: {
-    columns: ['id','competition_id','name','code','category','description','min_athletes','max_athletes','is_individual','requires_music','order_index','created_at','updated_at'],
-    booleans: ['is_individual','requires_music'], publicRead: true,
+    columns: ['id','competition_id','name','code','category','description','min_athletes','max_athletes','is_individual','order_index','created_at','updated_at'],
+    booleans: ['is_individual'], publicRead: true,
   },
   event_groups: {
     columns: ['id','event_id','name','type','gender','age_min','age_max','max_registrations','current_count','order_index','created_at','updated_at'], publicRead: true,
@@ -44,7 +44,7 @@ export const TABLES = {
     columns: ['id','club_id','competition_id','team_profile_id','name','gender','birth_date','id_card','phone','avatar_url','id_card_photo','created_at','updated_at'], ownerColumn: 'club_id',
   },
   registrations: {
-    columns: ['id','competition_id','club_id','team_profile_id','club_name','event_id','event_name','group_id','group_name','athletes','coach_id','coach_name','music_url','status','reject_reason','start_order','bib_number','created_at','updated_at'],
+    columns: ['id','competition_id','club_id','team_profile_id','club_name','event_id','event_name','group_id','group_name','athletes','coach_id','coach_name','status','reject_reason','start_order','bib_number','created_at','updated_at'],
     json: ['athletes'], ownerColumn: 'club_id',
   },
   order_entries: {

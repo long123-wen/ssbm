@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { CheckCircle2, AlertCircle, Loader2, Trophy, Trash2, Timer, X, ChevronUp, ChevronDown, Music } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, Trophy, Trash2, Timer, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,6 @@ import {
 import { isGroupEligible } from '@/lib/groupMatcher';
 import { splitSelection, canSelectMore } from '@/lib/regSelectionSplit';
 import { CenterAlert } from '@/components/CenterAlert';
-import { EventMusicUpload } from '@/components/EventMusicUpload';
 import { evaluateDeadline, formatDeadlineRemaining, formatDeadlineValue, isCompetitionRegOpen, isCompetitionSelfEditOpen } from '@/lib/deadline';
 import { AGREEMENT_VERSION } from '@/lib/liabilityAgreement';
 import LiabilityAgreementDialog from '@/components/LiabilityAgreementDialog';
@@ -31,10 +30,6 @@ interface TempReg {
   eventName: string;
   groupId: string;
   groupName: string;
-  /** 自备音乐 R2 相对路径（项目开启 requires_music 时必填） */
-  musicUrl?: string;
-  /** 自备音乐原始文件名（仅界面展示） */
-  musicFileName?: string;
 }
 
 type Step = 'catalog' | 'picker' | 'completed';
@@ -76,7 +71,6 @@ function registrationsToTempRegistrations(registrations: any[], competitionId: s
       groupId: registration.groupId,
       groupName: registration.groupName,
       athletes: Array.isArray(registration.athletes) ? registration.athletes : [],
-      ...(registration.musicUrl ? { musicUrl: registration.musicUrl } : {}),
     }));
 }
 
@@ -160,11 +154,6 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   const [selfEditOpen, setSelfEditOpen] = useState(false);
   const [selfEditDeadlineLabel, setSelfEditDeadlineLabel] = useState('');
   const [canceling, setCanceling] = useState(false);
-  /**
-   * 自备音乐：key = `${eventId}:${groupId}`，value = { path, fileName }
-   * 项目开启 requires_music 时，提交该项目的报名必须带上 music。
-   */
-  const [musicMap, setMusicMap] = useState<Record<string, { path: string; fileName?: string }>>({});
   // 当前选中的赛事
   const currentComp = useMemo(() => competitions.find(c => c.id === selCompId), [competitions, selCompId]);
   const categories = useMemo(() => [...new Set(events.map(event => event.category))], [events]);
@@ -550,16 +539,6 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       showAlert('⚠️ 超项报名，无法提交：' + quotaViolations.join('；'));
       return;
     }
-    // 自备音乐校验：需自备音乐的项目必须已上传伴奏
-    const missingMusic = tempRegs.filter(reg => {
-      const event = events.find(e => e.id === reg.eventId);
-      return event?.requiresMusic && !reg.musicUrl;
-    });
-    if (missingMusic.length > 0) {
-      const names = [...new Set(missingMusic.map(reg => reg.eventName))].join('、');
-      showAlert(`「${names}」需要上传伴奏音乐后才能提交报名`);
-      return;
-    }
     setSubmitting(true);
     try {
       if (adminEditUnlocked) {
@@ -571,7 +550,6 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
             eventId: reg.eventId,
             groupId: reg.groupId,
             athleteIds: reg.athletes.map(athlete => athlete.athleteId),
-            ...(reg.musicUrl ? { musicUrl: reg.musicUrl } : {}),
           })),
         });
         // 清单替换已由服务端完成；不要等待额外的数据刷新，以免网络波动让按钮长期停留在“提交中”。
@@ -613,7 +591,6 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
             eventId: reg.eventId,
             groupId: reg.groupId,
             athleteIds: reg.athletes.map(athlete => athlete.athleteId),
-            ...(reg.musicUrl ? { musicUrl: reg.musicUrl } : {}),
           })),
         });
         successCount = result.created;
@@ -904,12 +881,6 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       }
     }
     const athleteEntries = athletes.filter(a => referenceAthleteIds.includes(a.id)).map(a => ({ athleteId: a.id, name: a.name }));
-    // 自备音乐：项目开启 requires_music 时必须先上传，否则不允许加入清单
-    const musicKey = `${referenceEvent.id}:${referenceSelectedGroup.id}`;
-    const music = musicMap[musicKey];
-    if (referenceEvent.requiresMusic && !music?.path) {
-      return showAlert(`「${referenceEvent.name}」需要先上传伴奏音乐，再添加报名队员`);
-    }
     // 个人项目拆分为「一人一条记录」，与生产库现有结构一致；集合项目仍是一条多人记录
     const candidates: TempReg[] = splitSelection({
       eventId: referenceEvent.id,
@@ -917,7 +888,6 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       groupId: referenceSelectedGroup.id,
       groupName: referenceSelectedGroup.name,
       isIndividual,
-      ...(music?.path ? { musicUrl: music.path, musicFileName: music.fileName } : {}),
     }, athleteEntries);
     // 逐条校验配额：个人项目允许部分成功（跳过超限者），集合项目整体校验
     const accepted: TempReg[] = [];
@@ -1164,24 +1134,6 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
                   onCancel={resetReferenceFlow}
                   onConfirm={confirmReferenceAdd}
                   isIndividual={referenceIsIndividual}
-                  musicUpload={referenceEvent.requiresMusic && referenceSelectedGroup ? (
-                    <EventMusicUpload
-                      clubId={club.id}
-                      competitionId={selCompId}
-                      eventId={referenceEvent.id}
-                      eventName={referenceEvent.name}
-                      value={musicMap[`${referenceEvent.id}:${referenceSelectedGroup.id}`]?.path}
-                      onChange={(path, fileName) => {
-                        const key = `${referenceEvent.id}:${referenceSelectedGroup.id}`;
-                        setMusicMap(prev => {
-                          const next = { ...prev };
-                          if (path) next[key] = { path, fileName };
-                          else delete next[key];
-                          return next;
-                        });
-                      }}
-                    />
-                  ) : undefined}
                 />
               )}
             </CardContent>
@@ -1352,11 +1304,6 @@ function RegFormStep2Events({
                       {ev.isIndividual === false && getLimit('event', ev.id) !== null && (
                         <Badge className="bg-blue-100 text-blue-700 border-blue-200">每队限报 {getLimit('event', ev.id)} 队次</Badge>
                       )}
-                      {ev.requiresMusic && (
-                        <Badge className="bg-violet-100 text-violet-700 border-violet-200 gap-1">
-                          <Music className="w-3 h-3" />需自备音乐
-                        </Badge>
-                      )}
                     </div>
                     <p className="text-xs text-slate-500 mt-2">已填：{filled} {filledUnit}</p>
                   </div>
@@ -1399,8 +1346,6 @@ interface Step3AthletesProps {
   onConfirm: () => void;
   /** 个人项目可一次多选（确认时拆成一人一条记录） */
   isIndividual?: boolean;
-  /** 自备音乐上传区（仅 requires_music 的项目显示） */
-  musicUpload?: React.ReactNode;
 }
 
 /** Step 3：选组别 + 选队员（行 908-958 段） */
@@ -1408,7 +1353,7 @@ function RegFormStep3Athletes({
   event, allGroups, selectedGroupId, onSelectGroup, isGroupFull, groupLimitInfoFor,
   eligibleAthletes, selectedAthleteIds, onToggleAthlete, maxAthletes, minAthletes,
   disabledAthleteIds, isAthleteQuotaReached, quotaTextFor, onClearAthletes, onSelectAll, onCancel, onConfirm,
-  isIndividual = true, musicUpload,
+  isIndividual = true,
 }: Step3AthletesProps) {
   const hasGroup = Boolean(selectedGroupId);
   return (
@@ -1441,10 +1386,6 @@ function RegFormStep3Athletes({
           )}
         </div>
       </div>
-
-      {/* 自备音乐：项目开启「需自备音乐」时，队员选完后必须上传伴奏 */}
-      {musicUpload && hasGroup && <div className="mb-5">{musicUpload}</div>}
-
       <div className="text-sm font-medium text-slate-700 mb-2">
         {isIndividual
           ? <>选择报名队员（已选 {selectedAthleteIds.length} 人）<span className="ml-2 text-xs text-emerald-600">个人项目可一次多选，每人单独成一条报名</span></>
@@ -1606,12 +1547,6 @@ function RegFormLockedPanel({
                       <span className="text-xs text-slate-500 py-1">{reg.athletes.length}人</span>
                     </div>
                     <div className="text-xs text-slate-500 mt-2">{reg.athletes.map(a => a.name).join('、')}</div>
-                    {reg.musicUrl && (
-                      <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-violet-700 bg-violet-50 border border-violet-100 rounded-full px-2 py-0.5">
-                        <Music className="w-3 h-3" />
-                        已上传伴奏音乐{reg.musicFileName ? `：${reg.musicFileName}` : ''}
-                      </div>
-                    )}
                   </div>
                   <button type="button" onClick={() => onRemoveItem(index)} className="shrink-0 text-slate-400 hover:text-red-500" aria-label={`删除${reg.eventName}填报项`}>
                     <Trash2 className="w-4 h-4" />

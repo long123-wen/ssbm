@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, type DragEvent } from 'react';
-import { Plus, Edit2, Trash2, ChevronDown, ChevronRight, ArrowUp, ArrowDown, GripVertical, Music } from 'lucide-react';
+import { Plus, Edit2, Trash2, ChevronDown, ChevronRight, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -48,7 +48,7 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
   const [evDialog, setEvDialog] = useState(false);
   const [evEdit, setEvEdit] = useState<Event | null>(null);
   // 编辑模式的表单
-  const [evEditForm, setEvEditForm] = useState({ name: '', code: '', category: '', maxAthletes: 1, minAthletes: 0, orderIndex: 0, description: '', requiresMusic: false });
+  const [evEditForm, setEvEditForm] = useState({ name: '', code: '', category: '', maxAthletes: 1, minAthletes: 0, orderIndex: 0, description: '' });
   // 预设勾选
   const [selEventPresets, setSelEventPresets] = useState<Record<string, boolean>>({});
 
@@ -108,7 +108,6 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
       minAthletes: ev.minAthletes || 0,
       orderIndex: ev.orderIndex,
       description: ev.description || '',
-      requiresMusic: Boolean(ev.requiresMusic),
     });
     setEvDialog(true);
   };
@@ -560,11 +559,6 @@ function EventListCard({
               <span className="font-semibold text-slate-800">{event.name}</span>
               <Badge variant="outline" className="text-xs text-slate-500">{event.code}</Badge>
               <Badge className="text-xs bg-blue-50 text-blue-600 border-0">{event.category}</Badge>
-              {event.requiresMusic && (
-                <Badge className="text-[10px] bg-violet-50 text-violet-600 border-0 gap-1">
-                  <Music className="w-3 h-3" />需自备音乐
-                </Badge>
-              )}
               {event.description && <span className="text-xs text-slate-400">({event.description})</span>}
             </div>
             <div className="text-xs text-slate-500 mt-0.5">
@@ -666,7 +660,7 @@ interface EventPresetDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editTarget: Event | null;
-  editForm: { name: string; code: string; category: string; maxAthletes: number; minAthletes: number; orderIndex: number; description: string; requiresMusic: boolean };
+  editForm: { name: string; code: string; category: string; maxAthletes: number; minAthletes: number; orderIndex: number; description: string };
   onEditFormChange: (updater: (prev: any) => any) => void;
   selPresets: Record<string, boolean>;
   onTogglePreset: (id: string) => void;
@@ -726,27 +720,6 @@ function EventPresetDialog({
                 <p className="text-[11px] text-slate-400 mt-1">每队最多可报人数</p>
               </div>
             </div>
-            {/* 自备音乐开关：花样类项目需要参赛队上传伴奏音乐 */}
-            <label className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 cursor-pointer transition-colors ${
-              editForm.requiresMusic ? 'border-violet-200 bg-violet-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-            }`}>
-              <span className="relative inline-flex h-5 w-9 shrink-0 mt-0.5">
-                <input
-                  type="checkbox"
-                  className="peer sr-only"
-                  checked={editForm.requiresMusic}
-                  onChange={e => onEditFormChange(p => ({ ...p, requiresMusic: e.target.checked }))}
-                />
-                <span className="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-violet-600 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2" />
-                <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-slate-800">需参赛队自备音乐</span>
-                <span className="block text-[11px] text-slate-500 mt-0.5">
-                  开启后，报名该项目的队伍必须上传伴奏音乐文件（MP3/WAV/M4A 等，最大 20MB）才能提交报名
-                </span>
-              </span>
-            </label>
           </div>
         ) : (
           /* ---- 预设勾选模式 ---- */

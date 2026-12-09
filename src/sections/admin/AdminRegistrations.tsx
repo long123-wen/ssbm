@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, LockKeyhole, Music, Pencil, Plus, Search, Swords, Trash2, Unlock, Users } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Eye, LockKeyhole, Pencil, Plus, Search, Swords, Trash2, Unlock, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { athleteStore, coachStore, eventStore, groupStore, registrationStore, teamProfileStore } from '@/lib/store';
-import { musicPublicUrl } from '@/lib/eventMusic';
 import type { Athlete, Coach, Event, EventGroup, Registration, TeamProfile } from '@/types';
 import * as XLSX from 'xlsx';
 
@@ -384,20 +383,6 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
             {teamMap[detail.clubId] && <div className="rounded-xl border border-amber-200/60 bg-amber-50/60 p-3 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center"><Swords className="w-5 h-5 text-amber-500" /></div><div><div className="font-bold text-slate-800">{teamMap[detail.clubId].teamName}</div><div className="text-xs text-slate-500">{detail.clubName}</div></div></div>}
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">{[['竞赛项目', detail.eventName], ['报名分组', detail.groupName], ['报名时间', new Date(detail.createdAt).toLocaleString()], ['提交状态', '已提交']].map(([label, value]) => <div key={label}><div className="text-xs text-slate-500">{label}</div><div className="font-medium text-slate-800 mt-0.5">{value}</div></div>)}</div>
             <div className="border border-slate-200 rounded-xl overflow-hidden"><div className="bg-slate-50 px-4 py-2.5 font-semibold text-slate-700">参赛运动员（{detail.athletes.length}人）</div><div className="divide-y divide-slate-100">{detail.athletes.map(athlete => <div key={athlete.athleteId} className="px-4 py-3 text-slate-700">{athlete.name}</div>)}</div></div>
-            {detail.musicUrl && (
-              <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3">
-                <div className="flex items-center gap-2 text-sm font-medium text-violet-800 mb-2">
-                  <Music className="w-4 h-4" />自备伴奏音乐
-                </div>
-                <audio src={musicPublicUrl(detail.musicUrl)} controls preload="none" className="w-full h-9" />
-                <a href={musicPublicUrl(detail.musicUrl)} download className="inline-block mt-2 text-xs text-blue-600 hover:text-blue-700 underline">下载音乐文件</a>
-              </div>
-            )}
-            {detail.musicUrl === null && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-700">
-                该报名未附带音乐文件（该项目可能未开启「需自备音乐」）
-              </div>
-            )}
             <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
               <Button size="sm" variant="outline" onClick={() => openManage('update', { clubId: detail.clubId, clubName: detail.clubName, teamProfileId: detail.teamProfileId, registration: detail })} className="gap-1.5 text-blue-700 border-blue-200 hover:bg-blue-50"><Pencil className="w-3.5 h-3.5" />修改运动员/教练</Button>
               <Button size="sm" variant="outline" onClick={() => openManage('delete', { clubId: detail.clubId, clubName: detail.clubName, teamProfileId: detail.teamProfileId, registration: detail })} className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" />删除该项目</Button>

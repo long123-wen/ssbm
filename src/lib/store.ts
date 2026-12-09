@@ -132,7 +132,6 @@ export const eventStore = {
       competition_id: input.competitionId, name: input.name, code: input.code,
       category: input.category, description: input.description,
       max_athletes: input.maxAthletes, min_athletes: input.minAthletes || 0, is_individual: input.isIndividual ?? true,
-      requires_music: input.requiresMusic ? 1 : 0,
       order_index: input.orderIndex,
     }).select().single();
     if (error) throw error;
@@ -148,7 +147,6 @@ export const eventStore = {
     if (input.maxAthletes !== undefined) patch.max_athletes = input.maxAthletes;
     if (input.minAthletes !== undefined) patch.min_athletes = input.minAthletes || 0;
     if (input.isIndividual !== undefined) patch.is_individual = input.isIndividual;
-    if (input.requiresMusic !== undefined) patch.requires_music = input.requiresMusic ? 1 : 0;
     if (input.orderIndex !== undefined) patch.order_index = input.orderIndex;
 
     const { data, error } = await supabase.from(TABLES.events).update(patch).eq('id', id).select().single();
@@ -912,7 +910,7 @@ export const registrationStore = {
     invalidate('reg:');
     return data;
   },
-  async replaceForUnlockedCompetition(input: { competitionId: string; teamProfileId?: string; registrations: Array<{ competitionId?: string; eventId: string; groupId: string; athleteIds: string[]; musicUrl?: string }> }): Promise<{ replaced: number; deleted: number; status: Registration['status'] }> {
+  async replaceForUnlockedCompetition(input: { competitionId: string; teamProfileId?: string; registrations: Array<{ competitionId?: string; eventId: string; groupId: string; athleteIds: string[] }> }): Promise<{ replaced: number; deleted: number; status: Registration['status'] }> {
     // 86 项级别的整单替换需要逐项校验 + 批量写入，单独放宽到 120s；正常报名仍走默认 60s。
     const { data, error } = await apiWorkflow<{ replaced: number; deleted: number; status: Registration['status'] }>('/club/registrations/replace', input, { timeoutMs: 120_000 });
     if (error || !data) throw error || new Error('修改后的报名清单未返回结果');
@@ -924,7 +922,7 @@ export const registrationStore = {
    * 相比逐项 create：N 项只需 1 次 HTTP 往返 + 约 20 次 D1 往返，
    * 200 项从数分钟降到数秒。超时放宽到 120s 留足余量。
    */
-  async batchCreate(input: { competitionId: string; teamProfileId?: string; registrations: Array<{ competitionId?: string; eventId: string; groupId: string; athleteIds: string[]; musicUrl?: string }> }): Promise<{ created: number; status: Registration['status'] }> {
+  async batchCreate(input: { competitionId: string; teamProfileId?: string; registrations: Array<{ competitionId?: string; eventId: string; groupId: string; athleteIds: string[] }> }): Promise<{ created: number; status: Registration['status'] }> {
     const { data, error } = await apiWorkflow<{ created: number; status: Registration['status'] }>('/club/registrations/batch', input, { timeoutMs: 120_000 });
     if (error || !data) throw error || new Error('批量报名未返回结果');
     invalidate('group:');
@@ -1308,7 +1306,6 @@ function mapEvent(row: Record<string, unknown>): Event {
     category: row.category as string, description: (row.description as string) || undefined,
     maxAthletes: row.max_athletes as number, minAthletes: (row.min_athletes as number) || 0,
     isIndividual: (row.is_individual as boolean) ?? true,
-    requiresMusic: row.requires_music === undefined ? false : Boolean(row.requires_music),
     orderIndex: row.order_index as number, createdAt: row.created_at as string,
   };
 }
@@ -1364,7 +1361,6 @@ function mapRegistration(row: Record<string, unknown>): Registration {
     groupId: row.group_id as string, groupName: row.group_name as string,
     athletes,
     coachId: row.coach_id as string | undefined, coachName: row.coach_name as string | undefined,
-    musicUrl: (row.music_url as string) || null,
     status: row.status as 'pending' | 'confirmed' | 'rejected',
     rejectReason: (row.reject_reason as string) || undefined,
     startOrder: row.start_order as number | undefined,

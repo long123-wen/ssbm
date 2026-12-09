@@ -12,7 +12,7 @@ const MAX_PAGE_SIZE = 100;
 const MAX_REGISTRATION_ITEMS = 200;
 const ID = /^[a-zA-Z0-9_-]{1,128}$/;
 
-type ClubRegistrationInput = { competitionId: string; eventId: string; groupId: string; athleteIds: string[]; coachId?: string; teamProfileId?: string; musicUrl?: string };
+type ClubRegistrationInput = { competitionId: string; eventId: string; groupId: string; athleteIds: string[]; coachId?: string; teamProfileId?: string };
 type ClubRegistrationReplaceInput = { competitionId: string; teamProfileId?: string; registrations: ClubRegistrationInput[] };
 
 /** 整单替换场景的只读查询缓存：同一请求内重复查询只打一次 D1，避免 86 项超时。 */
@@ -84,43 +84,7 @@ function parseClubInput(raw: unknown): ClubRegistrationInput {
   if (!athleteIds.length || athleteIds.length > 50 || new Set(athleteIds).size !== athleteIds.length) {
     throw new HttpError(422, 'athleteIds must contain 1-50 unique athlete IDs', 'INVALID_ATHLETES');
   }
-  return { competitionId: requiredId(body.competitionId, 'competitionId'), eventId: requiredId(body.eventId, 'eventId'), groupId: requiredId(body.groupId, 'groupId'), athleteIds, coachId: optionalId(body.coachId, 'coachId') || undefined, teamProfileId: optionalId(body.teamProfileId, 'teamProfileId') || undefined, musicUrl: parseMusicUrl(body.musicUrl) };
-}
-
-/**
- * 自备音乐文件路径校验。
- *
- * 允许两种写法：
- *   1) 相对路径：event-music/<clubId>/<competitionId>/<eventId>/<file>  —— 推荐，前端存这个
- *   2) 完整 URL：https://<host>/storage/athlete-avatars/object/event-music/... —— 兼容旧数据
- *
- * 返回规范化后的相对路径；非法输入抛 422。
- */
-const MUSIC_PATH_RE = /^event-music\/[a-zA-Z0-9_-]{1,128}\/[a-zA-Z0-9_-]{1,128}\/[a-zA-Z0-9_-]{1,128}\/[a-zA-Z0-9._-]{1,180}$/;
-
-function parseMusicUrl(raw: unknown): string | undefined {
-  if (raw === undefined || raw === null || raw === '') return undefined;
-  if (typeof raw !== 'string') throw new HttpError(422, 'musicUrl must be a string', 'INVALID_MUSIC_URL');
-  const value = raw.trim();
-  if (!value) return undefined;
-  if (value.length > 600) throw new HttpError(422, 'musicUrl is too long', 'INVALID_MUSIC_URL');
-  // 完整 URL → 取 /object/ 之后的相对路径
-  if (/^https?:\/\//i.test(value)) {
-    let pathname: string;
-    try {
-      pathname = new URL(value).pathname;
-    } catch {
-      throw new HttpError(422, 'musicUrl is invalid', 'INVALID_MUSIC_URL');
-    }
-    const marker = '/object/';
-    const idx = pathname.indexOf(marker);
-    if (idx < 0) throw new HttpError(422, 'musicUrl is invalid', 'INVALID_MUSIC_URL');
-    const relative = decodeURIComponent(pathname.slice(idx + marker.length));
-    if (!MUSIC_PATH_RE.test(relative)) throw new HttpError(422, 'musicUrl is invalid', 'INVALID_MUSIC_URL');
-    return relative;
-  }
-  if (!MUSIC_PATH_RE.test(value)) throw new HttpError(422, 'musicUrl is invalid', 'INVALID_MUSIC_URL');
-  return value;
+  return { competitionId: requiredId(body.competitionId, 'competitionId'), eventId: requiredId(body.eventId, 'eventId'), groupId: requiredId(body.groupId, 'groupId'), athleteIds, coachId: optionalId(body.coachId, 'coachId') || undefined, teamProfileId: optionalId(body.teamProfileId, 'teamProfileId') || undefined };
 }
 function parseClubRegistrationReplaceInput(raw: unknown): ClubRegistrationReplaceInput {
   if (!raw || typeof raw !== 'object') throw new HttpError(422, 'A replacement registration payload is required', 'INVALID_PAYLOAD');
@@ -391,7 +355,7 @@ async function buildClubRegistration(
   input: ClubRegistrationInput,
   excludeRegistrationIds: string[] = [],
   quotaReservations?: Map<string, number>,
-  options: { lockDeadline?: boolean; requireAgreement?: boolean; cache?: RegistrationBuildCache; skipMusicCheck?: boolean } = {},
+  options: { lockDeadline?: boolean; requireAgreement?: boolean; cache?: RegistrationBuildCache } = {},
 ): Promise<{ registration: Row; athletes: Row[] }> {
   const cache = options.cache || createRegistrationBuildCache();
   const exclusionKey = excludeRegistrationIds.join(',');
@@ -449,26 +413,6 @@ async function buildClubRegistration(
   if (athletes.length !== input.athleteIds.length) throw new HttpError(422, 'Every athlete must belong to the current club and competition', 'INVALID_ATHLETE_OWNERSHIP');
 
   const isIndividual = event.is_individual !== false && Number(event.is_individual) !== 0;
-  /**
-   * 自备音乐校验（迁移 0023）：
-   * 项目开启 requires_music 后，报名必须携带本队自己的音乐文件。
-   * - 归属校验：路径第二段必须是当前俱乐部 id，防止引用其他队的文件
-   * - 项目校验：路径第三段必须与 event_id 一致，防止把 A 项目的音乐挂到 B 项目
-   */
-  const requiresMusic = Number(event.requires_music || 0) === 1;
-  const musicUrl = input.musicUrl || null;
-  if (requiresMusic && !options.skipMusicCheck) {
-    if (!musicUrl) {
-      throw new HttpError(422, `「${String(event.name)}」需要上传伴奏音乐后才能提交报名`, 'MUSIC_REQUIRED');
-    }
-    const parts = musicUrl.split('/');
-    if (parts[1] !== actor.userId) {
-      throw new HttpError(403, 'Music file does not belong to this club', 'INVALID_MUSIC_URL');
-    }
-    if (parts[2] !== input.competitionId || parts[3] !== input.eventId) {
-      throw new HttpError(422, 'Music file does not match this event', 'INVALID_MUSIC_URL');
-    }
-  }
   for (const athlete of athletes) {
     if (input.teamProfileId && athlete.team_profile_id !== input.teamProfileId) throw new HttpError(422, 'Athlete does not belong to the selected team', 'INVALID_ATHLETE_OWNERSHIP');
     assertEligible(event, athlete, String(competition.start_date), isIndividual);
@@ -532,7 +476,7 @@ async function buildClubRegistration(
       if (coach) cache.coaches.set(input.coachId, coach);
     }
   }
-  return { athletes, registration: { id: crypto.randomUUID(), competition_id: input.competitionId, club_id: actor.userId, team_profile_id: input.teamProfileId || null, club_name: String(club.club_name), event_id: input.eventId, event_name: String(event.name), group_id: input.groupId, group_name: String(event.group_name), athletes: JSON.stringify(input.athleteIds.map(athleteId => ({ athleteId, name: cache.athletes.get(athleteId)?.name }))), coach_id: input.coachId || null, coach_name: coach?.name || null, music_url: musicUrl, status: 'pending' } };
+  return { athletes, registration: { id: crypto.randomUUID(), competition_id: input.competitionId, club_id: actor.userId, team_profile_id: input.teamProfileId || null, club_name: String(club.club_name), event_id: input.eventId, event_name: String(event.name), group_id: input.groupId, group_name: String(event.group_name), athletes: JSON.stringify(input.athleteIds.map(athleteId => ({ athleteId, name: cache.athletes.get(athleteId)?.name }))), coach_id: input.coachId || null, coach_name: coach?.name || null, status: 'pending' } };
 }
 
 async function cachedResponse(env: Env, actorType: string, actorId: string, operation: string, key: string | null): Promise<{ status: number; data: unknown } | null> {
@@ -559,8 +503,8 @@ export async function createClubRegistration(request: Request, env: Env, actor: 
   // 新报名必须先签署责任书（仅 create 路径；replace/update/resubmit 不卡）
   const prepared = await buildClubRegistration(env, actor, parseClubInput(await readJson(request, MAX_MUTATION_BYTES)), [], undefined, { requireAgreement: true });
   const now = new Date().toISOString();
-  const statements: D1PreparedStatement[] = [env.REGISTRATION_DB.prepare(`INSERT INTO registrations (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,music_url,status,created_at,updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(prepared.registration.id, prepared.registration.competition_id, prepared.registration.club_id, prepared.registration.team_profile_id, prepared.registration.club_name, prepared.registration.event_id, prepared.registration.event_name, prepared.registration.group_id, prepared.registration.group_name, prepared.registration.athletes, prepared.registration.coach_id, prepared.registration.coach_name, prepared.registration.music_url, 'confirmed', now, now)];
+  const statements: D1PreparedStatement[] = [env.REGISTRATION_DB.prepare(`INSERT INTO registrations (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,status,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(prepared.registration.id, prepared.registration.competition_id, prepared.registration.club_id, prepared.registration.team_profile_id, prepared.registration.club_name, prepared.registration.event_id, prepared.registration.event_name, prepared.registration.group_id, prepared.registration.group_name, prepared.registration.athletes, prepared.registration.coach_id, prepared.registration.coach_name, 'confirmed', now, now)];
   for (const athlete of prepared.athletes) statements.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(prepared.registration.id, athlete.id));
   statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason) VALUES (?,'club',?,NULL,'confirmed','system',NULL,?,'club_submission_auto_confirmed')`).bind(crypto.randomUUID(), prepared.registration.id, requestId));
   await env.REGISTRATION_DB.batch(statements);
@@ -808,8 +752,8 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
   const insertStatements: D1PreparedStatement[] = [];
   for (const item of prepared) {
     insertStatements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registrations
-      (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,music_url,status,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(item.registration.id, item.registration.competition_id, item.registration.club_id, item.registration.team_profile_id, item.registration.club_name, item.registration.event_id, item.registration.event_name, item.registration.group_id, item.registration.group_name, item.registration.athletes, item.registration.coach_id, item.registration.coach_name, item.registration.music_url, 'confirmed', now, now));
+      (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,status,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(item.registration.id, item.registration.competition_id, item.registration.club_id, item.registration.team_profile_id, item.registration.club_name, item.registration.event_id, item.registration.event_name, item.registration.group_id, item.registration.group_name, item.registration.athletes, item.registration.coach_id, item.registration.coach_name, 'confirmed', now, now));
     for (const athlete of item.athletes) insertStatements.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(item.registration.id, athlete.id));
     insertStatements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions
       (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
@@ -879,8 +823,8 @@ export async function batchCreateClubRegistrations(request: Request, env: Env, a
   const statements: D1PreparedStatement[] = [];
   for (const item of prepared) {
     statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registrations
-      (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,music_url,status,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(item.registration.id, item.registration.competition_id, item.registration.club_id, item.registration.team_profile_id, item.registration.club_name, item.registration.event_id, item.registration.event_name, item.registration.group_id, item.registration.group_name, item.registration.athletes, item.registration.coach_id, item.registration.coach_name, item.registration.music_url, 'confirmed', now, now));
+      (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,status,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(item.registration.id, item.registration.competition_id, item.registration.club_id, item.registration.team_profile_id, item.registration.club_name, item.registration.event_id, item.registration.event_name, item.registration.group_id, item.registration.group_name, item.registration.athletes, item.registration.coach_id, item.registration.coach_name, 'confirmed', now, now));
     for (const athlete of item.athletes) statements.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(item.registration.id, athlete.id));
     statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions
       (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
@@ -1079,13 +1023,11 @@ export async function adminManageRegistrations(request: Request, env: Env, actor
   if (action === 'add') {
     const eventId = requiredId(body.eventId, 'eventId');
     const groupId = requiredId(body.groupId, 'groupId');
-    // 管理员代报名：自备音乐要求不拦截（管理员有最终决定权），但仍记录传入的音乐路径
-    const adminMusicUrl = parseMusicUrl(body.musicUrl);
-    const validation = await buildClubRegistration(env, proxy, { competitionId, eventId, groupId, athleteIds, coachId, teamProfileId, ...(adminMusicUrl ? { musicUrl: adminMusicUrl } : {}) }, [], undefined, { lockDeadline: false, skipMusicCheck: true });
+    const validation = await buildClubRegistration(env, proxy, { competitionId, eventId, groupId, athleteIds, coachId, teamProfileId }, [], undefined, { lockDeadline: false });
     const r = validation.registration;
     const stmts: D1PreparedStatement[] = [
-      env.REGISTRATION_DB.prepare(`INSERT INTO registrations (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,music_url,status,created_at,updated_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'confirmed',?,?)`).bind(r.id, r.competition_id, r.club_id, r.team_profile_id, r.club_name, r.event_id, r.event_name, r.group_id, r.group_name, r.athletes, r.coach_id, r.coach_name, r.music_url, now, now),
+      env.REGISTRATION_DB.prepare(`INSERT INTO registrations (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,coach_id,coach_name,status,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'confirmed',?,?)`).bind(r.id, r.competition_id, r.club_id, r.team_profile_id, r.club_name, r.event_id, r.event_name, r.group_id, r.group_name, r.athletes, r.coach_id, r.coach_name, now, now),
     ];
     for (const a of validation.athletes) stmts.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(r.id, a.id));
     stmts.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
@@ -1109,7 +1051,7 @@ export async function adminManageRegistrations(request: Request, env: Env, actor
     env.REGISTRATION_DB.prepare('DELETE FROM registration_athletes WHERE registration_id = ?').bind(currentId),
   ];
   for (const a of validation.athletes) stmts.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(currentId, a.id));
-  stmts.push(env.REGISTRATION_DB.prepare(`UPDATE registrations SET athletes=?, coach_id=?, coach_name=?, music_url=COALESCE(?, music_url), updated_at=? WHERE id=?`).bind(v.athletes, v.coach_id, v.coach_name, v.music_url, now, currentId));
+  stmts.push(env.REGISTRATION_DB.prepare(`UPDATE registrations SET athletes=?, coach_id=?, coach_name=?, updated_at=? WHERE id=?`).bind(v.athletes, v.coach_id, v.coach_name, now, currentId));
   stmts.push(env.REGISTRATION_DB.prepare('UPDATE order_books SET is_stale = 1, stale_at = ? WHERE competition_id = ? AND is_current = 1').bind(now, competitionId));
   for (let i = 0; i < stmts.length; i += 100) await env.REGISTRATION_DB.batch(stmts.slice(i, i + 100));
   await audit(env, requestId, request, actor, 'admin.registration.manage_update', 'registrations', currentId, { competitionId, clubId, athletes: athleteIds.length });

@@ -13,10 +13,6 @@ export interface DraftItem {
   eventName: string;
   groupId: string;
   groupName: string;
-  /** 自备音乐 R2 相对路径（项目开启 requires_music 时） */
-  musicUrl?: string;
-  /** 自备音乐原始文件名（仅界面展示） */
-  musicFileName?: string;
 }
 
 export const registrationDraftStore = {

@@ -53,24 +53,7 @@ type UploadOptions = {
 };
 
 const API_TIMEOUT_MS = 60_000;
-/**
- * 上传文件的体积上限。音乐（自备伴奏）允许到 24MB，与后端 MAX_AUDIO_BYTES 一致；
- * 图片类由各自的压缩流程控制在 10MB 以内。
- */
-const MAX_UPLOAD_BYTES = 24 * 1024 * 1024;
-/**
- * 上传专用超时。普通接口 60s 足够，但 20MB 音乐在移动网络（上传带宽 1-2Mbps）
- * 需要 80-160 秒，用 60s 必然超时。按「基础时间 + 按体积折算」动态计算：
- *   每分钟至少按 6MB 计（≈0.8Mbps 的保守下界），并给 30 秒握手/校验余量。
- */
-function uploadTimeoutMs(bytes: number): number {
-  const MB = 1024 * 1024;
-  const perMb = 10_000;              // 每 MB 预留 10 秒（≈0.8Mbps 下界）
-  const floor = 60_000;
-  const ceil = 15 * 60_000;
-  const estimate = 30_000 + Math.ceil(bytes / MB) * perMb;
-  return Math.min(ceil, Math.max(floor, estimate));
-}
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const configuredApiBase = String(import.meta.env.VITE_API_BASE_URL || '/api').trim();
 const API_BASE_URL = (configuredApiBase || '/api').replace(/\/+$/, '');
 
@@ -196,72 +179,6 @@ async function request<T>(path: string, init: RequestInit, timeoutMs: number = A
   } finally {
     window.clearTimeout(timeout);
   }
-}
-
-/**
- * 带真实上传进度的 PUT。
- *
- * 为什么不用 fetch：fetch 无法上报上传进度，20MB 音乐在弱网下要 1-2 分钟，
- * 用户看不到任何反馈会以为卡死并反复重试。XHR 的 upload.onprogress 能给出百分比。
- *
- * 超时按文件体积动态放宽（见 uploadTimeoutMs），不再用固定 60s 卡死大文件。
- */
-function uploadWithProgress<T>(
-  path: string,
-  file: Blob,
-  contentType: string,
-  upsert: string,
-  onProgress?: (percent: number) => void,
-  extraQuery?: Record<string, string>,
-): Promise<ApiResult<T>> {
-  return new Promise(resolve => {
-    const portal = currentPortal();
-    const query = new URLSearchParams({ upsert, ...(extraQuery || {}) });
-    const url = apiUrl(path) + `?${query.toString()}`;
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', url, true);
-    xhr.withCredentials = true;
-    xhr.setRequestHeader('Content-Type', contentType);
-    xhr.setRequestHeader('X-Upsert', upsert);
-    xhr.setRequestHeader('Accept', 'application/json');
-    if (portal) xhr.setRequestHeader('X-RJ-Portal', portal);
-    xhr.timeout = uploadTimeoutMs(file.size);
-
-    xhr.upload.onprogress = event => {
-      if (!onProgress) return;
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
-      }
-    };
-    xhr.upload.onload = () => onProgress?.(100);
-
-    xhr.onload = () => {
-      let parsed: unknown = null;
-      try { parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch { parsed = xhr.responseText; }
-      if (xhr.status >= 200 && xhr.status < 300) {
-        const body = parsed as { data?: T } | null;
-        resolve({ data: (body && typeof body === 'object' && 'data' in body ? body.data : parsed) as T, error: null, count: null });
-        return;
-      }
-      resolve({ data: null, error: normalizeError(parsed, xhr.status, `上传失败（${xhr.status}）`), count: null });
-    };
-    xhr.onerror = () => resolve({ data: null, error: networkError(new Error('上传中断')), count: null });
-    xhr.ontimeout = () => resolve({
-      data: null,
-      error: {
-        message: `上传超时（已等待 ${Math.round(xhr.timeout / 1000)} 秒）。文件较大或网络较慢时请更换网络后重试，或换用更小的音频文件`,
-        code: 'REQUEST_TIMEOUT',
-        status: 408,
-      },
-      count: null,
-    });
-    xhr.onabort = () => resolve({
-      data: null,
-      error: { message: '上传已取消', code: 'UPLOAD_ABORTED', status: 499 },
-      count: null,
-    });
-    xhr.send(file);
-  });
 }
 
 function jsonRequest<T>(path: string, body?: unknown, init: RequestInit = {}, timeoutMs: number = API_TIMEOUT_MS): Promise<ApiResult<T>> {
@@ -418,64 +335,27 @@ class StorageBucket {
     return `/storage/${encodeURIComponent(this.bucket)}/object/${encodePath(normalizedPath)}`;
   }
 
-  async upload(
-    path: string,
-    file: Blob,
-    options: UploadOptions = {},
-    onProgress?: (percent: number) => void,
-    extraQuery?: Record<string, string>,
-  ): Promise<ApiResult<{ path: string; fullPath: string }>> {
+  async upload(path: string, file: Blob, options: UploadOptions = {}): Promise<ApiResult<{ path: string; fullPath: string }>> {
     if (file.size > MAX_UPLOAD_BYTES) {
       return {
         data: null,
-        error: { message: '文件大小不能超过 24MiB', code: 'FILE_TOO_LARGE', status: 413 },
+        error: { message: '文件大小不能超过 10MiB', code: 'FILE_TOO_LARGE', status: 413 },
         count: null,
       };
     }
 
     const upsert = options.upsert ? 'true' : 'false';
-    const contentType = options.contentType || file.type || 'application/octet-stream';
-    return uploadWithProgress(this.objectPath(path), file, contentType, upsert, onProgress, extraQuery).then(result => ({
+    return request(`${this.objectPath(path)}?upsert=${upsert}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': options.contentType || file.type || 'application/octet-stream',
+        'X-Upsert': upsert,
+      },
+      body: file,
+    }).then(result => ({
       ...result,
       data: result.error ? null : { path, fullPath: `${this.bucket}/${path}` },
     }));
-  }
-
-  /**
-   * 分片并发上传：把一片 PUT 到 .uploads/<uploadId>/<序号>，不直接覆盖最终对象。
-   * 单连接上行被限速到约 16KB/s，多片并发可数倍提速。
-   */
-  async uploadPart(
-    path: string,
-    part: Blob,
-    uploadId: string,
-    index: number,
-    contentType: string,
-  ): Promise<ApiResult<{ path: string; fullPath: string }>> {
-    return this.upload(path, part, { upsert: true, contentType }, undefined, {
-      upload: uploadId,
-      part: String(index),
-    });
-  }
-
-  /** 通知后端把全部分片按顺序合并成最终对象并清理分片。 */
-  async completeUpload(
-    path: string,
-    uploadId: string,
-    parts: number,
-    bytes: number,
-    mime: string,
-  ): Promise<ApiResult<{ path: string; bytes: number }>> {
-    const query = new URLSearchParams({
-      complete: '1',
-      upload: uploadId,
-      parts: String(parts),
-      bytes: String(bytes),
-      mime,
-    });
-    return request<{ path: string; bytes: number }>(`${this.objectPath(path)}?${query.toString()}`, {
-      method: 'POST',
-    });
   }
 
   async remove(paths: string[]): Promise<ApiResult<{ name: string }[]>> {
