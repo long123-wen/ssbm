@@ -209,6 +209,19 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     if (isTeamEvent) return myTeamEntryCount('group', grp.id) >= max;
     return grp.currentCount >= max;
   };
+  /**
+   * 组别限报提示信息（用于选组别界面在按钮上标注）。
+   * 优先组合限报（全局规则），其次旧 limit_configs 分组维度；used 按本队口径统计。
+   */
+  const groupLimitInfoFor = (grp: EventGroup): { max: number | null; used: number; unit: string } => {
+    const ev = events.find(e => e.id === grp.eventId);
+    const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
+    const comboMax = comboLimitOf(grp.eventId, isTeamEvent ? '' : grp.id);
+    const max = comboMax ?? limitOf('group', grp.id);
+    const unit = isTeamEvent ? '队次' : '人';
+    const used = isTeamEvent ? myTeamEntryCount('event', grp.eventId) : myTeamEntryCount('group', grp.id);
+    return { max, used, unit };
+  };
   // 项目是否已满（项目维度未配置时，看其下所有分组是否都满）
   const isEventFull = (eventId: string): boolean => {
     const ev = events.find(e => e.id === eventId);
@@ -688,11 +701,54 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
 
   const isAthleteQuotaReached = (athleteId: string) => {
     if (!referenceEvent || !currentComp) return false;
+    const isIndividual = referenceEvent.isIndividual !== false;
+    // 1) 每人限报项数（赛事级）
     const count = quotaCountByAthlete[athleteId] || { individual: 0, team: 0 };
-    if (referenceEvent.isIndividual !== false) {
-      return Boolean(currentComp.maxIndividualEvents && currentComp.maxIndividualEvents > 0 && count.individual >= currentComp.maxIndividualEvents);
+    if (isIndividual) {
+      if (currentComp.maxIndividualEvents && currentComp.maxIndividualEvents > 0 && count.individual >= currentComp.maxIndividualEvents) return true;
+    } else if (currentComp.maxTeamEvents && currentComp.maxTeamEvents > 0 && count.team >= currentComp.maxTeamEvents) {
+      return true;
     }
-    return Boolean(currentComp.maxTeamEvents && currentComp.maxTeamEvents > 0 && count.team >= currentComp.maxTeamEvents);
+    // 2) 当前组别的组合限报（全局规则）：本队该组别已报 + 本次已勾选 >= 上限 → 其他人变灰。
+    //    个人项目按人数（一条=一人），集体项目按队次（一条=一队次，此处仅提示，集体由 max_athletes 管人数）。
+    if (!referenceGroupId) return false;
+    const groupMax = comboLimitOf(referenceEvent.id, isIndividual ? referenceGroupId : '');
+    if (groupMax !== null) {
+      const already = isIndividual
+        ? myTeamEntryCount('group', referenceGroupId)
+        : myTeamEntryCount('event', referenceEvent.id);
+      // 已勾选的运动员本身不受影响（组件里 checked 优先），这里判断的是「再选一个是否超限」
+      if (already + referenceAthleteIds.length >= groupMax) return true;
+    }
+    // 3) 旧 limit_configs 分组维度（个人项目按全场 currentCount）
+    const legacyMax = limitOf('group', referenceGroupId);
+    if (legacyMax !== null && isIndividual && referenceSelectedGroup) {
+      if (referenceSelectedGroup.currentCount + referenceAthleteIds.length >= legacyMax) return true;
+    }
+    return false;
+  };
+
+  /** 运动员变灰原因文案：优先组别限报，其次每人限报项数 */
+  const athleteQuotaText = (athleteId: string): string => {
+    if (!referenceEvent || !referenceGroupId) return '已达上限';
+    const isIndividual = referenceEvent.isIndividual !== false;
+    const groupMax = comboLimitOf(referenceEvent.id, isIndividual ? referenceGroupId : '');
+    if (groupMax !== null) {
+      const already = isIndividual
+        ? myTeamEntryCount('group', referenceGroupId)
+        : myTeamEntryCount('event', referenceEvent.id);
+      if (already + referenceAthleteIds.length >= groupMax) {
+        return `本队该组别限 ${groupMax} ${isIndividual ? '人' : '队次'}已满`;
+      }
+    }
+    const legacyMax = limitOf('group', referenceGroupId);
+    if (legacyMax !== null && isIndividual && referenceSelectedGroup
+      && referenceSelectedGroup.currentCount + referenceAthleteIds.length >= legacyMax) {
+      return `该组别限 ${legacyMax} 人已满`;
+    }
+    return isIndividual
+      ? `个人项目已报满${currentComp?.maxIndividualEvents}项`
+      : `集体项目已报满${currentComp?.maxTeamEvents}项`;
   };
 
   const referenceExistingForEvent = (eventId: string) => tempRegs.filter(r => r.eventId === eventId);
@@ -737,15 +793,36 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     });
   };
 
-  /** 一键选中所有符合条件的队员（跳过已在该项目填报过 / 配额已满 / 集合项目超上限的） */
+  /** 一键选中所有符合条件的队员（跳过已填报过 / 每人配额满 / 组别限报已满的） */
   const selectAllEligibleAthletes = () => {
     if ((submittedLocked && !adminEditUnlocked) || deadlineBlocked) return;
     const limit = referenceMaxAthletes;
     const picked: string[] = [];
+    // 组别限报剩余名额：本队该组别已报 + 本次可再选 = 上限（个人项目按人数）
+    let groupRemaining = Infinity;
+    if (referenceEvent && referenceGroupId && referenceIsIndividual) {
+      const groupMax = comboLimitOf(referenceEvent.id, referenceGroupId);
+      if (groupMax !== null) {
+        const already = myTeamEntryCount('group', referenceGroupId);
+        groupRemaining = Math.max(0, groupMax - already);
+      } else {
+        const legacyMax = limitOf('group', referenceGroupId);
+        if (legacyMax !== null && referenceSelectedGroup) {
+          groupRemaining = Math.max(0, legacyMax - referenceSelectedGroup.currentCount);
+        }
+      }
+    }
     for (const a of referenceEligibleAthletes) {
       if (referenceFilledAthleteIds.has(a.id)) continue;
-      if (isAthleteQuotaReached(a.id)) continue;
+      // 每人限报项数已满者跳过
+      const count = quotaCountByAthlete[a.id] || { individual: 0, team: 0 };
+      if (referenceIsIndividual) {
+        if (currentComp?.maxIndividualEvents && currentComp.maxIndividualEvents > 0 && count.individual >= currentComp.maxIndividualEvents) continue;
+      } else if (currentComp?.maxTeamEvents && currentComp.maxTeamEvents > 0 && count.team >= currentComp.maxTeamEvents) {
+        continue;
+      }
       if (!referenceIsIndividual && picked.length >= limit) break;
+      if (referenceIsIndividual && picked.length >= groupRemaining) break;
       picked.push(a.id);
     }
     setReferenceAthleteIds(picked);
@@ -1013,6 +1090,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
                   selectedGroupId={referenceGroupId}
                   onSelectGroup={setReferenceGroupId}
                   isGroupFull={isGroupFull}
+                  groupLimitInfoFor={groupLimitInfoFor}
                   eligibleAthletes={referenceEligibleAthletes}
                   selectedAthleteIds={referenceAthleteIds}
                   onToggleAthlete={toggleReferenceAthlete}
@@ -1020,9 +1098,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
                   minAthletes={Number(referenceEvent.minAthletes || 0)}
                   disabledAthleteIds={referenceFilledAthleteIds}
                   isAthleteQuotaReached={isAthleteQuotaReached}
-                  quotaTextFor={(athleteId) => referenceEvent?.isIndividual !== false
-                    ? `个人项目已报满${currentComp?.maxIndividualEvents}项`
-                    : `集体项目已报满${currentComp?.maxTeamEvents}项`}
+                  quotaTextFor={athleteQuotaText}
                   onClearAthletes={() => setReferenceAthleteIds([])}
                   onSelectAll={selectAllEligibleAthletes}
                   onCancel={resetReferenceFlow}
@@ -1222,6 +1298,8 @@ interface Step3AthletesProps {
   selectedGroupId: string;
   onSelectGroup: (groupId: string) => void;
   isGroupFull: (g: EventGroup) => boolean;
+  /** 组别限报提示：{max(上限或null), used(本队已报), unit(人/队次)} */
+  groupLimitInfoFor: (g: EventGroup) => { max: number | null; used: number; unit: string };
   eligibleAthletes: Athlete[];
   selectedAthleteIds: string[];
   onToggleAthlete: (id: string) => void;
@@ -1242,7 +1320,7 @@ interface Step3AthletesProps {
 
 /** Step 3：选组别 + 选队员（行 908-958 段） */
 function RegFormStep3Athletes({
-  event, allGroups, selectedGroupId, onSelectGroup, isGroupFull,
+  event, allGroups, selectedGroupId, onSelectGroup, isGroupFull, groupLimitInfoFor,
   eligibleAthletes, selectedAthleteIds, onToggleAthlete, maxAthletes, minAthletes,
   disabledAthleteIds, isAthleteQuotaReached, quotaTextFor, onClearAthletes, onSelectAll, onCancel, onConfirm,
   isIndividual = true,
@@ -1257,11 +1335,22 @@ function RegFormStep3Athletes({
       <div className="mb-5">
         <div className="text-sm font-medium text-slate-700 mb-2">报名组别</div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {allGroups.map(g => (
-            <button key={g.id} disabled={isGroupFull(g)} onClick={() => onSelectGroup(g.id)} className={`px-3 py-2 rounded-full border text-sm ${selectedGroupId === g.id ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : isGroupFull(g) ? 'opacity-40 bg-slate-100' : 'border-slate-300 bg-white text-slate-700'}`}>
-              {g.name}
-            </button>
-          ))}
+          {allGroups.map(g => {
+            const info = groupLimitInfoFor(g);
+            const full = isGroupFull(g);
+            return (
+              <button key={g.id} disabled={full} onClick={() => onSelectGroup(g.id)} className={`px-3 py-2 rounded-full border text-sm flex flex-col items-center gap-0.5 ${selectedGroupId === g.id ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : full ? 'opacity-40 bg-slate-100' : 'border-slate-300 bg-white text-slate-700'}`}>
+                <span>{g.name}</span>
+                <span className={`text-[10px] font-normal ${full ? 'text-red-500' : info.max !== null ? 'text-slate-500' : 'text-slate-400'}`}>
+                  {info.max === null
+                    ? '不限'
+                    : full
+                      ? `已满 ${info.used}/${info.max}${info.unit}`
+                      : `限 ${info.max}${info.unit} · 已报 ${info.used}`}
+                </span>
+              </button>
+            );
+          })}
           {allGroups.length === 0 && (
             <p className="col-span-full text-xs text-amber-600">该项目暂未配置报名组别</p>
           )}
