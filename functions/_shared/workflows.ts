@@ -1359,10 +1359,13 @@ export async function generateOrderBook(request: Request, env: Env, actor: Sessi
     await env.REGISTRATION_DB.prepare(`INSERT INTO order_books (id,competition_id,version,status,is_current,is_stale,generated_by,generated_at) VALUES (?,?,?,'building',0,0,?,?)`).bind(orderBookId,competitionId,version,actor.userId,now).run();
     const registrations = await env.REGISTRATION_DB.prepare(`SELECT r.*, e.category AS category FROM registrations r JOIN events e ON e.id = r.event_id JOIN event_groups g ON g.id = r.group_id WHERE r.competition_id = ? AND r.status = 'confirmed' ORDER BY ${buildOrderBy(config)}`).bind(competitionId).all<Row>();
     const rows = registrations.results || []; let order = 1; let session = 1; let venue = 1; let currentEventId = ''; const statements: D1PreparedStatement[] = [];
-    // 每个项目的场地数：优先取该项目的独立配置，否则回退全局 venueCount。
-    const venueCountFor = (eventId: string): number => {
+    // 每个项目的场地数：优先取该项目的独立配置。
+    // 未配置时：计数赛回退全局 venueCount；非计数赛（花样/规定/民族跳绳操）默认 1 场地
+    //（保持"一个场次一人/一组"的原行为，但管理员可自由改成任意场地数）。
+    const venueCountFor = (eventId: string, category: string): number => {
       const n = config.eventVenues[eventId];
-      return Number.isInteger(n) && n >= 1 && n <= 100 ? n : venueCount;
+      if (Number.isInteger(n) && n >= 1 && n <= 100) return n;
+      return category === '计数赛' ? venueCount : 1;
     };
     for (const registration of rows) {
       // 切换项目时，无论上一项目使用了多少场地，均从下一场次的 1 号场地重新开始。
@@ -1371,13 +1374,13 @@ export async function generateOrderBook(request: Request, env: Env, actor: Sessi
         venue = 1;
       }
       currentEventId = String(registration.event_id);
-      const eventVenueCount = venueCountFor(currentEventId);
+      const category = String(registration.category || '');
+      const eventVenueCount = venueCountFor(currentEventId, category);
       const label = `${session}-${venue}`;
       statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO order_book_entries (id,order_book_id,registration_id,competition_id,event_id,event_name,group_id,group_name,start_order,session_label,session_number,venue_number,bib_number,club_id,club_name,athletes,coach_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(crypto.randomUUID(),orderBookId,registration.id,competitionId,registration.event_id,registration.event_name,registration.group_id,registration.group_name,order,label,session,venue,label,registration.club_id,registration.club_name,registration.athletes,registration.coach_name));
       order += 1;
-      // 非计数赛（花样赛 / 规定赛 / 民族跳绳操）逐个上场打分：一个场次只排一个队伍，
-      // 因此插完这条立刻进入下一场次，场地回到 1 号。
-      if (String(registration.category || '') !== '计数赛') { session += 1; venue = 1; continue; }
+      // 所有项目统一按各自场地数轮询：本项目场地用满后进入下一场次、场地回到 1 号。
+      // 非计数赛未配置场地数时 eventVenueCount 默认 1，效果仍是"一场次一人/一组"。
       venue += 1;
       if (venue > eventVenueCount) { session += 1; venue = 1; }
     }

@@ -748,32 +748,29 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                 <button type="button"
                   onClick={() => setConfig(c => c ? { ...c, eventVenues: {} } : c)}
                   className="text-xs text-blue-600 hover:text-blue-800 hover:underline">
-                  全部恢复默认（{venueCount} 场地）
+                  全部恢复默认
                 </button>
               </div>
               <p className="text-xs text-slate-400 mb-2">
-                计数赛可单独指定本项目并行场地数；留空表示使用上方全局「比赛场地数」。
-                花样赛 / 规定赛 / 民族跳绳操为逐人打分项目，固定每场次 1 人（组），不受此设置影响。
+                每个项目都可自由指定并行场地数（1-100）。计数赛默认用上方全局「比赛场地数」；
+                花样赛 / 规定赛 / 民族跳绳操默认 1 场地（一场次一人/一组）。改动后点「保存配置」并「重新生成」生效。
               </p>
               <div className="space-y-1.5 max-h-64 overflow-auto">
                 {projectList.map(p => {
                   const isCount = p.category === '计数赛';
                   const override = config?.eventVenues?.[p.id];
+                  const defaultValue = isCount ? venueCount : 1;
                   return (
                     <div key={p.id} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
                       <span className="text-sm text-slate-700 flex-1 truncate" title={p.name}>{p.name}</span>
                       {!isCount && <Badge className="bg-purple-50 text-purple-600 border-purple-200 text-[10px]">{p.category || '非计数赛'}</Badge>}
-                      {isCount ? (
-                        <Input type="number" min={1} max={100}
-                          value={override ?? venueCount}
-                          onChange={e => {
-                            const n = Math.max(1, Math.min(100, +e.target.value || 1));
-                            setConfig(c => c ? { ...c, eventVenues: { ...(c.eventVenues || {}), [p.id]: n } } : c);
-                          }}
-                          className="w-16 h-8 text-sm" />
-                      ) : (
-                        <span className="text-xs text-purple-600 whitespace-nowrap">固定 1 场地</span>
-                      )}
+                      <Input type="number" min={1} max={100}
+                        value={override ?? defaultValue}
+                        onChange={e => {
+                          const n = Math.max(1, Math.min(100, +e.target.value || 1));
+                          setConfig(c => c ? { ...c, eventVenues: { ...(c.eventVenues || {}), [p.id]: n } } : c);
+                        }}
+                        className="w-16 h-8 text-sm" />
                     </div>
                   );
                 })}
