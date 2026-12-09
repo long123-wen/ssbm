@@ -210,15 +210,20 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     if (max === null) return null;
     return { max, used, unit: isTeamEvent ? '队次' : '人' };
   };
-  // 分组是否已满：组合限报优先（集体项目支持具体组别），再叠加旧 limit_configs
-  const isGroupFull = (grp: EventGroup): boolean => {
+  /**
+   * 分组是否已满。
+   * @param forSubmit 提交清单时的最终校验：used 已含本清单自身，只有「超过」上限才算违规（>max）；
+   *                  添加项目时为避免再加一个超限，用「达到」上限即拦截（>=max）。
+   */
+  const isGroupFull = (grp: EventGroup, forSubmit = false): boolean => {
     const ev = events.find(e => e.id === grp.eventId);
     const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
+    const cmp = forSubmit ? (used: number, max: number) => used > max : (used: number, max: number) => used >= max;
     const combo = comboForGroup(grp);
-    if (combo && combo.used >= combo.max) return true;
+    if (combo && cmp(combo.used, combo.max)) return true;
     const max = limitOf('group', grp.id);
     if (max === null) return false;
-    if (isTeamEvent) return myTeamEntryCount('group', grp.id) >= max;
+    if (isTeamEvent) return cmp(myTeamEntryCount('group', grp.id), max);
     return grp.currentCount >= max;
   };
   /**
@@ -254,7 +259,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       return used >= max;
     }
     const gs = groupsMap[eventId] || [];
-    return gs.length > 0 && gs.every(isGroupFull);
+    return gs.length > 0 && gs.every(g => isGroupFull(g));
   };
 
   /**
@@ -567,7 +572,9 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       const pending = [] as typeof tempRegs;
       for (const reg of tempRegs) {
         const grp = (groupsMap[reg.eventId] || []).find(g => g.id === reg.groupId);
-        if (!adminEditUnlocked && grp && isGroupFull(grp)) {
+        // 提交用 forSubmit：used 已含本清单自身，仅当整份清单超过上限才拦截；
+        // 否则「限 2 队、清单正好 2 队」会被误判为已满而无法提交。
+        if (!adminEditUnlocked && grp && isGroupFull(grp, true)) {
           failedItems.push(`「${reg.athletes.map(a => a.name).join('、')}-${reg.eventName}」分组已满`);
           continue;
         }
