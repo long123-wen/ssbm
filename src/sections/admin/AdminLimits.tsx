@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Save, AlertTriangle, Shield, Flag, Layers, Loader2, UserCheck, Trash2, Pencil, Plus, Users } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { Save, AlertTriangle, Shield, Flag, Layers, Loader2, UserCheck, Trash2, Pencil, Plus, Users, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,6 +13,71 @@ import type { Event, EventGroup, TeamEventLimit } from '@/types';
 
 interface Props { competitionId: string }
 
+interface Option { value: string; label: string }
+
+/** 多选下拉：支持勾选多项 + 全选/清空 */
+function MultiSelect({ options, selected, onChange, placeholder, disabled }: {
+  options: Option[];
+  selected: string[];
+  onChange: (v: string[]) => void;
+  placeholder: string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+  const toggle = (v: string) =>
+    onChange(selected.includes(v) ? selected.filter(x => x !== v) : [...selected, v]);
+  const allSelected = options.length > 0 && selected.length === options.length;
+  const label = selected.length === 0
+    ? placeholder
+    : selected.length === 1
+      ? (options.find(o => o.value === selected[0])?.label || '已选 1 项')
+      : `已选 ${selected.length} 项`;
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => !disabled && setOpen(o => !o)}
+        className={`mt-1 w-full h-9 rounded-md border border-slate-200 bg-white text-sm px-2 text-left flex items-center justify-between gap-2 ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-emerald-400'}`}
+      >
+        <span className={`truncate ${selected.length === 0 ? 'text-slate-400' : 'text-slate-700'}`}>{label}</span>
+        <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+      </button>
+      {open && (
+        <div className="absolute z-50 mt-1 w-full min-w-[260px] rounded-md border border-slate-200 bg-white shadow-lg">
+          <div className="flex items-center gap-3 px-3 py-2 border-b border-slate-100">
+            <button type="button" className="text-xs text-blue-600 hover:underline" onClick={() => onChange(options.map(o => o.value))}>全选</button>
+            <button type="button" className="text-xs text-slate-500 hover:underline" onClick={() => onChange([])}>清空</button>
+            <span className="ml-auto text-[11px] text-slate-400">{allSelected ? '已全选' : `${selected.length}/${options.length}`}</span>
+          </div>
+          <div className="max-h-64 overflow-y-auto py-1">
+            {options.length === 0 && <p className="px-3 py-2 text-xs text-slate-400">暂无可选项</p>}
+            {options.map(o => (
+              <label key={o.value} className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="accent-emerald-500"
+                  checked={selected.includes(o.value)}
+                  onChange={() => toggle(o.value)}
+                />
+                <span className="truncate">{o.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminLimits({ competitionId }: Props) {
   const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState<Event[]>([]);
@@ -24,9 +89,9 @@ export default function AdminLimits({ competitionId }: Props) {
   const [perPersonForm, setPerPersonForm] = useState({ maxIndividualEvents: undefined as number | undefined, maxTeamEvents: undefined as number | undefined });
   const [savingPerPerson, setSavingPerPerson] = useState(false);
 
-  // 组合限报表单（全局规则，不区分队伍）
-  const [selEvent, setSelEvent] = useState('');
-  const [selGroup, setSelGroup] = useState('');
+  // 组合限报表单（全局规则，多选批量）
+  const [selEvents, setSelEvents] = useState<string[]>([]);
+  const [selGroups, setSelGroups] = useState<string[]>([]);
   const [limitValue, setLimitValue] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savingCombo, setSavingCombo] = useState(false);
@@ -63,10 +128,61 @@ export default function AdminLimits({ competitionId }: Props) {
     });
   }, [competitionId]);
 
-  const selEventObj = events.find(e => e.id === selEvent);
   const isTeamEvent = (ev?: Event): boolean => !!ev && (ev.isIndividual === false || Number(ev.maxAthletes) > 1);
-  const eventGroups = allGroups.filter(g => g.eventId === selEvent);
-  const unit = isTeamEvent(selEventObj) ? '队次' : '人';
+
+  // 项目选项（团体项目加标注）
+  const eventOptions: Option[] = useMemo(
+    () => events.map(ev => ({ value: ev.id, label: `${ev.name}${isTeamEvent(ev) ? '（集体）' : ''}` })),
+    [events],
+  );
+
+  // 组别选项：所选「个人项目」下所有组别的并集（集体项目按整项目计，无需组别）
+  const groupOptions: Option[] = useMemo(() => {
+    const ids = new Set<string>();
+    for (const eid of selEvents) {
+      const ev = events.find(e => e.id === eid);
+      if (ev && !isTeamEvent(ev)) {
+        for (const g of allGroups.filter(g => g.eventId === eid)) ids.add(g.id);
+      }
+    }
+    return [...ids].map(gid => {
+      const g = allGroups.find(x => x.id === gid)!;
+      const ev = events.find(e => e.id === g.eventId);
+      return { value: gid, label: `${ev?.name || ''} · ${g.name}` };
+    });
+  }, [selEvents, allGroups, events]);
+
+  // 项目变化后，剔除已不属于所选项目的组别
+  useEffect(() => {
+    const valid = new Set(groupOptions.map(o => o.value));
+    setSelGroups(prev => {
+      const next = prev.filter(g => valid.has(g));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [groupOptions]);
+
+  const hasIndividualSelected = selEvents.some(eid => {
+    const ev = events.find(e => e.id === eid);
+    return ev && !isTeamEvent(ev);
+  });
+
+  // 根据所选项目+组别，预览将生成的规则（集体项目=整项目一条；个人项目=每个有效组别一条）
+  const previewRules = useMemo(() => {
+    const rules: { eventId: string; groupId: string; label: string }[] = [];
+    for (const eid of selEvents) {
+      const ev = events.find(e => e.id === eid);
+      if (!ev) continue;
+      if (isTeamEvent(ev)) {
+        rules.push({ eventId: eid, groupId: '', label: `${ev.name}（集体 · 整项目）` });
+      } else {
+        for (const gid of selGroups) {
+          const grp = allGroups.find(g => g.id === gid && g.eventId === eid);
+          if (grp) rules.push({ eventId: eid, groupId: gid, label: `${ev.name} · ${grp.name}` });
+        }
+      }
+    }
+    return rules;
+  }, [selEvents, selGroups, events, allGroups]);
 
   // 当前已报数量参考：全局规则按队计数，这里展示「各队中该维度的最高已报数」
   const comboTopCount = (eventId: string, groupId: string): number => {
@@ -84,48 +200,31 @@ export default function AdminLimits({ competitionId }: Props) {
   };
 
   const resetForm = () => {
-    setSelEvent(''); setSelGroup(''); setLimitValue(''); setEditingId(null);
-  };
-
-  const onSelectEvent = (eventId: string) => {
-    setSelEvent(eventId);
-    setSelGroup('');
-    const ev = events.find(e => e.id === eventId);
-    // 集体项目 groupId 固定为空，切换项目时即可定位已有配置；个人项目等选完组别再定位
-    if (isTeamEvent(ev)) {
-      const existing = limits.find(l => l.eventId === eventId && l.groupId === '');
-      setLimitValue(existing ? String(existing.maxRegistrations) : '');
-      setEditingId(existing?.id ?? null);
-    } else {
-      setLimitValue('');
-      setEditingId(null);
-    }
-  };
-
-  const onSelectGroup = (groupId: string) => {
-    setSelGroup(groupId);
-    const existing = limits.find(l => l.eventId === selEvent && l.groupId === groupId);
-    if (existing) {
-      setLimitValue(String(existing.maxRegistrations));
-      setEditingId(existing.id);
-    } else {
-      setLimitValue('');
-      setEditingId(null);
-    }
+    setSelEvents([]); setSelGroups([]); setLimitValue(''); setEditingId(null);
   };
 
   const saveCombo = async () => {
-    if (!selEvent) { toast.error('请选择项目'); return; }
-    const teamEvent = isTeamEvent(selEventObj);
-    const groupId = teamEvent ? '' : selGroup;
-    if (!teamEvent && !selGroup) { toast.error('个人项目请选择组别'); return; }
+    if (selEvents.length === 0) { toast.error('请至少选择一个项目'); return; }
+    if (hasIndividualSelected && selGroups.length === 0) { toast.error('个人项目请至少选择一个组别'); return; }
+    if (previewRules.length === 0) { toast.error('没有可保存的规则，请检查项目和组别选择'); return; }
     const max = Number(limitValue);
     if (!Number.isInteger(max) || max <= 0) { toast.error('请填写大于 0 的整数上限'); return; }
     setSavingCombo(true);
     try {
-      await teamEventLimitStore.set(competitionId, selEvent, groupId, max);
+      // 顺序写入：teamEventLimitStore.set 内部读取带缓存，并行会导致「已存在规则」被误判为新增而 UNIQUE 冲突
+      let ok = 0;
+      let fail = 0;
+      for (const r of previewRules) {
+        try {
+          await teamEventLimitStore.set(competitionId, r.eventId, r.groupId, max);
+          ok++;
+        } catch {
+          fail++;
+        }
+      }
       await reload();
-      toast.success(editingId ? '限报规则已更新' : '限报规则已保存');
+      if (fail > 0) toast.error(`已保存 ${ok} 条，失败 ${fail} 条`);
+      else toast.success(editingId ? `已更新，共保存 ${ok} 条限报规则` : `已批量保存 ${ok} 条限报规则`);
       resetForm();
     } catch (e: any) {
       toast.error('保存失败：' + (e.message || '未知错误'));
@@ -135,8 +234,8 @@ export default function AdminLimits({ competitionId }: Props) {
   };
 
   const editCombo = (l: TeamEventLimit) => {
-    setSelEvent(l.eventId);
-    setSelGroup(l.groupId);
+    setSelEvents([l.eventId]);
+    setSelGroups(l.groupId ? [l.groupId] : []);
     setLimitValue(String(l.maxRegistrations));
     setEditingId(l.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -147,7 +246,6 @@ export default function AdminLimits({ competitionId }: Props) {
     try {
       await teamEventLimitStore.remove(l.id, competitionId);
       await reload();
-      if (editingId === l.id) resetForm();
       toast.success('已取消该限报规则');
     } catch (e: any) {
       toast.error('操作失败：' + (e.message || '未知错误'));
@@ -245,72 +343,84 @@ export default function AdminLimits({ competitionId }: Props) {
         </CardContent>
       </Card>
 
-      {/* === 项目×组别 组合限报（全局规则） === */}
+      {/* === 项目×组别 组合限报（全局规则，多选批量） === */}
       <div>
         <h3 className="text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
           <Layers className="w-4 h-4 text-blue-500" /> 项目 × 组别 组合限报
         </h3>
         <p className="text-xs text-slate-400 mb-3">
-          一条规则对所有队伍生效：个人项目限「每队在该组别最多几人」，集体项目限「每队在该项目最多几队次」。各队伍之间独立计数、互不影响。
+          项目和组别均可多选、全选；批量生成规则。集体项目按整项目计（无需选组别），个人项目按所选组别生成。一条规则对所有队伍生效，各队独立计数、互不影响。
         </p>
 
         <Card className="border-blue-200">
           <CardContent className="p-4 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <Label className="text-xs text-slate-500">项目 <span className="text-red-500">*</span></Label>
-                <select
-                  className="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white text-sm px-2 text-slate-700"
-                  value={selEvent}
-                  onChange={e => onSelectEvent(e.target.value)}
-                >
-                  <option value="">请选择项目</option>
-                  {events.map(ev => <option key={ev.id} value={ev.id}>{ev.name}{isTeamEvent(ev) ? '（集体）' : ''}</option>)}
-                </select>
+                <Label className="text-xs text-slate-500">项目（可多选/全选） <span className="text-red-500">*</span></Label>
+                <MultiSelect
+                  options={eventOptions}
+                  selected={selEvents}
+                  onChange={setSelEvents}
+                  placeholder="请选择项目"
+                />
               </div>
               <div>
                 <Label className="text-xs text-slate-500">
-                  组别 {!isTeamEvent(selEventObj) && <span className="text-red-500">*</span>}
+                  组别（可多选/全选）{hasIndividualSelected && <span className="text-red-500"> *</span>}
                 </Label>
-                {isTeamEvent(selEventObj) ? (
+                {!hasIndividualSelected ? (
                   <div className="mt-1 h-9 flex items-center px-2 text-sm text-slate-400 bg-slate-50 rounded-md border border-slate-200">
-                    集体项目按整项目计
+                    {selEvents.length === 0 ? '先选择项目' : '所选均为集体项目，无需选组别'}
                   </div>
                 ) : (
-                  <select
-                    className="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white text-sm px-2 text-slate-700"
-                    value={selGroup}
-                    onChange={e => onSelectGroup(e.target.value)}
-                    disabled={!selEvent}
-                  >
-                    <option value="">请选择组别</option>
-                    {eventGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                  </select>
+                  <MultiSelect
+                    options={groupOptions}
+                    selected={selGroups}
+                    onChange={setSelGroups}
+                    placeholder="请选择组别"
+                  />
                 )}
               </div>
               <div>
-                <Label className="text-xs text-slate-500">每队上限（{unit}） <span className="text-red-500">*</span></Label>
+                <Label className="text-xs text-slate-500">每队上限（人/队次） <span className="text-red-500">*</span></Label>
                 <Input
                   type="number" min={1} placeholder="不限"
                   className="mt-1 h-9 w-full"
                   value={limitValue}
                   onChange={e => setLimitValue(e.target.value)}
                 />
+                <p className="text-[10px] text-slate-400 mt-1">个人项目=人，集体项目=队次</p>
               </div>
             </div>
+
+            {/* 规则预览 */}
+            <div className="rounded-md bg-slate-50 border border-slate-200 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-600">将生成 <strong className="text-blue-600">{previewRules.length}</strong> 条限报规则</span>
+                {editingId && <button type="button" className="text-xs text-slate-500 hover:underline" onClick={resetForm}>取消编辑</button>}
+              </div>
+              {previewRules.length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                  {previewRules.slice(0, 30).map((r, i) => (
+                    <Badge key={`${r.eventId}-${r.groupId}-${i}`} variant="outline" className="text-[11px]">{r.label}</Badge>
+                  ))}
+                  {previewRules.length > 30 && <Badge variant="outline" className="text-[11px]">…另有 {previewRules.length - 30} 条</Badge>}
+                </div>
+              ) : (
+                <p className="mt-1 text-[11px] text-slate-400">选择项目（及个人项目的组别）后显示将生成的规则</p>
+              )}
+            </div>
+
             <div className="flex items-center justify-between border-t border-slate-100 pt-3">
               <span className="text-xs text-slate-400">
-                {selEvent
-                  ? <>当前各队最高已报：<strong className="text-slate-700">{comboTopCount(selEvent, isTeamEvent(selEventObj) ? '' : selGroup)} {unit}</strong></>
-                  : '选择项目后显示当前各队最高已报数量'}
+                {selEvents.length > 0
+                  ? <>已选项目 {selEvents.length} 个，组别 {selGroups.length} 个</>
+                  : '项目和组别均支持多选与全选'}
               </span>
-              <div className="flex items-center gap-2">
-                {editingId && <Button size="sm" variant="ghost" onClick={resetForm}>取消编辑</Button>}
-                <Button size="sm" onClick={saveCombo} disabled={savingCombo} className="gap-1.5 bg-blue-600 hover:bg-blue-700">
-                  {savingCombo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                  {editingId ? '更新限报' : '添加限报'}
-                </Button>
-              </div>
+              <Button size="sm" onClick={saveCombo} disabled={savingCombo} className="gap-1.5 bg-blue-600 hover:bg-blue-700">
+                {savingCombo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                {editingId ? '更新限报' : '批量添加限报'}
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -338,11 +448,9 @@ export default function AdminLimits({ competitionId }: Props) {
                         </Badge>
                         <Flag className="w-4 h-4 text-green-500 shrink-0" />
                         <span className="text-sm text-slate-700 truncate max-w-[200px]" title={ev?.name}>{ev?.name || l.eventId}</span>
-                        <span className="text-slate-300">/</span>
-                        {teamEvent ? (
-                          <span className="text-xs text-slate-500">整个项目（队次）</span>
-                        ) : (
-                          <span className="text-xs text-slate-500" title={grp?.name}>{grp?.name || l.groupId || '全部组别'}</span>
+                        {!teamEvent && <span className="text-slate-300">/</span>}
+                        {!teamEvent && (
+                          <span className="text-xs text-slate-500" title={grp?.name}>{grp?.name || l.groupId}</span>
                         )}
                       </div>
                       <Badge variant={full ? 'destructive' : 'outline'} className="text-[11px] shrink-0">
@@ -371,8 +479,8 @@ export default function AdminLimits({ competitionId }: Props) {
             <p><strong>限报校验规则：</strong></p>
             <ul className="list-disc pl-4 space-y-0.5">
               <li>每人限报项数：限制每名运动员可报个人/集体项目的最大项数（顶部紫色卡片）</li>
-              <li>项目×组别组合限报：一条规则对所有队伍生效，个人项目限每队该组别人数，集体项目限每队该项目队次</li>
-              <li>各队伍独立计数、互不影响：A 队报满不会阻止 B 队报名</li>
+              <li>项目×组别组合限报：可多选项目/组别批量生成，一条规则对所有队伍生效</li>
+              <li>个人项目限每队该组别人数，集体项目限每队该项目队次；各队伍独立计数、互不影响</li>
               <li>任一超限即阻止报名，并提示具体原因</li>
             </ul>
           </div>
