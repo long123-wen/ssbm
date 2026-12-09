@@ -223,6 +223,7 @@ async function assertLimits(
   // 队伍身份优先 team_profile_id，旧数据无队伍时回退 club_id，与 D1 触发器保持一致。
   const individualEvent = event.is_individual !== false && Number(event.is_individual) !== 0;
   const scopeTarget = input.teamProfileId || clubId;
+  const exclusionKey = excludeRegistrationIds.join(',');
   const limitsKey = `${input.competitionId}:${input.eventId}:${input.groupId}:${scopeTarget}`;
   let limits = cache?.limits.get(limitsKey);
   if (!limits) {
