@@ -67,7 +67,7 @@ const AUDIO_TYPES = new Set([
   'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac',
   'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/ogg', 'audio/flac', 'audio/x-flac',
 ]);
-const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 24 * 1024 * 1024;
 const MAX_USERNAME_LENGTH = 100;
 const MAX_PASSWORD_LENGTH = 256;
 
@@ -253,10 +253,97 @@ async function storage(request: Request, env: Env, id: string, segments: string[
     headers.set('Cache-Control', isPublicNotice ? 'public, max-age=60' : 'private, max-age=300');
     headers.set('X-Robots-Tag', 'noindex, nofollow');
     if (object.httpEtag) headers.set('ETag', object.httpEtag);
+    headers.set('Accept-Ranges', 'bytes');
+    /**
+     * Range 支持（音频拖动进度条 / 边下边播必需）。
+     * 不支持 Range 时，浏览器播放 20MB 音乐要等整个文件下载完才出声，
+     * 用户会误以为「上传慢 / 卡死」。这里按单段 Range 返回 206。
+     */
+    const rangeHeader = request.headers.get('Range');
+    if (rangeHeader) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+      if (!match) throw new HttpError(416, 'Invalid Range header', 'INVALID_RANGE');
+      const rawStart = match[1];
+      const rawEnd = match[2];
+      let start: number;
+      let end: number;
+      if (!rawStart) {
+        // bytes=-N → 最后 N 字节
+        const suffix = Number(rawEnd || 0);
+        if (!suffix) throw new HttpError(416, 'Invalid Range header', 'INVALID_RANGE');
+        start = Math.max(0, object.size - suffix);
+        end = object.size - 1;
+      } else {
+        start = Number(rawStart);
+        end = rawEnd ? Math.min(Number(rawEnd), object.size - 1) : object.size - 1;
+      }
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= object.size) {
+        headers.set('Content-Range', `bytes */${object.size}`);
+        throw new HttpError(416, 'Range not satisfiable', 'INVALID_RANGE');
+      }
+      const ranged = await env.REGISTRATION_MEDIA.get(key, { range: { offset: start, length: end - start + 1 } });
+      if (!ranged || !ranged.body) throw new HttpError(404, 'Object not found', 'OBJECT_NOT_FOUND');
+      headers.set('Content-Range', `bytes ${start}-${end}/${object.size}`);
+      headers.set('Content-Length', String(end - start + 1));
+      return new Response(ranged.body, { status: 206, headers });
+    }
     return new Response(object.body, { status: 200, headers });
   }
 
   const actor = await requireSession(request, env);
+  const url = new URL(request.url);
+  /**
+   * 分片上传合并：前端把大文件切成多片并发上传（单连接上行被限速到约 16KB/s，
+   * 4 路并发可提速 10 倍），全部到位后调用本端点，把分片按顺序拼接成最终对象。
+   * 分片本身走下面的普通 PUT，落到 <最终路径>/.uploads/<uploadId>/<序号>。
+   */
+  if (request.method === 'POST' && url.searchParams.has('complete')) {
+    const session = actor;
+    const pathOnly = key.slice(bucket.length + 1);
+    const ownerSegment = storageOwnerSegment(pathOnly);
+    if (!ownerSegment) throw new HttpError(400, 'Invalid object key', 'INVALID_OBJECT_KEY');
+    if (session.role === 'club' && ownerSegment !== session.userId) {
+      throw new HttpError(403, 'You do not have access to this resource', 'FORBIDDEN_RESOURCE');
+    }
+    const uploadId = (url.searchParams.get('upload') || '').trim();
+    const parts = Number(url.searchParams.get('parts') || '0');
+    const totalBytes = Number(url.searchParams.get('bytes') || '0');
+    const mime = (url.searchParams.get('mime') || '').split(';')[0].trim().toLowerCase();
+    if (!/^[a-zA-Z0-9_-]{6,80}$/.test(uploadId) || !Number.isInteger(parts) || parts < 1 || parts > 512) {
+      throw new HttpError(400, 'Invalid multipart complete parameters', 'INVALID_UPLOAD');
+    }
+    if (!AUDIO_TYPES.has(mime)) throw new HttpError(415, 'Invalid audio type', 'INVALID_AUDIO_TYPE');
+    if (!totalBytes || totalBytes > MAX_AUDIO_BYTES) throw new HttpError(413, 'Invalid audio size', 'AUDIO_TOO_LARGE');
+    // 逐个读取分片（R2 内部读取，速度极快），按序号拼装。
+    const chunkPrefix = `${key}/.uploads/${uploadId}/`;
+    const chunks: Uint8Array[] = [];
+    let assembled = 0;
+    for (let i = 0; i < parts; i++) {
+      const part = await env.REGISTRATION_MEDIA.get(`${chunkPrefix}${i}`);
+      if (!part) throw new HttpError(409, `Missing upload part ${i + 1}/${parts}, please retry`, 'UPLOAD_PART_MISSING');
+      const buf = new Uint8Array(await part.arrayBuffer());
+      assembled += buf.byteLength;
+      if (assembled > MAX_AUDIO_BYTES) throw new HttpError(413, 'Audio exceeds 24 MiB', 'AUDIO_TOO_LARGE');
+      chunks.push(buf);
+    }
+    if (assembled !== totalBytes) {
+      throw new HttpError(409, 'Uploaded size mismatch, please retry', 'UPLOAD_SIZE_MISMATCH');
+    }
+    const merged = new Uint8Array(assembled);
+    let offset = 0;
+    for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+    await env.REGISTRATION_MEDIA.put(key, merged, {
+      httpMetadata: { contentType: mime, cacheControl: 'private, max-age=300' },
+      customMetadata: { uploadedBy: session.userId, actorRole: session.role },
+    });
+    // 异步清理分片，不阻塞响应。
+    waitUntil((async () => {
+      for (let i = 0; i < parts; i++) await env.REGISTRATION_MEDIA.delete(`${chunkPrefix}${i}`).catch(() => {});
+      await audit(env, id, request, session, 'storage.complete', bucket, key, { bytes: assembled, mime, parts });
+    })());
+    return jsonResponse(request, env, id, { data: { bucket, path: key.slice(bucket.length + 1), bytes: assembled }, error: null });
+  }
+
   if (request.method === 'PUT') {
     // Writes also enforce club ownership: path's first segment must match the
     // club session's userId. Admins can write on behalf of any club.
@@ -269,6 +356,15 @@ async function storage(request: Request, env: Env, id: string, segments: string[
     if (session.role === 'club' && ownerSegment !== session.userId) {
       throw new HttpError(403, 'You do not have access to this resource', 'FORBIDDEN_RESOURCE');
     }
+    // 分片上传模式：把这一片写到 .uploads/<uploadId>/<序号>，不直接覆盖最终对象。
+    const uploadId = url.searchParams.get('upload');
+    const partIndex = url.searchParams.get('part');
+    const targetKey = uploadId && partIndex !== null
+      ? `${key}/.uploads/${uploadId}/${partIndex}`
+      : key;
+    if (targetKey !== key && (!/^[a-zA-Z0-9_-]{6,80}$/.test(uploadId) || !/^\d{1,3}$/.test(partIndex))) {
+      throw new HttpError(400, 'Invalid upload part parameters', 'INVALID_UPLOAD');
+    }
     const mime = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     // event-music/ 前缀只收音频；其余路径只收图片。
     const isMusic = pathOnly.startsWith(MUSIC_PATH_PREFIX);
@@ -279,15 +375,24 @@ async function storage(request: Request, env: Env, id: string, segments: string[
       throw new HttpError(415, 'Only JPEG, PNG, WebP, GIF and AVIF images are accepted', 'INVALID_IMAGE_TYPE');
     }
     const declaredLength = Number(request.headers.get('Content-Length') || '0');
-    if (declaredLength > maxBytes) throw new HttpError(413, isMusic ? 'Audio exceeds 20 MiB' : 'Image exceeds 10 MiB', isMusic ? 'AUDIO_TOO_LARGE' : 'IMAGE_TOO_LARGE');
-    const bytes = await request.arrayBuffer();
-    if (!bytes.byteLength || bytes.byteLength > maxBytes) throw new HttpError(413, isMusic ? 'Audio must be between 1 byte and 20 MiB' : 'Image must be between 1 byte and 10 MiB', isMusic ? 'AUDIO_TOO_LARGE' : 'IMAGE_TOO_LARGE');
-    await env.REGISTRATION_MEDIA.put(key, bytes, {
+    if (declaredLength > maxBytes) throw new HttpError(413, isMusic ? 'Audio exceeds 24 MiB' : 'Image exceeds 10 MiB', isMusic ? 'AUDIO_TOO_LARGE' : 'IMAGE_TOO_LARGE');
+    /**
+     * 大文件走流式写入：request.body 直接作为 ReadableStream 交给 R2，
+     * 不再 await request.arrayBuffer() 把整个文件读进 Worker 内存。
+     * - 内存占用从 O(文件大小) 降到常量，20MB+ 音乐不会触发 Worker 内存压力
+     * - 省掉一次完整拷贝，首字节响应更快
+     * 长度校验仍依赖 Content-Length（浏览器上传 Blob/File 一定会带）。
+     */
+    if (!declaredLength || declaredLength <= 0) {
+      throw new HttpError(411, 'Content-Length header is required', 'LENGTH_REQUIRED');
+    }
+    if (!request.body) throw new HttpError(413, 'Request body is empty', isMusic ? 'AUDIO_TOO_LARGE' : 'IMAGE_TOO_LARGE');
+    await env.REGISTRATION_MEDIA.put(targetKey, request.body, {
       httpMetadata: { contentType: mime, cacheControl: 'private, max-age=300' },
       customMetadata: { uploadedBy: actor.userId, actorRole: actor.role },
     });
-    waitUntil(audit(env, id, request, actor, 'storage.put', bucket, key, { bytes: bytes.byteLength, mime }));
-    return jsonResponse(request, env, id, { data: { bucket, path: key.slice(bucket.length + 1) }, error: null });
+    waitUntil(audit(env, id, request, actor, targetKey === key ? 'storage.put' : 'storage.part', bucket, targetKey, { bytes: declaredLength, mime }));
+    return jsonResponse(request, env, id, { data: { bucket, path: targetKey.slice(bucket.length + 1) }, error: null });
   }
   if (request.method === 'DELETE') {
     // Deletes also enforce club ownership.
