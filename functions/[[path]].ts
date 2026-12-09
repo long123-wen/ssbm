@@ -62,13 +62,25 @@ import {
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+/** 自备音乐：MP3 / WAV / M4A / AAC / OGG / FLAC */
+const AUDIO_TYPES = new Set([
+  'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac',
+  'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/ogg', 'audio/flac', 'audio/x-flac',
+]);
+const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 const MAX_USERNAME_LENGTH = 100;
 const MAX_PASSWORD_LENGTH = 256;
+
+/** 自备音乐在 R2 中的路径前缀：event-music/<clubId>/<competitionId>/<eventId>/<file> */
+const MUSIC_PATH_PREFIX = 'event-music/';
 
 /** 身份证照片存放在 idcard/<clubId>/...，归属段应取第二段而不是 idcard */
 function storageOwnerSegment(pathOnly: string): string {
   const parts = pathOnly.split('/').filter(Boolean);
-  return parts[0] === 'idcard' ? (parts[1] || '') : (parts[0] || '');
+  if (parts[0] === 'idcard') return parts[1] || '';
+  // 自备音乐：event-music/<clubId>/... → 归属段取第二段
+  if (parts[0] === 'event-music') return parts[1] || '';
+  return parts[0] || '';
 }
 
 function pathSegments(request: Request): string[] {
@@ -258,11 +270,18 @@ async function storage(request: Request, env: Env, id: string, segments: string[
       throw new HttpError(403, 'You do not have access to this resource', 'FORBIDDEN_RESOURCE');
     }
     const mime = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-    if (!IMAGE_TYPES.has(mime)) throw new HttpError(415, 'Only JPEG, PNG, WebP, GIF and AVIF images are accepted', 'INVALID_IMAGE_TYPE');
+    // event-music/ 前缀只收音频；其余路径只收图片。
+    const isMusic = pathOnly.startsWith(MUSIC_PATH_PREFIX);
+    const maxBytes = isMusic ? MAX_AUDIO_BYTES : MAX_IMAGE_BYTES;
+    if (isMusic) {
+      if (!AUDIO_TYPES.has(mime)) throw new HttpError(415, 'Only MP3, WAV, M4A, AAC, OGG or FLAC audio files are accepted', 'INVALID_AUDIO_TYPE');
+    } else if (!IMAGE_TYPES.has(mime)) {
+      throw new HttpError(415, 'Only JPEG, PNG, WebP, GIF and AVIF images are accepted', 'INVALID_IMAGE_TYPE');
+    }
     const declaredLength = Number(request.headers.get('Content-Length') || '0');
-    if (declaredLength > MAX_IMAGE_BYTES) throw new HttpError(413, 'Image exceeds 10 MiB', 'IMAGE_TOO_LARGE');
+    if (declaredLength > maxBytes) throw new HttpError(413, isMusic ? 'Audio exceeds 20 MiB' : 'Image exceeds 10 MiB', isMusic ? 'AUDIO_TOO_LARGE' : 'IMAGE_TOO_LARGE');
     const bytes = await request.arrayBuffer();
-    if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE_BYTES) throw new HttpError(413, 'Image must be between 1 byte and 10 MiB', 'IMAGE_TOO_LARGE');
+    if (!bytes.byteLength || bytes.byteLength > maxBytes) throw new HttpError(413, isMusic ? 'Audio must be between 1 byte and 20 MiB' : 'Image must be between 1 byte and 10 MiB', isMusic ? 'AUDIO_TOO_LARGE' : 'IMAGE_TOO_LARGE');
     await env.REGISTRATION_MEDIA.put(key, bytes, {
       httpMetadata: { contentType: mime, cacheControl: 'private, max-age=300' },
       customMetadata: { uploadedBy: actor.userId, actorRole: actor.role },

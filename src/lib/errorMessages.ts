@@ -59,6 +59,8 @@ const COMPETITION: Record<string, string> = {
   GROUP_CAPACITY_EXCEEDED: '该组别报名人数已满',
   EVENT_ATHLETE_LIMIT: '所选运动员超过该项目名额',
   EVENT_ATHLETE_MIN: '参赛人数少于该项目要求的最少人数',
+  MUSIC_REQUIRED: '该项目需要上传伴奏音乐后才能提交报名',
+  INVALID_MUSIC_URL: '音乐文件无效，请重新上传',
 };
 
 // === 业务校验 ===
@@ -103,6 +105,8 @@ const MEDIA: Record<string, string> = {
   OBJECT_NOT_FOUND: '未找到对应的文件',
   INVALID_IMAGE_TYPE: '仅支持 JPEG、PNG、WebP、GIF、AVIF 格式的图片',
   IMAGE_TOO_LARGE: '图片大小超过 10MB 上限',
+  INVALID_AUDIO_TYPE: '仅支持 MP3、WAV、M4A、AAC、OGG、FLAC 格式的音乐',
+  AUDIO_TOO_LARGE: '音乐文件大小超过 20MB 上限',
 };
 
 // === 数据库代理 ===

@@ -21,6 +21,10 @@ export interface SplitTarget {
   groupName: string;
   /** 个人项目为 true；集合项目为 false */
   isIndividual: boolean;
+  /** 自备音乐 R2 相对路径（项目开启 requires_music 时） */
+  musicUrl?: string;
+  /** 自备音乐原始文件名（仅用于界面展示） */
+  musicFileName?: string;
 }
 
 export interface SplitRecord {
@@ -29,15 +33,21 @@ export interface SplitRecord {
   eventName: string;
   groupId: string;
   groupName: string;
+  musicUrl?: string;
+  musicFileName?: string;
 }
 
 /**
  * 把一次选人拆成一条或多条报名记录。
  * - 个人项目：每名队员一条独立记录
  * - 集合项目：所有队员装在同一条记录
+ *
+ * 自备音乐：同一份音乐会挂到本次拆分出的每一条记录上
+ * （个人项目一人一条时，队伍自备的伴奏对每个人都适用）。
  */
 export function splitSelection(target: SplitTarget, selected: SplitAthlete[]): SplitRecord[] {
   if (!selected.length) return [];
+  const music = target.musicUrl ? { musicUrl: target.musicUrl, musicFileName: target.musicFileName } : {};
   if (target.isIndividual) {
     return selected.map(a => ({
       athletes: [a],
@@ -45,6 +55,7 @@ export function splitSelection(target: SplitTarget, selected: SplitAthlete[]): S
       eventName: target.eventName,
       groupId: target.groupId,
       groupName: target.groupName,
+      ...music,
     }));
   }
   return [{
@@ -53,6 +64,7 @@ export function splitSelection(target: SplitTarget, selected: SplitAthlete[]): S
     eventName: target.eventName,
     groupId: target.groupId,
     groupName: target.groupName,
+    ...music,
   }];
 }
 

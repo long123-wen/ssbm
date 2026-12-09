@@ -53,6 +53,8 @@ export interface Event {
   /** 每队最少参赛人数（0 或不填 = 不限制）。集体套路类项目有下限，如 6-12 人 / 9-18 人 */
   minAthletes?: number;
   isIndividual: boolean;  // 是否单人项目（true=必须严格匹配组别，false=可跨低年龄组）
+  /** 是否需要参赛队自备伴奏音乐（花样类项目） */
+  requiresMusic?: boolean;
   orderIndex: number;     // 出场序号
   createdAt: string;
 }
@@ -151,6 +153,8 @@ export interface Registration {
   athletes: { athleteId: string; name: string }[];
   coachId?: string | null;
   coachName?: string;
+  /** 自备音乐文件（R2 相对路径），仅 requires_music 的项目才有 */
+  musicUrl?: string | null;
   status: 'pending' | 'confirmed' | 'rejected';
   rejectReason?: string;   // 拒绝原因（管理员填写）
   startOrder?: number;     // 出场顺序
