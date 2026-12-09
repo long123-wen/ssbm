@@ -723,16 +723,21 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     } else if (currentComp.maxTeamEvents && currentComp.maxTeamEvents > 0 && count.team >= currentComp.maxTeamEvents) {
       return true;
     }
-    // 2) 当前组别的组合限报（全局规则）：本队该组别已报 + 本次已勾选 >= 上限 → 其他人变灰。
-    //    个人项目按人数（一条=一人），集体项目按队次（一条=一队次，此处仅提示，集体由 max_athletes 管人数）。
     if (!referenceGroupId) return false;
-    const groupMax = comboLimitOf(referenceEvent.id, isIndividual ? referenceGroupId : '');
-    if (groupMax !== null) {
-      const already = isIndividual
-        ? myTeamEntryCount('group', referenceGroupId)
-        : myTeamEntryCount('event', referenceEvent.id);
-      // 已勾选的运动员本身不受影响（组件里 checked 优先），这里判断的是「再选一个是否超限」
-      if (already + referenceAthleteIds.length >= groupMax) return true;
+    // 2) 组合限报（全局规则），口径与 isGroupFull / 后端 assertLimits 一致
+    if (isIndividual) {
+      // 个人项目限的是「人数」：本队该组别已报人数 + 本次已勾选 >= 上限 → 其他人变灰
+      const groupMax = comboLimitOf(referenceEvent.id, referenceGroupId);
+      if (groupMax !== null) {
+        const already = myTeamEntryCount('group', referenceGroupId);
+        if (already + referenceAthleteIds.length >= groupMax) return true;
+      }
+    } else if (referenceSelectedGroup && !adminEditUnlocked) {
+      // 集体项目限的是「队次」（一条报名=一队，选多名队员组成一队）：
+      // 本队该组别已报满队次 → 无法再新增一队，所有未勾选运动员直接变灰。
+      // 具体组别规则优先、回退整项目（comboForGroup），与提交拦截完全同口径。
+      const combo = comboForGroup(referenceSelectedGroup);
+      if (combo && combo.used >= combo.max) return true;
     }
     // 3) 旧 limit_configs 分组维度（个人项目按全场 currentCount）
     const legacyMax = limitOf('group', referenceGroupId);
@@ -746,14 +751,15 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   const athleteQuotaText = (athleteId: string): string => {
     if (!referenceEvent || !referenceGroupId) return '已达上限';
     const isIndividual = referenceEvent.isIndividual !== false;
-    const groupMax = comboLimitOf(referenceEvent.id, isIndividual ? referenceGroupId : '');
-    if (groupMax !== null) {
-      const already = isIndividual
-        ? myTeamEntryCount('group', referenceGroupId)
-        : myTeamEntryCount('event', referenceEvent.id);
-      if (already + referenceAthleteIds.length >= groupMax) {
-        return `本队该组别限 ${groupMax} ${isIndividual ? '人' : '队次'}已满`;
+    if (isIndividual) {
+      const groupMax = comboLimitOf(referenceEvent.id, referenceGroupId);
+      if (groupMax !== null) {
+        const already = myTeamEntryCount('group', referenceGroupId);
+        if (already + referenceAthleteIds.length >= groupMax) return `本队该组别限 ${groupMax} 人已满`;
       }
+    } else if (referenceSelectedGroup && !adminEditUnlocked) {
+      const combo = comboForGroup(referenceSelectedGroup);
+      if (combo && combo.used >= combo.max) return `本队该组别限 ${combo.max} 队次已满`;
     }
     const legacyMax = limitOf('group', referenceGroupId);
     if (legacyMax !== null && isIndividual && referenceSelectedGroup
