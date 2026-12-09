@@ -27,13 +27,14 @@ type RegistrationBuildCache = {
   limitCounts: Map<string, number>;
   duplicates: Map<string, Row | null>;
   athleteQuotaCounts: Map<string, number>;
+  teamEventLimits: Map<string, Row[]>;
 };
 
 function createRegistrationBuildCache(): RegistrationBuildCache {
   return {
     competitions: new Map(), eventGroups: new Map(), clubs: new Map(), teams: new Map(),
     coaches: new Map(), athletes: new Map(), limits: new Map(), limitCounts: new Map(),
-    duplicates: new Map(), athleteQuotaCounts: new Map(),
+    duplicates: new Map(), athleteQuotaCounts: new Map(), teamEventLimits: new Map(),
   };
 }
 
@@ -271,6 +272,55 @@ async function assertLimits(
         409,
         individualEvent ? 'Registration quota has been reached' : `每队在该项目最多可报 ${max} 队次，当前已达上限`,
         'REGISTRATION_QUOTA_EXCEEDED',
+      );
+    }
+    quotaReservations?.set(reservationKey, reserved + 1);
+  }
+
+  // 队伍 × 项目 × 组别 组合限报（迁移 0020）：
+  // 个人项目 group_id=具体组别 → 该队伍该组别报名记录数（一条=一人）；
+  // 集体项目 group_id='' → 该队伍该项目报名记录数（一条=一队次）。
+  // 口径与 trg_team_event_limits_before_registration_* 触发器一致。
+  const teamKey = input.teamProfileId || clubId;
+  let comboLimits = cache?.teamEventLimits.get(input.competitionId);
+  if (!comboLimits) {
+    const result = await env.REGISTRATION_DB.prepare(
+      'SELECT team_key, event_id, group_id, max_registrations FROM team_event_limits WHERE competition_id = ?',
+    ).bind(input.competitionId).all<Row>();
+    comboLimits = result.results || [];
+    cache?.teamEventLimits.set(input.competitionId, comboLimits);
+  }
+  for (const limit of comboLimits) {
+    if (String(limit.event_id) !== input.eventId) continue;
+    const limitGroupId = String(limit.group_id || '');
+    if (limitGroupId && limitGroupId !== input.groupId) continue;
+    const max = Number(limit.max_registrations);
+    if (!Number.isFinite(max) || max <= 0) continue;
+    const exclusionSql = excludeRegistrationIds.length
+      ? ` AND r.id NOT IN (${excludeRegistrationIds.map(() => '?').join(',')})`
+      : '';
+    const countKey = `combo:${teamKey}:${input.eventId}:${limitGroupId || '*'}:${exclusionKey}`;
+    let used = cache?.limitCounts.get(countKey);
+    if (used === undefined) {
+      const row = await env.REGISTRATION_DB.prepare(`SELECT COUNT(*) AS total FROM registrations r
+        WHERE r.competition_id = ? AND r.event_id = ?
+          AND COALESCE(NULLIF(r.team_profile_id, ''), r.club_id) = ?
+          ${limitGroupId ? 'AND r.group_id = ?' : ''}
+          AND r.status IN ('pending','confirmed')${exclusionSql}`)
+        .bind(input.competitionId, input.eventId, teamKey, ...(limitGroupId ? [limitGroupId] : []), ...excludeRegistrationIds)
+        .first<Row>();
+      used = Number(row?.total || 0);
+      cache?.limitCounts.set(countKey, used);
+    }
+    const reservationKey = `combo:${teamKey}:${input.eventId}:${limitGroupId || '*'}`;
+    const reserved = quotaReservations?.get(reservationKey) || 0;
+    if (used + reserved >= max) {
+      const unit = individualEvent ? '人' : '队次';
+      const scopeLabel = limitGroupId ? '该组别' : '该项目';
+      throw new HttpError(
+        409,
+        `本队${scopeLabel}限报已达上限（每队最多 ${max} ${unit}）`,
+        'TEAM_EVENT_LIMIT_EXCEEDED',
       );
     }
     quotaReservations?.set(reservationKey, reserved + 1);
@@ -515,10 +565,17 @@ async function preloadReplaceValidationCache(
   }
 
   // 4) 赛事下全部限报配置（通常个位数）
-  const limitRows = await env.REGISTRATION_DB.prepare(
-    'SELECT scope, target_id, max_registrations FROM limit_configs WHERE competition_id = ?'
-  ).bind(competitionId).all<Row>();
+  const [limitRows, comboLimitRows] = await Promise.all([
+    env.REGISTRATION_DB.prepare(
+      'SELECT scope, target_id, max_registrations FROM limit_configs WHERE competition_id = ?'
+    ).bind(competitionId).all<Row>(),
+    env.REGISTRATION_DB.prepare(
+      'SELECT team_key, event_id, group_id, max_registrations FROM team_event_limits WHERE competition_id = ?'
+    ).bind(competitionId).all<Row>(),
+  ]);
   const allLimits = limitRows.results || [];
+  const comboLimits = comboLimitRows.results || [];
+  cache.teamEventLimits.set(competitionId, comboLimits);
 
   // 5) 逐项把「会被查询的 key」全部预填，保证后续校验不再打 D1
   for (const item of registrations) {
@@ -563,6 +620,21 @@ async function preloadReplaceValidationCache(
             : String(row.club_id) === clubId)).length
         : matched.length;
       cache.limitCounts.set(countKey, total);
+    }
+    // 组合限报（队伍×项目×组别）计数预填，口径与 assertLimits / 触发器一致
+    for (const tel of comboLimits) {
+      if (String(tel.event_id) !== item.eventId) continue;
+      const telGroupId = String(tel.group_id || '');
+      if (telGroupId && telGroupId !== item.groupId) continue;
+      const telCountKey = `combo:${scopeTarget}:${item.eventId}:${telGroupId || '*'}:${exclusionKey}`;
+      if (cache.limitCounts.has(telCountKey)) continue;
+      const total = existingRegs.filter(row => {
+        const rowTeamKey = String(row.team_profile_id || '') || String(row.club_id);
+        return rowTeamKey === scopeTarget
+          && String(row.event_id) === item.eventId
+          && (!telGroupId || String(row.group_id) === telGroupId);
+      }).length;
+      cache.limitCounts.set(telCountKey, total);
     }
   }
 }

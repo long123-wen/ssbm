@@ -70,6 +70,20 @@ export interface EventGroup {
   orderIndex: number;
 }
 
+/** 队伍 × 项目 × 组别 组合限报（迁移 0020） */
+export interface TeamEventLimit {
+  id: string;
+  competitionId: string;
+  /** 队伍身份：team_profile_id（优先）或 club_id */
+  teamKey: string;
+  eventId: string;
+  /** 个人项目=具体组别ID；集体项目='' 表示整个项目按队次限 */
+  groupId: string;
+  maxRegistrations: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // ---- 俱乐部/学校账号 ----
 export interface ClubAccount {
   id: string;

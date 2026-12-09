@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import {
   competitionStore, eventStore, groupStore,
-  athleteStore, registrationStore, limitConfigStore, liabilityAgreementStore
+  athleteStore, registrationStore, limitConfigStore, teamEventLimitStore, liabilityAgreementStore
 } from '@/lib/store';
 import { isGroupEligible } from '@/lib/groupMatcher';
 import { splitSelection, canSelectMore } from '@/lib/regSelectionSplit';
@@ -106,6 +106,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   const [groupsMap, setGroupsMap] = useState<Record<string, EventGroup[]>>({});
   // 限报配置（limit_configs）：key = `${scope}:${targetId}`，未配置的维度 = 不限
   const [limitMap, setLimitMap] = useState<Record<string, number>>({});
+  // 组合限报（team_event_limits，迁移0020）：本队 × 项目 × 组别
+  const [comboLimits, setComboLimits] = useState<Array<{ eventId: string; groupId: string; max: number }>>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -184,20 +186,38 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
     for (const r of tempRegs) if (hit(r)) add(r);
     return n;
   };
-  // 分组是否已满：集体项目按「本队已报队次」，个人项目按全场已报人数
+  // 组合限报（team_event_limits）：取本队在 eventId+groupId 上的上限，null=未配置
+  // 集体项目 groupId=''（整项目限队次），个人项目 groupId=具体组别（限人数）
+  const comboLimitOf = (eventId: string, groupId: string): number | null => {
+    const hit = comboLimits.find(l => l.eventId === eventId && l.groupId === groupId);
+    return hit && hit.max > 0 ? hit.max : null;
+  };
+  // 分组是否已满：集体项目按「本队已报队次」，个人项目按全场已报人数；叠加组合限报
   const isGroupFull = (grp: EventGroup): boolean => {
-    const max = limitOf('group', grp.id);
-    if (max === null) return false;
     const ev = events.find(e => e.id === grp.eventId);
     const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
+    // 组合限报（队伍×项目×组别）优先：集体项目 groupId=''，个人项目为具体组别
+    const comboMax = comboLimitOf(grp.eventId, isTeamEvent ? '' : grp.id);
+    if (comboMax !== null) {
+      const used = isTeamEvent ? myTeamEntryCount('event', grp.eventId) : myTeamEntryCount('group', grp.id);
+      if (used >= comboMax) return true;
+    }
+    const max = limitOf('group', grp.id);
+    if (max === null) return false;
     if (isTeamEvent) return myTeamEntryCount('group', grp.id) >= max;
     return grp.currentCount >= max;
   };
   // 项目是否已满（项目维度未配置时，看其下所有分组是否都满）
-  const isEventFull = (eventId: string): boolean => {    const max = limitOf('event', eventId);
+  const isEventFull = (eventId: string): boolean => {
+    const ev = events.find(e => e.id === eventId);
+    const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
+    // 组合限报：集体项目整项目（groupId=''）先判定，个人项目在 isGroupFull 中按组别判定
+    if (isTeamEvent) {
+      const comboMax = comboLimitOf(eventId, '');
+      if (comboMax !== null && myTeamEntryCount('event', eventId) >= comboMax) return true;
+    }
+    const max = limitOf('event', eventId);
     if (max !== null) {
-      const ev = events.find(e => e.id === eventId);
-      const isTeamEvent = ev ? (ev.isIndividual === false || Number(ev.maxAthletes) > 1) : false;
       // 集体项目：按本队已报队次判定（其他队报满不影响本队）
       if (isTeamEvent) return myTeamEntryCount('event', eventId) >= max;
       // 个人项目：按全场已报人数判定
@@ -405,6 +425,11 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       }
       setLimitMap(m);
     }).catch(() => setLimitMap({}));
+    // 加载组合限报（team_event_limits），只取本队身份的条目
+    const myTeamKey = teamProfileId || club.id;
+    teamEventLimitStore.getByCompetition(selCompId).then(all =>
+      setComboLimits(all.filter(l => l.teamKey === myTeamKey).map(l => ({ eventId: l.eventId, groupId: l.groupId, max: l.maxRegistrations })))
+    ).catch(() => setComboLimits([]));
     setReferenceEventId(null);
     setReferenceGroupId('');
     setReferenceAthleteIds([]);

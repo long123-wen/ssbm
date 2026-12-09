@@ -6,7 +6,7 @@ import { supabase, TABLES, apiAuth, apiWorkflow } from '@/lib/supabase';
 import { toast } from 'sonner';
 import type {
   Competition, Event, EventGroup, ClubAccount,
-  TeamLeader, Coach, Athlete, Registration, OrderEntry, AdminUser, TeamProfile, LimitConfig, UserRole, Gender, GroupType, RegistrationStatus, LiabilityAgreement,
+  TeamLeader, Coach, Athlete, Registration, OrderEntry, AdminUser, TeamProfile, LimitConfig, TeamEventLimit, UserRole, Gender, GroupType, RegistrationStatus, LiabilityAgreement,
 } from '@/types';
 
 // ========== 工具函数 ==========
@@ -1457,6 +1457,57 @@ export const limitConfigStore = {
   async remove(id: string, cid: string): Promise<void> {
     await supabase.from(TABLES.limit_configs).delete().eq('id', id);
     invalidate(`limit:${cid}`);
+  },
+};
+
+// ========== 队伍×项目×组别 组合限报（迁移 0020） ==========
+function mapTeamEventLimit(row: Record<string, unknown>): TeamEventLimit {
+  return {
+    id: row.id as string,
+    competitionId: row.competition_id as string,
+    teamKey: row.team_key as string,
+    eventId: row.event_id as string,
+    groupId: (row.group_id as string) || '',
+    maxRegistrations: (row.max_registrations as number) || 0,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+export const teamEventLimitStore = {
+  async getByCompetition(cid: string): Promise<TeamEventLimit[]> {
+    return cached(`team-event-limit:${cid}`, 30000, async () => {
+      const { data, error } = await supabase.from(TABLES.team_event_limits).select('*').eq('competition_id', cid);
+      if (error) { console.warn('[teamEventLimitStore]', error.message); return []; }
+      return (data || []).map(mapTeamEventLimit);
+    });
+  },
+  /** 按 队伍+项目+组别 取单条；groupId='' 表示集体项目整项目限队次 */
+  async getByTarget(cid: string, teamKey: string, eventId: string, groupId: string): Promise<TeamEventLimit | null> {
+    const all = await this.getByCompetition(cid);
+    return all.find(c => c.teamKey === teamKey && c.eventId === eventId && c.groupId === groupId) || null;
+  },
+  async set(cid: string, teamKey: string, eventId: string, groupId: string, max: number): Promise<TeamEventLimit> {
+    const existing = await this.getByTarget(cid, teamKey, eventId, groupId);
+    if (existing) {
+      const { data, error } = await supabase.from(TABLES.team_event_limits)
+        .update({ max_registrations: max, updated_at: new Date().toISOString() })
+        .eq('id', existing.id).select().single();
+      if (error) throw error;
+      invalidate(`team-event-limit:${cid}`);
+      return mapTeamEventLimit(data);
+    }
+    const { data, error } = await supabase.from(TABLES.team_event_limits)
+      .insert({ competition_id: cid, team_key: teamKey, event_id: eventId, group_id: groupId, max_registrations: max })
+      .select().single();
+    if (error) throw error;
+    invalidate(`team-event-limit:${cid}`);
+    return mapTeamEventLimit(data);
+  },
+  async remove(id: string, cid: string): Promise<void> {
+    const result = await supabase.from(TABLES.team_event_limits).delete().eq('id', id).select();
+    assertDeleted(result, '组合限报配置');
+    invalidate(`team-event-limit:${cid}`);
   },
 };
 
