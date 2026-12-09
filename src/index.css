@@ -154,13 +154,11 @@ html.no-transition *::after {
   color: hsl(var(--primary));
 }
 
-/* ── Toast 显示在屏幕正中间（报错提示要显眼，不要缩在角落） ── */
-[data-sonner-toaster][data-y-position="top"] {
-  top: 50% !important;
-  bottom: auto !important;
-  transform: translate(-50%, -50%) !important;
+/* ── Toast 显示在右下角，不遮挡页面中间内容 ── */
+[data-sonner-toaster] {
+  z-index: 60;
 }
-[data-sonner-toaster][data-y-position="top"] [data-sonner-toast] {
-  animation: none;
+[data-sonner-toaster][data-sonner-toast] {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.08);
 }
 
