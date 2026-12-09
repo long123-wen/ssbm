@@ -182,3 +182,39 @@ export function isCompetitionRegOpen(comp: {
     force_open: comp.forceOpen ?? undefined,
   }).ok;
 }
+
+/**
+ * 赛事卡片展示状态：按真实截止时间动态判定，不直接读静态 status。
+ * 解决「报名早已截止/比赛已结束，但 status 还是 open → 卡片仍显示报名中」的问题。
+ * - status=draft/closed/completed → 原样
+ * - status=open 且报名未截止（或 force_open 强制开放）→ 报名中
+ * - status=open 但报名截止已过、比赛结束日期也过了 → 已结束
+ * - status=open 但仅报名截止已过 → 已截止
+ */
+export type CompetitionDisplayStatus = 'draft' | 'open' | 'closed' | 'completed';
+export function getCompetitionDisplayStatus(
+  comp: {
+    status?: string | null;
+    registrationDeadline?: string | null;
+    endDate?: string | null;
+    forceOpen?: boolean | number | null;
+  },
+  now: Date = new Date(),
+): CompetitionDisplayStatus {
+  const status = comp.status;
+  if (status !== 'open') {
+    if (status === 'closed' || status === 'completed' || status === 'draft') return status;
+    return 'draft';
+  }
+  // status=open：报名开放中（含 force_open 强制开放）→ 报名中
+  const decision = evaluateDeadline({
+    status: 'open',
+    registration_deadline: comp.registrationDeadline ?? undefined,
+    force_open: comp.forceOpen ?? undefined,
+  }, now);
+  if (decision.ok) return 'open';
+  // 报名截止已过：若比赛结束日期也已过 → 已结束，否则已截止
+  const endAt = parseDeadlineAt(comp.endDate);
+  if (endAt && endAt.getTime() <= now.getTime()) return 'completed';
+  return 'closed';
+}

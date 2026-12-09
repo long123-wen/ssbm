@@ -8,7 +8,7 @@ import { competitionStore } from '@/lib/store';
 import ThemeToggle from '@/components/ThemeToggle';
 import ClubChangePasswordDialog from './ClubChangePasswordDialog';
 import type { Competition, ClubAccount } from '@/types';
-import { isCompetitionRegOpen } from '@/lib/deadline';
+import { isCompetitionRegOpen, getCompetitionDisplayStatus } from '@/lib/deadline';
 
 const STORAGE_KEY = 'club_selected_competition_id';
 
@@ -181,7 +181,7 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
 }
 
 function CompetitionCard({ competition: c, onSelect }: { competition: Competition; onSelect: () => void }) {
-  const st = statusLabel[c.status] || statusLabel.draft;
+  const st = statusLabel[getCompetitionDisplayStatus(c)] || statusLabel.draft;
   const isOpen = isCompetitionRegOpen(c);
 
   return (

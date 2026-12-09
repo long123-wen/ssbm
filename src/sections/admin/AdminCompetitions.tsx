@@ -12,7 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { competitionStore } from '@/lib/store';
-import { formatDeadlineValue, toDatetimeLocalValue } from '@/lib/deadline';
+import { formatDeadlineValue, toDatetimeLocalValue, getCompetitionDisplayStatus } from '@/lib/deadline';
 import { buildRegistrationUrl } from '@/lib/registrationLink';
 import type { Competition, RegistrationStatus } from '@/types';
 
@@ -138,7 +138,7 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
       ) : (
         <div className="space-y-3">
           {list.map(comp => {
-            const st = statusMap[comp.status];
+            const st = statusMap[getCompetitionDisplayStatus(comp)];
             return (
               <Card key={comp.id} className="bg-white border-0 shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-5">

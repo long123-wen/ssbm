@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { competitionStore, adminAuth } from '@/lib/store';
 import { buildRegistrationUrl } from '@/lib/registrationLink';
-import { toDatetimeLocalValue } from '@/lib/deadline';
+import { toDatetimeLocalValue, getCompetitionDisplayStatus } from '@/lib/deadline';
 import { toast } from 'sonner';
 import type { Competition } from '@/types';
 
@@ -238,7 +238,8 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
             /* 赛事列表 */
             <div className="space-y-3">
               {comps.map(comp => {
-                const st = statusMap[comp.status] || statusMap.draft;
+                const displayStatus = getCompetitionDisplayStatus(comp);
+                const st = statusMap[displayStatus] || statusMap.draft;
                 return (
                   <div
                     key={comp.id}
