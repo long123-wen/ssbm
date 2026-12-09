@@ -36,6 +36,7 @@ export interface Competition {
   maxIndividualEvents?: number;  // 每名运动员个人项目限报项数（未设置则不限）
   maxTeamEvents?: number;        // 每名运动员集体项目限报项数（未设置则不限）
   forceOpen?: boolean;           // 管理端「特殊情况强制开放」：跳过截止时间校验
+  liabilityRequired?: boolean;   // 是否需要线上签署责任书（默认 true；false 时前端不卡、后端不校验）
   createdAt: string;
   updatedAt: string;
 }

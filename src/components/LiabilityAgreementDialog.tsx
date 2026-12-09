@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import {
-  AGREEMENT_TITLE, AGREEMENT_SUBTITLE, AGREEMENT_INTRO, AGREEMENT_CLAUSES,
+  getAgreementTitle, getAgreementIntro, AGREEMENT_SUBTITLE, AGREEMENT_CLAUSES,
   AGREEMENT_CONCLUSION, AGREEMENT_VERSION, SIGNER_ROLE_OPTIONS,
 } from '@/lib/liabilityAgreement';
 import { liabilityAgreementStore } from '@/lib/store';
@@ -22,13 +22,14 @@ interface Props {
   teamProfileId: string;
   initialName?: string;
   initialRole?: string;
+  competitionName?: string;
   onClose: () => void;
   onSigned: (record: LiabilityAgreement) => void;
 }
 
 export default function LiabilityAgreementDialog({
   open, clubId, competitionId, teamProfileId,
-  initialName = '', initialRole = 'leader', onClose, onSigned,
+  initialName = '', initialRole = 'leader', competitionName, onClose, onSigned,
 }: Props) {
   const [agreed, setAgreed] = useState(false);
   const [signerName, setSignerName] = useState(initialName);
@@ -70,9 +71,9 @@ export default function LiabilityAgreementDialog({
         </DialogHeader>
 
         <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-5 text-[13px] leading-7 text-slate-700">
-          <h3 className="text-center text-base font-bold text-slate-900">{AGREEMENT_TITLE}</h3>
+          <h3 className="text-center text-base font-bold text-slate-900">{getAgreementTitle(competitionName)}</h3>
           <h4 className="text-center text-sm font-semibold text-slate-800 mt-1 mb-4">{AGREEMENT_SUBTITLE}</h4>
-          <p className="mb-3">{AGREEMENT_INTRO}</p>
+          <p className="mb-3">{getAgreementIntro(competitionName)}</p>
           {AGREEMENT_CLAUSES.map(clause => (
             <p key={clause.no} className="mb-2">{clause.no}、{clause.text}</p>
           ))}

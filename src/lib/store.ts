@@ -94,6 +94,7 @@ export const competitionStore = {
     if (input.maxIndividualEvents !== undefined) patch.max_individual_events = input.maxIndividualEvents;
     if (input.maxTeamEvents !== undefined) patch.max_team_events = input.maxTeamEvents;
     if ((input as any).forceOpen !== undefined) patch.force_open = (input as any).forceOpen ? 1 : 0;
+    if (input.liabilityRequired !== undefined) patch.liability_required = input.liabilityRequired ? 1 : 0;
     patch.updated_at = new Date().toISOString();
 
     const { data, error } = await supabase.from(TABLES.competitions).update(patch).eq('id', id).select().single();
@@ -1295,6 +1296,7 @@ function mapCompetition(row: Record<string, unknown>): Competition {
     maxIndividualEvents: row.max_individual_events as number,
     maxTeamEvents: row.max_team_events as number,
     forceOpen: Boolean(row.force_open),
+    liabilityRequired: row.liability_required === undefined ? true : Boolean(row.liability_required),
     createdAt: row.created_at as string, updatedAt: row.updated_at as string,
   };
 }

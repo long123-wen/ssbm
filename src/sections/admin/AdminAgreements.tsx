@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
-import { FileCheck2, CheckCircle2, XCircle, RefreshCw, Download } from 'lucide-react';
+import { FileCheck2, CheckCircle2, XCircle, RefreshCw, Download, ShieldCheck, ShieldOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
-import { liabilityAgreementStore, teamProfileStore, clubStore } from '@/lib/store';
-import { AGREEMENT_VERSION } from '@/lib/liabilityAgreement';
+import { liabilityAgreementStore, teamProfileStore, clubStore, competitionStore } from '@/lib/store';
+import { AGREEMENT_VERSION, getAgreementTitle } from '@/lib/liabilityAgreement';
 import type { LiabilityAgreement } from '@/types';
 
 export default function AdminAgreements({ competitionId }: { competitionId: string }) {
@@ -15,20 +17,42 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
   const [clubs, setClubs] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [competitionName, setCompetitionName] = useState('');
+  const [liabilityRequired, setLiabilityRequired] = useState(true);
+  const [savingToggle, setSavingToggle] = useState(false);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [recs, teamList, clubList] = await Promise.all([
+      const [recs, teamList, clubList, comp] = await Promise.all([
         liabilityAgreementStore.getByCompetition(competitionId),
         teamProfileStore.getByCompetition(competitionId),
         clubStore.getAll().catch(() => []),
+        competitionStore.getById(competitionId),
       ]);
       setRecords(recs);
       setTeams(teamList.map(t => ({ id: t.id, name: t.teamName, clubId: t.clubId })));
       setClubs(new Map(clubList.map(c => [c.id, c.clubName])));
+      setCompetitionName(comp?.name || '');
+      setLiabilityRequired(comp ? comp.liabilityRequired !== false : true);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggle = async (next: boolean) => {
+    setSavingToggle(true);
+    // 乐观更新
+    const prev = liabilityRequired;
+    setLiabilityRequired(next);
+    try {
+      await competitionStore.update(competitionId, { liabilityRequired: next });
+      toast.success(next ? '已开启线上签署责任书' : '已关闭线上签署，报名不再要求签署责任书');
+    } catch (e: any) {
+      setLiabilityRequired(prev);
+      toast.error('保存失败：' + (e?.message || '未知错误'));
+    } finally {
+      setSavingToggle(false);
     }
   };
 
@@ -71,13 +95,36 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-slate-800">责任书签署</h2>
-          <p className="text-slate-400 text-sm mt-0.5">已签署 {signedCount} / {teams.length} 支队伍 · 责任书版本 {AGREEMENT_VERSION}</p>
+          <p className="text-slate-400 text-sm mt-0.5">
+            {competitionName ? `${getAgreementTitle(competitionName)} · ` : ''}已签署 {signedCount} / {teams.length} 支队伍 · 责任书版本 {AGREEMENT_VERSION}
+          </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={load} className="gap-1.5"><RefreshCw className="w-3.5 h-3.5" />刷新</Button>
           <Button variant="outline" size="sm" onClick={handleExport} className="gap-1.5"><Download className="w-3.5 h-3.5" />导出 Excel</Button>
         </div>
       </div>
+
+      {/* 赛事级开关：控制该赛事是否需要线上签署责任书 */}
+      <Card className={liabilityRequired ? 'border-emerald-200' : 'border-slate-200'}>
+        <CardContent className="p-4 flex flex-wrap items-center gap-3">
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${liabilityRequired ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+            {liabilityRequired ? <ShieldCheck className="w-5 h-5" /> : <ShieldOff className="w-5 h-5" />}
+          </div>
+          <div className="flex-1 min-w-[200px]">
+            <div className="font-medium text-slate-800 text-sm">线上签署责任书</div>
+            <div className="text-xs text-slate-400 mt-0.5">
+              {liabilityRequired
+                ? '已开启：队伍报名前须先签署《自愿参赛安全承诺责任书》，否则无法提交。'
+                : '已关闭：本赛事报名不再要求签署责任书，队伍可直接报名。'}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`text-xs ${liabilityRequired ? 'text-emerald-600' : 'text-slate-400'}`}>{liabilityRequired ? '开启' : '关闭'}</span>
+            <Switch checked={liabilityRequired} onCheckedChange={handleToggle} disabled={savingToggle} aria-label="线上签署责任书开关" />
+          </div>
+        </CardContent>
+      </Card>
 
       <Input placeholder="搜索队伍 / 单位 / 签署人" value={search} onChange={e => setSearch(e.target.value)} className="max-w-sm" />
 
@@ -109,7 +156,12 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
           ))}
         </div>
       )}
-      <p className="text-xs text-slate-400 flex items-center gap-1"><FileCheck2 className="w-3.5 h-3.5" />签署记录用于赛事备查；队伍签署一次即全队生效。</p>
+      <p className="text-xs text-slate-400 flex items-center gap-1">
+        <FileCheck2 className="w-3.5 h-3.5" />
+        {liabilityRequired
+          ? '签署记录用于赛事备查；队伍签署一次即全队生效。关闭上方开关后，本赛事报名不再要求签署。'
+          : '本赛事已关闭线上签署，以下为历史签署记录（如有），不影响报名。'}
+      </p>
     </div>
   );
 }

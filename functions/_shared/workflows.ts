@@ -332,6 +332,11 @@ async function assertLimits(
  * 已报名锁定 / 管理员解锁修改 / 重提 不调用此校验。
  */
 async function assertAgreementSigned(env: Env, actor: SessionPrincipal, competitionId: string, teamProfileId?: string): Promise<void> {
+  // 赛事关闭线上签署 → 直接放行（有的比赛不需要线上签署责任书）
+  const comp = await env.REGISTRATION_DB.prepare(
+    'SELECT liability_required FROM competitions WHERE id = ?',
+  ).bind(competitionId).first<Row>();
+  if (comp && Number(comp.liability_required) === 0) return;
   if (!teamProfileId) {
     throw new HttpError(422, '报名前请先以队伍为单位签署《自愿参赛安全承诺责任书》', 'AGREEMENT_NOT_SIGNED');
   }

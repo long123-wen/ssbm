@@ -2,11 +2,21 @@
 // 版本：2026-11-25 首次上线。若赛事方更换文本，改本文件内容并升级版本常量。
 export const AGREEMENT_VERSION = '2026-11-25-v1';
 
-export const AGREEMENT_TITLE = '德州市首届全民跳绳大赛';
+// 兜底赛事名（仅在未传入赛事名称时使用，正常情况一律用当前赛事名）
+export const DEFAULT_AGREEMENT_TITLE = '德州市首届全民跳绳大赛';
 export const AGREEMENT_SUBTITLE = '自愿参赛安全承诺责任书';
 
-export const AGREEMENT_INTRO =
-  '我自愿报名参加德州市首届全民跳绳大赛，并签署本责任书。对以下内容，我已认真阅读、全面理解且予以确认。';
+/** 责任书标题：动态跟随当前赛事名称 */
+export function getAgreementTitle(competitionName?: string): string {
+  const name = (competitionName || '').trim();
+  return name || DEFAULT_AGREEMENT_TITLE;
+}
+
+/** 责任书引言：赛事名称动态替换 */
+export function getAgreementIntro(competitionName?: string): string {
+  const name = getAgreementTitle(competitionName);
+  return `我自愿报名参加${name}，并签署本责任书。对以下内容，我已认真阅读、全面理解且予以确认。`;
+}
 
 export const AGREEMENT_CLAUSES: { no: string; text: string }[] = [
   {

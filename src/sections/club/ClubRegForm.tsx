@@ -316,8 +316,10 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   // 截止/未开放后整页锁定：所有填报交互禁用（admin 解锁修改除外）
   const deadlineBlocked = !!deadlineInfo && !deadlineInfo.ok && !adminEditUnlocked;
 
-  // 未签署责任书 → 项目选择区整体灰化不可操作（仅新报名；已锁定报名/管理员解锁不卡）
-  const agreementBlocked = !submittedLocked && !adminEditUnlocked && (agreementLoading || !agreement);
+  // 责任书是否启用（赛事级开关，默认启用；关闭后完全不卡签署）
+  const liabilityRequired = currentComp ? currentComp.liabilityRequired !== false : true;
+  // 未签署责任书 → 项目选择区整体灰化不可操作（仅新报名且赛事启用责任书；已锁定报名/管理员解锁不卡）
+  const agreementBlocked = liabilityRequired && !submittedLocked && !adminEditUnlocked && (agreementLoading || !agreement);
 
   useEffect(() => {
     setLoading(true);
@@ -517,8 +519,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       const reason = deadlineInfo.reason || 'DEADLINE_PASSED';
       return showAlert(reason === 'COMPETITION_NOT_OPEN' ? '该赛事当前未开放报名' : '报名已截止，无法提交');
     }
-    // 责任书卡点：仅新报名（create）要求先签署；已锁定报名和管理员解锁修改不卡
-    if (!adminEditUnlocked && !submittedLocked) {
+    // 责任书卡点：仅新报名（create）且赛事启用责任书时要求先签署；已锁定报名和管理员解锁修改不卡
+    if (liabilityRequired && !adminEditUnlocked && !submittedLocked) {
       if (agreementLoading) return showAlert('正在核验责任书签署状态，请稍后再试');
       if (!agreement) {
         setShowAgreementDialog(true);
@@ -984,6 +986,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         teamProfileId={teamProfileId}
         initialName={agreement?.signerName || ''}
         initialRole={agreement?.signerRole || 'leader'}
+        competitionName={currentComp?.name}
         onClose={() => setShowAgreementDialog(false)}
         onSigned={(record) => { setAgreement(record); setShowAgreementDialog(false); }}
       />
@@ -1000,8 +1003,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
         </div>
       </div>
 
-      {/* 责任书签署状态条：仅新报名需要签署；已报名锁定 / 管理员解锁修改不提示 */}
-      {!submittedLocked && (
+      {/* 责任书签署状态条：仅赛事启用责任书 + 新报名时显示；已报名锁定 / 管理员解锁修改 / 免签赛事不提示 */}
+      {liabilityRequired && !submittedLocked && (
         <div className={`mb-5 rounded-xl border px-4 py-3 flex flex-wrap items-center gap-2.5 text-sm ${
           agreement
             ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
