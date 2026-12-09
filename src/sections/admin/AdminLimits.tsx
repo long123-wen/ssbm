@@ -95,11 +95,21 @@ export default function AdminLimits({ competitionId }: Props) {
   const [limitValue, setLimitValue] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savingCombo, setSavingCombo] = useState(false);
+  // 批量删除：选中的规则 ID
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
 
   const reload = async () => {
     const newLimits = await teamEventLimitStore.getByCompetition(competitionId);
     setLimits(newLimits);
   };
+
+  // 规则列表变化后，剔除已不存在的选中项（删除/切换赛事）
+  useEffect(() => {
+    setCheckedIds(prev => {
+      const next = prev.filter(id => limits.some(l => l.id === id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [limits]);
 
   useEffect(() => {
     setLoading(true);
@@ -250,6 +260,32 @@ export default function AdminLimits({ competitionId }: Props) {
       toast.success('已取消该限报规则');
     } catch (e: any) {
       toast.error('操作失败：' + (e.message || '未知错误'));
+    } finally {
+      setSavingCombo(false);
+    }
+  };
+
+  const allChecked = limits.length > 0 && checkedIds.length === limits.length;
+  const toggleAll = () => setCheckedIds(allChecked ? [] : limits.map(l => l.id));
+  const toggleOne = (id: string) =>
+    setCheckedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
+  const removeBatch = async () => {
+    if (checkedIds.length === 0) { toast.error('请先勾选要删除的限报规则'); return; }
+    if (!window.confirm(`确定删除选中的 ${checkedIds.length} 条限报规则吗？此操作不可撤销。`)) return;
+    setSavingCombo(true);
+    try {
+      let ok = 0, fail = 0;
+      // 顺序删除：remove 内部会清理缓存，逐个删避免并发写冲突
+      for (const id of checkedIds) {
+        try { await teamEventLimitStore.remove(id, competitionId); ok++; } catch { fail++; }
+      }
+      setCheckedIds([]);
+      await reload();
+      if (fail > 0) toast.error(`已删除 ${ok} 条，失败 ${fail} 条`);
+      else toast.success(`已批量删除 ${ok} 条限报规则`);
+    } catch (e: any) {
+      toast.error('批量删除失败：' + (e.message || '未知错误'));
     } finally {
       setSavingCombo(false);
     }
@@ -433,6 +469,17 @@ export default function AdminLimits({ competitionId }: Props) {
 
         {/* 已配置列表 */}
         <div className="mt-4">
+          <div className="flex items-center justify-between mb-2">
+            <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" className="accent-blue-600 w-3.5 h-3.5" checked={allChecked} onChange={toggleAll} disabled={limits.length === 0} />
+              全选 <span className="text-slate-400">（共 {limits.length} 条规则）</span>
+            </label>
+            {checkedIds.length > 0 && (
+              <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={removeBatch} disabled={savingCombo}>
+                <Trash2 className="w-3 h-3 mr-1" />批量删除（{checkedIds.length}）
+              </Button>
+            )}
+          </div>
           {limits.length === 0 ? (
             <p className="text-sm text-slate-400 py-6 text-center border border-dashed border-slate-200 rounded-lg">
               暂无限报规则，按上方表单添加
@@ -445,9 +492,11 @@ export default function AdminLimits({ competitionId }: Props) {
                 const teamEvent = isTeamEvent(ev);
                 const top = comboTopCount(l.eventId, l.groupId);
                 const full = top >= l.maxRegistrations;
+                const checked = checkedIds.includes(l.id);
                 return (
-                  <Card key={l.id} className={full ? 'border-red-200 bg-red-50/30' : ''}>
+                  <Card key={l.id} className={`${full ? 'border-red-200 bg-red-50/30' : ''} ${checked ? 'ring-1 ring-blue-300' : ''}`}>
                     <CardContent className="p-3 flex items-center gap-3 flex-wrap">
+                      <input type="checkbox" className="accent-blue-600 w-3.5 h-3.5 shrink-0" checked={checked} onChange={() => toggleOne(l.id)} aria-label="选择该规则" />
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <Badge variant="outline" className="text-[11px] shrink-0 gap-1">
                           <Users className="w-3 h-3" />所有队伍
