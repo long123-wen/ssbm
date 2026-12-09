@@ -425,10 +425,9 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       }
       setLimitMap(m);
     }).catch(() => setLimitMap({}));
-    // 加载组合限报（team_event_limits），只取本队身份的条目
-    const myTeamKey = teamProfileId || club.id;
+    // 加载组合限报（team_event_limits）：一条规则对所有队伍生效，全部加载即可
     teamEventLimitStore.getByCompetition(selCompId).then(all =>
-      setComboLimits(all.filter(l => l.teamKey === myTeamKey).map(l => ({ eventId: l.eventId, groupId: l.groupId, max: l.maxRegistrations })))
+      setComboLimits(all.filter(l => l.teamKey === '*').map(l => ({ eventId: l.eventId, groupId: l.groupId, max: l.maxRegistrations })))
     ).catch(() => setComboLimits([]));
     setReferenceEventId(null);
     setReferenceGroupId('');

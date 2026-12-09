@@ -1474,6 +1474,9 @@ function mapTeamEventLimit(row: Record<string, unknown>): TeamEventLimit {
   };
 }
 
+/** 全局限报规则的 team_key 哨兵值：'*' 表示对所有队伍生效（迁移 0021） */
+const TEAM_LIMIT_ALL = '*';
+
 export const teamEventLimitStore = {
   async getByCompetition(cid: string): Promise<TeamEventLimit[]> {
     return cached(`team-event-limit:${cid}`, 30000, async () => {
@@ -1482,13 +1485,14 @@ export const teamEventLimitStore = {
       return (data || []).map(mapTeamEventLimit);
     });
   },
-  /** 按 队伍+项目+组别 取单条；groupId='' 表示集体项目整项目限队次 */
-  async getByTarget(cid: string, teamKey: string, eventId: string, groupId: string): Promise<TeamEventLimit | null> {
+  /** 按 项目+组别 取单条全局规则；groupId='' 表示集体项目整项目限队次 */
+  async getByTarget(cid: string, eventId: string, groupId: string): Promise<TeamEventLimit | null> {
     const all = await this.getByCompetition(cid);
-    return all.find(c => c.teamKey === teamKey && c.eventId === eventId && c.groupId === groupId) || null;
+    return all.find(c => c.teamKey === TEAM_LIMIT_ALL && c.eventId === eventId && c.groupId === groupId) || null;
   },
-  async set(cid: string, teamKey: string, eventId: string, groupId: string, max: number): Promise<TeamEventLimit> {
-    const existing = await this.getByTarget(cid, teamKey, eventId, groupId);
+  /** 新增/更新一条全局限报规则（对所有队伍生效，各队独立计数） */
+  async set(cid: string, eventId: string, groupId: string, max: number): Promise<TeamEventLimit> {
+    const existing = await this.getByTarget(cid, eventId, groupId);
     if (existing) {
       const { data, error } = await supabase.from(TABLES.team_event_limits)
         .update({ max_registrations: max, updated_at: new Date().toISOString() })
@@ -1498,7 +1502,7 @@ export const teamEventLimitStore = {
       return mapTeamEventLimit(data);
     }
     const { data, error } = await supabase.from(TABLES.team_event_limits)
-      .insert({ competition_id: cid, team_key: teamKey, event_id: eventId, group_id: groupId, max_registrations: max })
+      .insert({ competition_id: cid, team_key: TEAM_LIMIT_ALL, event_id: eventId, group_id: groupId, max_registrations: max })
       .select().single();
     if (error) throw error;
     invalidate(`team-event-limit:${cid}`);
