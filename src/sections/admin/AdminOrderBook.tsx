@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { competitionStore, orderStore, registrationStore, teamProfileStore } from '@/lib/store';
+import { competitionStore, eventStore, orderStore, registrationStore, teamProfileStore } from '@/lib/store';
 import type { OrderConfig } from '@/lib/store';
 import { toast } from 'sonner';
 import type { Competition, OrderEntry, TeamProfile } from '@/types';
@@ -40,7 +40,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
   const [savingConfig, setSavingConfig] = useState(false);
   const [savingAdjust, setSavingAdjust] = useState(false);
   const [draftAdjust, setDraftAdjust] = useState<OrderEntry[]>([]);
-  const [projectList, setProjectList] = useState<{ id: string; name: string }[]>([]);
+  const [projectList, setProjectList] = useState<{ id: string; name: string; category: string }[]>([]);
 
   // 第一排序维度决定页面第一层分组标题：规则1(age)显示年龄组，规则2(event)显示比赛项目名
   const firstDimension = config?.sortDimensions?.[0] || 'age';
@@ -64,10 +64,8 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         setConfig(cfg);
         setVenueCount(cfg.venueCount);
       }).catch(() => {});
-      registrationStore.getByCompetition(competitionId).then(regs => {
-        const map = new Map<string, string>();
-        regs.forEach(r => { if (r.eventId && r.eventName) map.set(r.eventId, r.eventName); });
-        setProjectList([...map].map(([id, name]) => ({ id, name })));
+      eventStore.getByCompetition(competitionId).then(evts => {
+        setProjectList(evts.map(e => ({ id: e.id, name: e.name, category: e.category })));
       }).catch(() => {});
     }
   }, [competitionId]);
@@ -90,6 +88,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         await orderStore.saveConfig(competitionId, {
           venueCount, sortDimensions: config.sortDimensions,
           genderOrder: config.genderOrder, eventOrder: config.eventOrder,
+          eventVenues: config.eventVenues || {},
         });
       }
       const result = await orderStore.generate(competitionId, venueCount);
@@ -741,6 +740,46 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                 {!config?.eventOrder.length && <p className="text-xs text-slate-400 py-2">当前使用系统默认项目顺序（生成出场顺序表后自动载入）</p>}
               </div>
             </div>
+
+            {/* ④ 每个项目使用的场地数 */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h4 className="text-sm font-semibold text-slate-700">④ 各项目场地数</h4>
+                <button type="button"
+                  onClick={() => setConfig(c => c ? { ...c, eventVenues: {} } : c)}
+                  className="text-xs text-blue-600 hover:text-blue-800 hover:underline">
+                  全部恢复默认（{venueCount} 场地）
+                </button>
+              </div>
+              <p className="text-xs text-slate-400 mb-2">
+                计数赛可单独指定本项目并行场地数；留空表示使用上方全局「比赛场地数」。
+                花样赛 / 规定赛 / 民族跳绳操为逐人打分项目，固定每场次 1 人（组），不受此设置影响。
+              </p>
+              <div className="space-y-1.5 max-h-64 overflow-auto">
+                {projectList.map(p => {
+                  const isCount = p.category === '计数赛';
+                  const override = config?.eventVenues?.[p.id];
+                  return (
+                    <div key={p.id} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                      <span className="text-sm text-slate-700 flex-1 truncate" title={p.name}>{p.name}</span>
+                      {!isCount && <Badge className="bg-purple-50 text-purple-600 border-purple-200 text-[10px]">{p.category || '非计数赛'}</Badge>}
+                      {isCount ? (
+                        <Input type="number" min={1} max={100}
+                          value={override ?? venueCount}
+                          onChange={e => {
+                            const n = Math.max(1, Math.min(100, +e.target.value || 1));
+                            setConfig(c => c ? { ...c, eventVenues: { ...(c.eventVenues || {}), [p.id]: n } } : c);
+                          }}
+                          className="w-16 h-8 text-sm" />
+                      ) : (
+                        <span className="text-xs text-purple-600 whitespace-nowrap">固定 1 场地</span>
+                      )}
+                    </div>
+                  );
+                })}
+                {!projectList.length && <p className="text-xs text-slate-400 py-2">当前赛事暂无项目</p>}
+              </div>
+            </div>
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t">
             <Button variant="outline" onClick={() => setShowConfig(false)}>取消</Button>
@@ -751,6 +790,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                 await orderStore.saveConfig(competitionId, {
                   venueCount, sortDimensions: config.sortDimensions,
                   genderOrder: config.genderOrder, eventOrder: config.eventOrder,
+                  eventVenues: config.eventVenues || {},
                 });
                 setShowConfig(false);
                 toast.success('编排配置已保存，点击「重新生成」应用新规则');

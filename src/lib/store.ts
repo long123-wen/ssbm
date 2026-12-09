@@ -1096,6 +1096,8 @@ export interface OrderConfig {
   sortDimensions: string[];
   genderOrder: string[];
   eventOrder: string[];
+  /** 每个项目单独使用的场地数：{ eventId: number }。缺省时回退到全局 venueCount。 */
+  eventVenues: Record<string, number>;
 }
 
 export const orderStore = {

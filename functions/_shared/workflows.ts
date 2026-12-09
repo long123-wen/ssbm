@@ -1201,12 +1201,14 @@ type OrderConfig = {
   dimensions: OrderDimension[];
   genderOrder: string[];
   eventOrder: string[];
+  /** 每个项目单独使用的场地数：{ eventId: number }。缺省/为空时回退到全局 venueCount。 */
+  eventVenues: Record<string, number>;
 };
 
 /** 读取赛事的出场顺序配置；无配置或解析失败时返回默认值 */
 async function loadOrderConfig(env: Env, competitionId: string): Promise<OrderConfig> {
-  const fallback: OrderConfig = { venueCount: 8, dimensions: [...ORDER_DIMENSIONS], genderOrder: [...GENDER_CODES], eventOrder: [] };
-  const row = await env.REGISTRATION_DB.prepare('SELECT venue_count, sort_dimensions, gender_order, event_order FROM order_configs WHERE competition_id = ?').bind(competitionId).first<Row>();
+  const fallback: OrderConfig = { venueCount: 8, dimensions: [...ORDER_DIMENSIONS], genderOrder: [...GENDER_CODES], eventOrder: [], eventVenues: {} };
+  const row = await env.REGISTRATION_DB.prepare('SELECT venue_count, sort_dimensions, gender_order, event_order, event_venues FROM order_configs WHERE competition_id = ?').bind(competitionId).first<Row>();
   if (!row) return fallback;
   try {
     const dims = JSON.parse(String(row.sort_dimensions || '[]'));
@@ -1215,11 +1217,20 @@ async function loadOrderConfig(env: Env, competitionId: string): Promise<OrderCo
     const genderOrder = Array.isArray(genders) ? genders.filter(g => typeof g === 'string' && GENDER_CODES.includes(g as typeof GENDER_CODES[number])) : [];
     const events = row.event_order ? JSON.parse(String(row.event_order)) : [];
     const eventOrder = Array.isArray(events) ? events.filter((e): e is string => typeof e === 'string' && ID.test(e)) : [];
+    const parsedVenues = row.event_venues ? JSON.parse(String(row.event_venues)) : {};
+    const eventVenues: Record<string, number> = {};
+    if (parsedVenues && typeof parsedVenues === 'object' && !Array.isArray(parsedVenues)) {
+      for (const [eid, val] of Object.entries(parsedVenues)) {
+        const n = Number(val);
+        if (ID.test(eid) && Number.isInteger(n) && n >= 1 && n <= 100) eventVenues[eid] = n;
+      }
+    }
     return {
       venueCount: Number(row.venue_count) > 0 ? Number(row.venue_count) : 8,
       dimensions: dimensions.length ? dimensions : fallback.dimensions,
       genderOrder: genderOrder.length ? genderOrder : fallback.genderOrder,
       eventOrder,
+      eventVenues,
     };
   } catch {
     return fallback;
@@ -1266,6 +1277,7 @@ export async function getOrderConfig(request: Request, env: Env): Promise<{ stat
     sortDimensions: config.dimensions,
     genderOrder: config.genderOrder,
     eventOrder: config.eventOrder,
+    eventVenues: config.eventVenues,
   } };
 }
 
@@ -1279,14 +1291,22 @@ export async function saveOrderConfig(request: Request, env: Env, actor: Session
   if (!dims.length) throw new HttpError(422, 'sortDimensions must not be empty', 'INVALID_FIELD');
   const genders = Array.isArray(body.genderOrder) ? (body.genderOrder as unknown[]).filter(g => typeof g === 'string' && GENDER_CODES.includes(g as typeof GENDER_CODES[number])) as string[] : [];
   const events = Array.isArray(body.eventOrder) ? (body.eventOrder as unknown[]).filter((e): e is string => typeof e === 'string' && ID.test(e)) : [];
+  // 每个项目的场地数：只接受合法的 eventId + 1-100 整数，其它一律忽略。
+  const eventVenues: Record<string, number> = {};
+  if (body.eventVenues && typeof body.eventVenues === 'object' && !Array.isArray(body.eventVenues)) {
+    for (const [eid, val] of Object.entries(body.eventVenues as Record<string, unknown>)) {
+      const n = Number(val);
+      if (typeof eid === 'string' && ID.test(eid) && Number.isInteger(n) && n >= 1 && n <= 100) eventVenues[eid] = n;
+    }
+  }
   const now = new Date().toISOString();
-  await env.REGISTRATION_DB.prepare(`INSERT INTO order_configs (competition_id,venue_count,sort_dimensions,gender_order,event_order,updated_at,updated_by)
-    VALUES (?,?,?,?,?,?,?) ON CONFLICT(competition_id) DO UPDATE SET
+  await env.REGISTRATION_DB.prepare(`INSERT INTO order_configs (competition_id,venue_count,sort_dimensions,gender_order,event_order,event_venues,updated_at,updated_by)
+    VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(competition_id) DO UPDATE SET
     venue_count=excluded.venue_count, sort_dimensions=excluded.sort_dimensions, gender_order=excluded.gender_order,
-    event_order=excluded.event_order, updated_at=excluded.updated_at, updated_by=excluded.updated_by`)
-    .bind(competitionId, venueCount, JSON.stringify(dims), JSON.stringify(genders.length ? genders : [...GENDER_CODES]), events.length ? JSON.stringify(events) : null, now, actor.userId).run();
-  const data = { competitionId, venueCount, sortDimensions: dims, genderOrder: genders.length ? genders : [...GENDER_CODES], eventOrder: events };
-  await audit(env, requestId, request, actor, 'admin.orderbook.config.save', 'order_configs', competitionId, { competitionId, venueCount });
+    event_order=excluded.event_order, event_venues=excluded.event_venues, updated_at=excluded.updated_at, updated_by=excluded.updated_by`)
+    .bind(competitionId, venueCount, JSON.stringify(dims), JSON.stringify(genders.length ? genders : [...GENDER_CODES]), events.length ? JSON.stringify(events) : null, JSON.stringify(eventVenues), now, actor.userId).run();
+  const data = { competitionId, venueCount, sortDimensions: dims, genderOrder: genders.length ? genders : [...GENDER_CODES], eventOrder: events, eventVenues };
+  await audit(env, requestId, request, actor, 'admin.orderbook.config.save', 'order_configs', competitionId, { competitionId, venueCount, eventVenueOverrides: Object.keys(eventVenues).length });
   return { status: 200, data };
 }
 
@@ -1339,6 +1359,11 @@ export async function generateOrderBook(request: Request, env: Env, actor: Sessi
     await env.REGISTRATION_DB.prepare(`INSERT INTO order_books (id,competition_id,version,status,is_current,is_stale,generated_by,generated_at) VALUES (?,?,?,'building',0,0,?,?)`).bind(orderBookId,competitionId,version,actor.userId,now).run();
     const registrations = await env.REGISTRATION_DB.prepare(`SELECT r.*, e.category AS category FROM registrations r JOIN events e ON e.id = r.event_id JOIN event_groups g ON g.id = r.group_id WHERE r.competition_id = ? AND r.status = 'confirmed' ORDER BY ${buildOrderBy(config)}`).bind(competitionId).all<Row>();
     const rows = registrations.results || []; let order = 1; let session = 1; let venue = 1; let currentEventId = ''; const statements: D1PreparedStatement[] = [];
+    // 每个项目的场地数：优先取该项目的独立配置，否则回退全局 venueCount。
+    const venueCountFor = (eventId: string): number => {
+      const n = config.eventVenues[eventId];
+      return Number.isInteger(n) && n >= 1 && n <= 100 ? n : venueCount;
+    };
     for (const registration of rows) {
       // 切换项目时，无论上一项目使用了多少场地，均从下一场次的 1 号场地重新开始。
       if (currentEventId && currentEventId !== String(registration.event_id)) {
@@ -1346,6 +1371,7 @@ export async function generateOrderBook(request: Request, env: Env, actor: Sessi
         venue = 1;
       }
       currentEventId = String(registration.event_id);
+      const eventVenueCount = venueCountFor(currentEventId);
       const label = `${session}-${venue}`;
       statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO order_book_entries (id,order_book_id,registration_id,competition_id,event_id,event_name,group_id,group_name,start_order,session_label,session_number,venue_number,bib_number,club_id,club_name,athletes,coach_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(crypto.randomUUID(),orderBookId,registration.id,competitionId,registration.event_id,registration.event_name,registration.group_id,registration.group_name,order,label,session,venue,label,registration.club_id,registration.club_name,registration.athletes,registration.coach_name));
       order += 1;
@@ -1353,7 +1379,7 @@ export async function generateOrderBook(request: Request, env: Env, actor: Sessi
       // 因此插完这条立刻进入下一场次，场地回到 1 号。
       if (String(registration.category || '') !== '计数赛') { session += 1; venue = 1; continue; }
       venue += 1;
-      if (venue > venueCount) { session += 1; venue = 1; }
+      if (venue > eventVenueCount) { session += 1; venue = 1; }
     }
     for (let index = 0; index < statements.length; index += 100) await env.REGISTRATION_DB.batch(statements.slice(index,index + 100));
     await env.REGISTRATION_DB.batch([env.REGISTRATION_DB.prepare(`UPDATE order_books SET is_current = 0 WHERE competition_id = ? AND is_current = 1`).bind(competitionId), env.REGISTRATION_DB.prepare(`UPDATE order_books SET status = 'published', is_current = 1, is_stale = 0, entry_count = ?, published_at = ? WHERE id = ? AND status = 'building'`).bind(rows.length,new Date().toISOString(),orderBookId)]);
