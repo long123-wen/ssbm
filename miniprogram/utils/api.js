@@ -13,6 +13,7 @@ const API_BASE = BASE_URL + '/api';
 const TOKEN_KEY = 'rj_club_token';
 const USER_KEY = 'rj_club_user';
 
+// 微信 wx.request 的 timeout 上限为 60 秒，超过会被客户端截断到 60s。
 const TIMEOUT_MS = 60000;
 
 /** 读取本地保存的 token */

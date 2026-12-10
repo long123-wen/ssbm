@@ -22,7 +22,7 @@ function batchCreate(input) {
       ...(input.teamProfileId ? { teamProfileId: input.teamProfileId } : {}),
       registrations: input.registrations,
     },
-    timeout: 120000,
+    timeout: 60000,
   });
 }
 
@@ -35,7 +35,7 @@ function replace(input) {
       ...(input.teamProfileId ? { teamProfileId: input.teamProfileId } : {}),
       registrations: input.registrations,
     },
-    timeout: 120000,
+    timeout: 60000,
   });
 }
 
@@ -47,7 +47,7 @@ function cancelAll(competitionId, teamProfileId) {
       competitionId,
       ...(teamProfileId ? { teamProfileId } : {}),
     },
-    timeout: 120000,
+    timeout: 60000,
   });
 }
 
