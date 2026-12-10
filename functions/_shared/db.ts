@@ -17,11 +17,11 @@ type TableConfig = {
 
 export const TABLES = {
   competitions: {
-    columns: ['id','name','subtitle','venue','start_date','end_date','registration_deadline','status','description','logo_url','max_individual_events','max_team_events','force_open','liability_required','created_at','updated_at'],
+    columns: ['id','name','subtitle','venue','start_date','end_date','registration_deadline','status','description','logo_url','max_individual_events','max_team_events','force_open','liability_required','self_edit_deadline','created_at','updated_at'],
     booleans: ['force_open','liability_required'], publicRead: true,
   },
   events: {
-    columns: ['id','competition_id','name','code','category','description','min_athletes','max_athletes','is_individual','order_index','created_at','updated_at'],
+    columns: ['id','competition_id','name','code','category','description','min_athletes','max_athletes','is_individual','requires_music','order_index','created_at','updated_at'],
     booleans: ['is_individual'], publicRead: true,
   },
   event_groups: {
@@ -44,7 +44,7 @@ export const TABLES = {
     columns: ['id','club_id','competition_id','team_profile_id','name','gender','birth_date','id_card','phone','avatar_url','id_card_photo','created_at','updated_at'], ownerColumn: 'club_id',
   },
   registrations: {
-    columns: ['id','competition_id','club_id','team_profile_id','club_name','event_id','event_name','group_id','group_name','athletes','coach_id','coach_name','status','reject_reason','start_order','bib_number','created_at','updated_at'],
+    columns: ['id','competition_id','club_id','team_profile_id','club_name','event_id','event_name','group_id','group_name','athletes','coach_id','coach_name','status','reject_reason','start_order','bib_number','music_url','created_at','updated_at'],
     json: ['athletes'], ownerColumn: 'club_id',
   },
   order_entries: {
