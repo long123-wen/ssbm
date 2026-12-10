@@ -82,6 +82,51 @@ RJ_TEST_USER='小程序测试单位' RJ_TEST_PASS='RjTest@2026' npm run mp:test
 
 测试会真实调用线上 API，并**真实写入一条报名记录**（测试前会自动取消本队旧报名）。
 
+## 服务器域名（真机必配）
+
+微信对「代开发小程序」有硬性规则：**服务器域名不能在 mp.weixin.qq.com 手动配置**，
+只能由第三方平台通过接口配置。官方提供两条路径：
+
+| 方式 | 接口 | 前提 |
+|---|---|---|
+| 方式一 | `modify_domain` | 域名需先登记到第三方平台的「小程序服务器域名」列表 |
+| 方式二 | `modify_domain_directly` | **无需登记到第三方平台**，可直接为授权小程序配置 |
+
+本项目用到的域名只有一个（三类请求同域）：
+
+```
+https://www.dztsbmxt.top
+```
+
+覆盖 `wx.request`（登录/查询/报名）、`wx.uploadFile`（头像）、`<image src>`（微信群二维码）。
+
+### 配置脚本
+
+```bash
+# 自动按 方式二 → 方式一 尝试
+npm run mp:domain -- --token <authorizer_access_token>
+
+# 只读查询当前配置的域名
+npm run mp:domain -- --token <token> --check
+```
+
+脚本内置错误码中文提示（`45082` 未备案 / `61007` 未登记到平台列表 / `86102` 每月 50 次上限等）。
+
+⚠️ **官方明确要求：域名配好后必须重新发布小程序才会真正生效**
+（"配置成功后，需要发布上线后才会真正生效"）。
+
+### 域名相关约束
+
+- **裸域 `dztsbmxt.top` 的 TLS 证书链不完整**（握手失败），只有 `www` 可用
+- 微信把裸域与 www 视为**两个不同域名**，白名单需精确匹配
+- 小程序启动时会用 `resolveBaseUrl()` 依次探测候选域名，
+  用「能收到 HTTP 响应（含 401）」判断域名是否被放行
+
+### 本地调试不需要域名
+
+`project.config.json` 的 `urlCheck: false` + `project.private.config.json` 的
+`urlCheck: false`，开发者工具里不校验合法域名，可直接连线上后端。
+
 ## 与 Web 端的差异
 
 小程序端**暂未实现**以下 Web 端功能（后续按需补充）：
