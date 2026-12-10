@@ -68,3 +68,6 @@ _wtest.txt
 
 # R2 图片转存验证产物（勿提交）
 athlete-avatars/
+
+# 小程序本地开发设置（个人配置，不提交）
+miniprogram/project.private.config.json

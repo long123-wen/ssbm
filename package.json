@@ -18,7 +18,8 @@
     "preview": "vite preview",
     "test:age": "esbuild --bundle --platform=node --format=esm --outfile=.test-bundle.mjs scripts/test-age-bucketing.ts && node .test-bundle.mjs",
     "mp:gen": "node scripts/gen-miniprogram-presets.mjs && node scripts/gen-miniprogram-groupmatcher.mjs && node scripts/gen-miniprogram-deadline.mjs && node scripts/gen-miniprogram-errormessages.mjs",
-    "mp:test": "node miniprogram/test/e2e.js"
+    "mp:test": "node miniprogram/test/e2e.js",
+    "mp:check": "node scripts/check-miniprogram.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
