@@ -1,0 +1,118 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <block wx:else>
+    <!-- 队伍切换 -->
+    <view class="card">
+      <view class="card-title">我的队伍</view>
+      <view class="chips">
+        <view
+          class="chip {{activeTeamId === item.id ? 'chip-active' : ''}}"
+          wx:for="{{teams}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onTeamSelect"
+        >{{item.team_name}}</view>
+        <view class="chip chip-add" bindtap="onAddTeam">+ 新建</view>
+      </view>
+    </view>
+
+    <!-- 运动员 -->
+    <view class="card">
+      <view class="card-title">
+        运动员
+        <text class="count">{{athletes.length}} 人</text>
+      </view>
+      <view wx:if="{{athletes.length === 0}}" class="empty" style="padding:40rpx 0;">
+        <view class="empty-icon">👤</view>
+        <view>还没有添加运动员</view>
+      </view>
+      <view class="row" wx:for="{{athletes}}" wx:key="id">
+        <view class="avatar">{{item.name[0]}}</view>
+        <view class="row-main">
+          <view class="row-title">{{item.name}}</view>
+          <view class="row-desc">
+            {{item.gender === 'male' ? '男' : '女'}} · {{item.birth_date || '未填生日'}}
+          </view>
+        </view>
+        <view
+          class="del"
+          data-table="athletes"
+          data-id="{{item.id}}"
+          bindtap="onDeleteMember"
+        >删除</view>
+      </view>
+      <button class="btn btn-ghost add-btn" data-type="athlete" bindtap="openPanel">+ 添加运动员</button>
+    </view>
+
+    <!-- 教练 -->
+    <view class="card">
+      <view class="card-title">
+        教练
+        <text class="count">{{coaches.length}} 人</text>
+      </view>
+      <view wx:if="{{coaches.length === 0}}" class="empty" style="padding:40rpx 0;">
+        <view class="empty-icon">🎽</view>
+        <view>还没有添加教练</view>
+      </view>
+      <view class="row" wx:for="{{coaches}}" wx:key="id">
+        <view class="avatar">{{item.name[0]}}</view>
+        <view class="row-main">
+          <view class="row-title">{{item.name}}</view>
+          <view class="row-desc" wx:if="{{item.phone}}">{{item.phone}}</view>
+        </view>
+        <view
+          class="del"
+          data-table="coaches"
+          data-id="{{item.id}}"
+          bindtap="onDeleteMember"
+        >删除</view>
+      </view>
+      <button class="btn btn-ghost add-btn" data-type="coach" bindtap="openPanel">+ 添加教练</button>
+    </view>
+
+    <view class="page-footer"></view>
+  </block>
+</view>
+
+<!-- 新增成员弹层 -->
+<view class="panel-mask" wx:if="{{panel}}" bindtap="closePanel">
+  <view class="panel" catchtap="noop">
+    <view class="panel-title">{{panel === 'athlete' ? '添加运动员' : '添加教练'}}</view>
+    <scroll-view class="panel-list" scroll-y>
+      <view class="field">
+        <text class="field-label"><text class="required">*</text>姓名</text>
+        <input class="input" placeholder="请输入姓名" value="{{form.name}}" data-field="name" bindinput="onFormInput" />
+      </view>
+
+      <view class="field" wx:if="{{panel === 'athlete'}}">
+        <text class="field-label"><text class="required">*</text>出生日期</text>
+        <picker mode="date" value="{{form.birthDate}}" bindchange="onFormInput" data-field="birthDate">
+          <view class="picker">{{form.birthDate || '请选择出生日期'}} ▾</view>
+        </picker>
+      </view>
+
+      <view class="field">
+        <text class="field-label">性别</text>
+        <view class="segment">
+          <view class="segment-item {{form.gender === 'male' ? 'segment-item-active' : ''}}" data-field="gender" bindtap="onGenderChange">男</view>
+          <view class="segment-item {{form.gender === 'female' ? 'segment-item-active' : ''}}" data-field="gender" bindtap="onGenderChange">女</view>
+        </view>
+      </view>
+
+      <view class="field" wx:if="{{panel === 'athlete'}}">
+        <text class="field-label"><text class="required">*</text>身份证号</text>
+        <input class="input" placeholder="选填，用于身份核验" value="{{form.idCard}}" data-field="idCard" bindinput="onFormInput" />
+      </view>
+
+      <view class="field" wx:if="{{panel === 'coach'}}">
+        <text class="field-label">联系电话</text>
+        <input class="input" placeholder="选填" value="{{form.phone}}" data-field="phone" bindinput="onFormInput" />
+      </view>
+    </scroll-view>
+    <view class="panel-footer">
+      <button class="btn btn-secondary" bindtap="closePanel">取消</button>
+      <button class="btn btn-primary" bindtap="onSaveMember" disabled="{{saving}}">{{saving ? '保存中...' : '保存'}}</button>
+    </view>
+  </view>
+</view>

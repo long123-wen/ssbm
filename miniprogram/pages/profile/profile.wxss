@@ -1,0 +1,43 @@
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 30rpx 8rpx 34rpx;
+}
+
+.profile-avatar {
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 44rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-name {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.profile-sub {
+  font-size: 24rpx;
+  color: #64748b;
+  margin-top: 6rpx;
+}
+
+.logout-btn {
+  margin-top: 12rpx;
+  color: #dc2626;
+  border-color: #fecaca;
+}

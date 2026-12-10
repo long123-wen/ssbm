@@ -1,0 +1,76 @@
+.login-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #eff6ff 0%, #f5f7fa 42%);
+  padding: 0 40rpx 60rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-header {
+  padding: 90rpx 0 48rpx;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.login-title {
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 28rpx;
+  letter-spacing: 1rpx;
+}
+
+.login-sub {
+  font-size: 25rpx;
+  color: #64748b;
+  margin-top: 10rpx;
+}
+
+.login-card {
+  background: #ffffff;
+  border-radius: 28rpx;
+  border: 2rpx solid #e2e8f0;
+  padding: 36rpx 32rpx 32rpx;
+  box-shadow: 0 12rpx 40rpx rgba(15, 23, 42, 0.08);
+}
+
+.pass-wrap {
+  position: relative;
+}
+
+.pass-input {
+  padding-right: 110rpx;
+}
+
+.pass-toggle {
+  position: absolute;
+  right: 20rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 25rpx;
+  color: #2563eb;
+  padding: 8rpx 4rpx;
+}
+
+.login-btn {
+  margin-top: 12rpx;
+}
+
+.login-tip {
+  text-align: center;
+  font-size: 23rpx;
+  color: #94a3b8;
+  margin-top: 36rpx;
+  line-height: 1.7;
+}
+
+/* 品牌标识：圆环 + 交叉双线 */
+.cross-a {
+  transform: translate(-50%, -50%) rotate(38deg);
+}
+
+.cross-b {
+  transform: translate(-50%, -50%) rotate(-38deg);
+}

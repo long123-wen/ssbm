@@ -16,7 +16,9 @@
     "deploy:only": "node scripts/deploy.mjs --skip-build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:age": "esbuild --bundle --platform=node --format=esm --outfile=.test-bundle.mjs scripts/test-age-bucketing.ts && node .test-bundle.mjs"
+    "test:age": "esbuild --bundle --platform=node --format=esm --outfile=.test-bundle.mjs scripts/test-age-bucketing.ts && node .test-bundle.mjs",
+    "mp:gen": "node scripts/gen-miniprogram-presets.mjs && node scripts/gen-miniprogram-groupmatcher.mjs && node scripts/gen-miniprogram-deadline.mjs && node scripts/gen-miniprogram-errormessages.mjs",
+    "mp:test": "node miniprogram/test/e2e.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

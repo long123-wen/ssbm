@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="profile-head">
+    <view class="profile-avatar">{{club && club.clubName ? club.clubName[0] : '参'}}</view>
+    <view class="profile-info">
+      <view class="profile-name">{{club ? club.clubName : '参赛单位'}}</view>
+      <view class="profile-sub" wx:if="{{club && club.contactName}}">联系人：{{club.contactName}}</view>
+      <view class="profile-sub" wx:if="{{club && club.phone}}">{{club.phone}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">当前赛事</view>
+    <view class="row" wx:if="{{competition}}">
+      <view class="row-main">
+        <view class="row-title">{{competition.name}}</view>
+        <view class="row-desc" wx:if="{{competition.venue}}">{{competition.venue}}</view>
+      </view>
+    </view>
+    <view class="empty" wx:else style="padding:40rpx 0;">
+      <view class="empty-icon">🏆</view>
+      <view>尚未选择赛事</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">队伍信息</view>
+    <view class="row" wx:if="{{teamProfile}}">
+      <view class="row-main">
+        <view class="row-title">{{teamProfile.team_name}}</view>
+        <view class="row-desc">已录入 {{athleteCount}} 名运动员</view>
+      </view>
+      <text class="row-extra">›</text>
+    </view>
+    <view class="row">
+      <view class="row-main">
+        <view class="row-title">队伍管理</view>
+        <view class="row-desc">添加队伍、编辑教练与运动员</view>
+      </view>
+      <text class="row-extra">›</text>
+    </view>
+    <button class="btn btn-ghost" bindtap="onGoTeam">进入队伍管理</button>
+  </view>
+
+  <view class="card">
+    <view class="card-title">关于</view>
+    <view class="row">
+      <view class="row-main">
+        <view class="row-title">跳绳赛事报名系统</view>
+        <view class="row-desc">小程序版 v1.0</view>
+      </view>
+    </view>
+    <view class="row">
+      <view class="row-main">
+        <view class="row-title">联系赛事管理员</view>
+        <view class="row-desc">报名、账号等问题请咨询管理员</view>
+      </view>
+    </view>
+  </view>
+
+  <button class="btn btn-ghost logout-btn" bindtap="onLogout">退出登录</button>
+
+  <view class="page-footer"></view>
+</view>

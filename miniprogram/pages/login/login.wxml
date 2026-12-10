@@ -1,0 +1,51 @@
+<view class="login-page">
+  <view class="login-header">
+    <view class="brand-logo">
+      <view class="brand-mark">
+        <view class="brand-cross cross-a"></view>
+        <view class="brand-cross cross-b"></view>
+      </view>
+    </view>
+    <view class="login-title">跳绳赛事报名系统</view>
+    <view class="login-sub">参赛单位在线报名 · 队伍管理</view>
+  </view>
+
+  <view class="login-card">
+    <view class="field">
+      <text class="field-label">参赛单位名称</text>
+      <input
+        class="input"
+        placeholder="请输入参赛单位名称"
+        value="{{username}}"
+        bindinput="onUsernameInput"
+        confirm-type="next"
+      />
+    </view>
+
+    <view class="field">
+      <text class="field-label">密码</text>
+      <view class="pass-wrap">
+        <input
+          class="input pass-input"
+          placeholder="请输入密码"
+          password="{{!showPass}}"
+          value="{{password}}"
+          bindinput="onPasswordInput"
+          confirm-type="done"
+          bindconfirm="onLogin"
+        />
+        <view class="pass-toggle" bindtap="togglePass">{{showPass ? '隐藏' : '显示'}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{error}}" class="notice notice-danger">{{error}}</view>
+
+    <button
+      class="btn btn-primary login-btn {{loading ? 'btn-disabled' : ''}}"
+      bindtap="onLogin"
+      disabled="{{loading}}"
+    >{{loading ? '登录中...' : '登录'}}</button>
+  </view>
+
+  <view class="login-tip">账号由赛事管理员创建或自行注册后登录</view>
+</view>

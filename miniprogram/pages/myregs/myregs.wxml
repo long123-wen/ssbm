@@ -1,0 +1,59 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+  <view wx:elif="{{error}}" class="notice notice-danger">{{error}}</view>
+
+  <block wx:else>
+    <view class="head">
+      <view class="head-title">我的报名</view>
+      <view class="head-sub" wx:if="{{competition}}">{{competition.name}}</view>
+    </view>
+
+    <!-- 统计 -->
+    <view class="stat-row">
+      <view class="stat">
+        <view class="stat-value">{{registrations.length}}</view>
+        <view class="stat-label">报名项目</view>
+      </view>
+      <view class="stat">
+        <view class="stat-value">{{totalAthletes}}</view>
+        <view class="stat-label">参赛人次</view>
+      </view>
+    </view>
+
+    <view class="notice notice-success" wx:if="{{selfEditOpen}}">
+      自助修改窗口已开放{{selfEditDeadline ? '（截止 ' + selfEditDeadline + '）' : ''}}，可返回报名页调整项目。
+    </view>
+
+    <view wx:if="{{registrations.length === 0}}" class="empty">
+      <view class="empty-icon">📋</view>
+      <view>当前赛事还没有报名记录</view>
+      <button class="btn btn-primary empty-btn" bindtap="onGoRegister">去报名</button>
+    </view>
+
+    <view class="card" wx:for="{{registrations}}" wx:key="id">
+      <view class="reg-head">
+        <view class="reg-title">{{item.eventName}}</view>
+        <view class="badge {{item.statusCls}}">{{item.statusLabel}}</view>
+      </view>
+      <view class="reg-group">分组：{{item.groupName}}</view>
+      <view class="reg-athletes" wx:if="{{item.athleteNames.length}}">
+        <text class="athlete-chip" wx:for="{{item.athleteNames}}" wx:for-item="name" wx:key="*this">{{name}}</text>
+      </view>
+      <view class="reg-coach" wx:if="{{item.coachName}}">教练：{{item.coachName}}</view>
+      <view class="notice notice-danger" wx:if="{{item.rejectReason}}">未通过原因：{{item.rejectReason}}</view>
+      <view class="reg-actions" wx:if="{{item.statusLabel === '未通过'}}">
+        <button class="btn btn-ghost reg-btn" data-id="{{item.id}}" bindtap="onResubmit">重新提交</button>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{registrations.length > 0}}">
+      <view class="card-title">批量操作</view>
+      <view class="card-sub" style="margin-bottom:16rpx;">
+        取消后可重新填报，操作不可撤销。
+      </view>
+      <button class="btn btn-ghost" bindtap="onCancelAll">取消本队全部报名</button>
+    </view>
+
+    <view class="page-footer"></view>
+  </block>
+</view>

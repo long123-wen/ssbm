@@ -127,6 +127,22 @@ export async function createSession(env: Env, role: 'admin' | 'club', userId: st
 
 type CookieRole = 'admin' | 'club' | 'legacy';
 
+/**
+ * Bearer token 支持（微信小程序等无 Cookie 环境）。
+ * 小程序用 wx.request 无法携带 Cookie，但可以自定义请求头，
+ * 因此这里额外接受 `Authorization: Bearer <token>`。
+ * token 与 Cookie 会话共用 sessions 表，Web 端与小程序可同时登录。
+ */
+function bearerToken(request: Request): { cookieRole: CookieRole; token: string } | null {
+  const raw = request.headers.get('Authorization') || '';
+  const match = /^Bearer\s+(.+)$/i.exec(raw.trim());
+  if (!match) return null;
+  const token = match[1].trim();
+  if (!HEX_64.test(token)) return null;
+  // Bearer 不带角色信息，用 'bearer' 标记；角色最终以 sessions.user_type 为准
+  return { cookieRole: 'bearer' as CookieRole, token };
+}
+
 function candidateTokens(request: Request): Array<{ cookieRole: CookieRole; token: string }> {
   const cookies = parseCookies(request);
   const candidates: Array<{ cookieRole: CookieRole; token: string }> = [];
@@ -136,6 +152,8 @@ function candidateTokens(request: Request): Array<{ cookieRole: CookieRole; toke
   }
   const legacy = cookies[LEGACY_COOKIE_NAME];
   if (legacy && HEX_64.test(legacy)) candidates.push({ cookieRole: 'legacy', token: legacy });
+  const bearer = bearerToken(request);
+  if (bearer) candidates.push(bearer);
   return candidates;
 }
 
@@ -179,6 +197,9 @@ export async function getSession(request: Request, env: Env, prefer?: 'admin' | 
   if (prefer) {
     const filtered = rows.filter(row => {
       const cookieRole = byHash.get(String(row.token_hash));
+      // Bearer 候选不按门户角色过滤：它的角色由 sessions.user_type 决定，
+      // 交给下面的 user_type 校验兜底，避免小程序端被误判 401。
+      if (cookieRole === 'bearer') return true;
       return cookieRole === prefer || cookieRole === 'legacy';
     });
     // 只有当过滤结果里确实存在 prefer 角色的会话时才收窄；否则保留全部候选，

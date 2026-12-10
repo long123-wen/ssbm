@@ -1,0 +1,405 @@
+/**
+ * 全局样式 —— 对齐 Web 端设计体系
+ * 主色 #2563eb（= --primary 222 90% 56%）
+ */
+page {
+  min-height: 100%;
+  background: #f5f7fa;
+  color: #0f172a;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+view, text, button, input, textarea, scroll-view, picker {
+  box-sizing: border-box;
+}
+
+/* ── 布局 ── */
+.page {
+  min-height: 100vh;
+  padding: 24rpx 24rpx 40rpx;
+}
+
+.page-footer {
+  height: 40rpx;
+}
+
+/* ── 卡片 ── */
+.card {
+  background: #ffffff;
+  border-radius: 20rpx;
+  border: 2rpx solid #e2e8f0;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.card-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 16rpx;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.card-sub {
+  font-size: 24rpx;
+  color: #64748b;
+}
+
+/* ── 按钮 ── */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  height: 88rpx;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+  border: none;
+  line-height: 1;
+}
+
+.btn::after {
+  border: none;
+}
+
+.btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.btn-primary:active {
+  background: #1d4ed8;
+}
+
+.btn-secondary {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #2563eb;
+  border: 2rpx solid #bfdbfe;
+}
+
+.btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-disabled {
+  opacity: 0.5;
+}
+
+/* ── 表单 ── */
+.field {
+  margin-bottom: 24rpx;
+}
+
+.field-label {
+  display: block;
+  font-size: 26rpx;
+  color: #475569;
+  margin-bottom: 10rpx;
+  font-weight: 500;
+}
+
+.input {
+  width: 100%;
+  height: 80rpx;
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 12rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.input:focus {
+  border-color: #2563eb;
+  background: #ffffff;
+}
+
+.input-plain {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 160rpx;
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.required {
+  color: #dc2626;
+  margin-right: 4rpx;
+}
+
+/* ── 标签 / 徽标 ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.badge-primary {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+}
+
+.badge-success {
+  background: rgba(34, 197, 94, 0.12);
+  color: #16a34a;
+}
+
+.badge-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+.badge-danger {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+.badge-muted {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* ── 列表行 ── */
+.row {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 0;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-title {
+  font-size: 28rpx;
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.row-desc {
+  font-size: 24rpx;
+  color: #64748b;
+  margin-top: 4rpx;
+}
+
+.row-extra {
+  font-size: 26rpx;
+  color: #94a3b8;
+  margin-left: 12rpx;
+}
+
+/* ── 空状态 ── */
+.empty {
+  text-align: center;
+  padding: 80rpx 40rpx;
+  color: #94a3b8;
+  font-size: 26rpx;
+}
+
+.empty-icon {
+  font-size: 64rpx;
+  opacity: 0.35;
+  margin-bottom: 16rpx;
+}
+
+/* ── 加载 ── */
+.loading {
+  text-align: center;
+  padding: 60rpx;
+  color: #94a3b8;
+  font-size: 26rpx;
+}
+
+/* ── 提示条 ── */
+.notice {
+  padding: 18rpx 20rpx;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  margin-bottom: 20rpx;
+}
+
+.notice-info {
+  background: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
+}
+
+.notice-warning {
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+
+.notice-success {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+.notice-danger {
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+}
+
+/* ── 分段选择 ── */
+.segment {
+  display: flex;
+  background: #f1f5f9;
+  border-radius: 14rpx;
+  padding: 4rpx;
+  gap: 4rpx;
+}
+
+.segment-item {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  color: #64748b;
+}
+
+.segment-item-active {
+  background: #ffffff;
+  color: #2563eb;
+  font-weight: 600;
+  box-shadow: 0 2rpx 6rpx rgba(15, 23, 42, 0.06);
+}
+
+/* ── 快捷标签 ── */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.chip {
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid #e2e8f0;
+  background: #ffffff;
+  font-size: 24rpx;
+  color: #475569;
+}
+
+.chip-active {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+  font-weight: 500;
+}
+
+/* ── 底部固定操作栏 ── */
+.footer-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  border-top: 2rpx solid #e2e8f0;
+  padding: 16rpx 24rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 16rpx;
+  z-index: 20;
+}
+
+.footer-bar .btn {
+  flex: 1;
+}
+
+/* ── 弹层 ── */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+
+.modal {
+  background: #ffffff;
+  border-radius: 24rpx;
+  width: 100%;
+  max-width: 620rpx;
+  padding: 32rpx;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 12rpx;
+}
+
+.modal-text {
+  font-size: 26rpx;
+  color: #64748b;
+  text-align: center;
+  line-height: 1.7;
+  margin-bottom: 28rpx;
+}
+
+/* ── 品牌标识 ── */
+.brand-logo {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 24rpx rgba(37, 99, 235, 0.28);
+}
+
+.brand-mark {
+  width: 48rpx;
+  height: 48rpx;
+  border: 6rpx solid #ffffff;
+  border-radius: 50%;
+  position: relative;
+}
+
+.brand-cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58rpx;
+  height: 6rpx;
+  background: #ffffff;
+  border-radius: 3rpx;
+  transform-origin: center;
+}

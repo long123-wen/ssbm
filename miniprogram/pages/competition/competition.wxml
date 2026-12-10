@@ -1,0 +1,42 @@
+<view class="page">
+  <view class="head">
+    <view class="head-title">选择赛事</view>
+    <view class="head-sub">点击报名中的赛事开始填报</view>
+  </view>
+
+  <view wx:if="{{wechat.visible}}" class="notice notice-info wechat-bar" bindtap="onWechatTap">
+    <text>📢</text>
+    <text class="wechat-text">{{wechat.title}}</text>
+    <text class="wechat-arrow">›</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="notice notice-danger">{{error}}</view>
+
+  <view wx:elif="{{rows.length === 0}}" class="empty">
+    <view class="empty-icon">📋</view>
+    <view>暂无可报名的赛事</view>
+  </view>
+
+  <block wx:else>
+    <view
+      class="comp-card {{item.canRegister ? 'comp-card-active' : 'comp-card-disabled'}}"
+      wx:for="{{rows}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="onSelect"
+    >
+      <view class="comp-head">
+        <view class="comp-name">{{item.name}}</view>
+        <view class="badge {{item.statusCls}}">{{item.statusLabel}}</view>
+      </view>
+      <view class="comp-meta" wx:if="{{item.venue}}">📍 {{item.venue}}</view>
+      <view class="comp-meta">📅 {{item.startDate}} ~ {{item.endDate}}</view>
+      <view class="comp-meta" wx:if="{{item.deadlineText}}">⏰ 报名截止：{{item.deadlineText}}</view>
+      <view class="comp-go" wx:if="{{item.canRegister}}">开始填报 ›</view>
+    </view>
+  </block>
+
+  <view class="page-footer"></view>
+</view>

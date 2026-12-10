@@ -1,0 +1,139 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="notice notice-danger">{{error}}</view>
+
+  <block wx:else>
+    <!-- 赛事与队伍 -->
+    <view class="card">
+      <view class="card-title">🏆 {{competition.name}}</view>
+      <view class="field" wx:if="{{teams.length > 0}}">
+        <text class="field-label">当前队伍</text>
+        <picker
+          mode="selector"
+          range="{{teams}}"
+          range-key="team_name"
+          value="{{teamIndex}}"
+          bindchange="onTeamChange"
+        >
+          <view class="picker">{{teamProfile ? teamProfile.team_name : '请选择队伍'}} ▾</view>
+        </picker>
+      </view>
+      <view class="notice notice-info" wx:if="{{deadlineInfo && !deadlineInfo.ok}}">
+        {{deadlineInfo.message}}
+      </view>
+    </view>
+
+    <!-- 项目选择 -->
+    <view class="card">
+      <view class="card-title">① 选择项目</view>
+      <view class="chips" wx:if="{{categories.length > 1}}">
+        <view
+          class="chip {{activeCategory === item.name ? 'chip-active' : ''}}"
+          wx:for="{{categories}}"
+          wx:key="name"
+          data-name="{{item.name}}"
+          bindtap="onCategoryChange"
+        >{{item.name}}</view>
+      </view>
+
+      <view class="event-block" wx:for="{{categories}}" wx:key="name" wx:if="{{item.name === activeCategory}}">
+        <view class="event" wx:for="{{item.events}}" wx:for-item="ev" wx:key="id">
+          <view class="event-name">{{ev.name}}</view>
+          <view class="event-meta" wx:if="{{ev.minAthletes || ev.maxAthletes}}">
+            {{ev.minAthletes || 1}}~{{ev.maxAthletes || 1}} 人
+          </view>
+          <view class="group-list">
+            <view
+              class="group"
+              wx:for="{{ev.groups}}"
+              wx:for-item="g"
+              wx:key="id"
+              data-event-id="{{ev.id}}"
+              data-group-id="{{g.id}}"
+              data-group-name="{{g.name}}"
+              data-event-name="{{ev.name}}"
+              bindtap="onPickGroup"
+            >
+              <text class="group-name">{{g.name}}</text>
+              <text class="group-go">›</text>
+            </view>
+            <view class="group-empty" wx:if="{{ev.groups.length === 0}}">该项目暂未开放分组</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 已选清单 -->
+    <view class="card">
+      <view class="card-title">② 报名清单 <text class="count">{{items.length}} 项</text></view>
+      <view wx:if="{{items.length === 0}}" class="empty">
+        <view class="empty-icon">📝</view>
+        <view>还没有选择项目</view>
+      </view>
+      <view class="item" wx:for="{{items}}" wx:key="index">
+        <view class="row-main">
+          <view class="row-title">{{item.eventName}} · {{item.groupName}}</view>
+          <view class="row-desc">{{item.athleteIds.length}} 名运动员</view>
+        </view>
+        <view class="item-del" data-index="{{index}}" bindtap="onRemoveItem">移除</view>
+      </view>
+    </view>
+
+    <view style="height: 140rpx;"></view>
+  </block>
+</view>
+
+<!-- 底部提交栏 -->
+<view class="footer-bar" wx:if="{{!loading && !error}}">
+  <button class="btn btn-primary" bindtap="onSubmit" disabled="{{!canSubmit || submitting}}">
+    {{submitting ? '提交中...' : (items.length ? '提交报名（' + items.length + ' 项）' : '请选择项目')}}
+  </button>
+</view>
+
+<!-- 选人面板 -->
+<view class="panel-mask" wx:if="{{activeEventId}}" bindtap="closePanel">
+  <view class="panel" catchtap="noop">
+    <view class="panel-title">{{activeEventName}} · {{activeGroupName}}</view>
+    <view class="panel-sub">选择参赛运动员</view>
+    <scroll-view class="panel-list" scroll-y>
+      <view
+        class="athlete {{selectedAthleteIds.indexOf(item.id) >= 0 ? 'athlete-active' : ''}}"
+        wx:for="{{athletes}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onToggleAthlete"
+      >
+        <view class="athlete-avatar">{{item.name[0]}}</view>
+        <view class="row-main">
+          <view class="row-title">{{item.name}}</view>
+          <view class="row-desc">{{item.gender === 'male' ? '男' : '女'}} · {{item.birth_date}}</view>
+        </view>
+        <view class="athlete-check" wx:if="{{selectedAthleteIds.indexOf(item.id) >= 0}}">✓</view>
+      </view>
+      <view class="empty" wx:if="{{athletes.length === 0}}">
+        <view class="empty-icon">👤</view>
+        <view>本队暂无运动员，请先在队伍管理中添加</view>
+      </view>
+    </scroll-view>
+    <view class="panel-footer">
+      <button class="btn btn-secondary" bindtap="closePanel">取消</button>
+      <button class="btn btn-primary" bindtap="onConfirmAthletes">确定（已选 {{selectedAthleteIds.length}}）</button>
+    </view>
+  </view>
+</view>
+
+<!-- 报名成功后的微信群引导 -->
+<view class="panel-mask" wx:if="{{showWechat}}" bindtap="onCloseWechat">
+  <view class="panel" catchtap="noop">
+    <view class="panel-title">报名成功，请加入微信群</view>
+    <view class="panel-sub">{{wechatTitle}}</view>
+    <view class="qr-box">
+      <image class="qr-img" src="{{wechatQr}}" mode="aspectFit" show-menu-by-longpress="true" />
+    </view>
+    <view class="qr-tip">长按识别二维码加入群聊</view>
+    <view class="panel-footer">
+      <button class="btn btn-primary" bindtap="onCloseWechat">我知道了</button>
+    </view>
+  </view>
+</view>

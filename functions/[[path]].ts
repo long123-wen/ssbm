@@ -122,7 +122,13 @@ async function login(
   const safeUser = stripSecrets(user);
   waitUntil(audit(env, id, request, { role, userId: String(user.id), sessionId: '', expiresAt: '', ...(mustResetPassword ? { mustResetPassword: true } : {}) }, 'auth.login', table, String(user.id)));
   waitUntil(clearAuthFailures(env, request, 'login', { username }));
-  return jsonResponse(request, env, id, { data: { role, user: safeUser, must_reset_password: mustResetPassword }, error: null }, 200, {
+  // 微信小程序无法存储 Cookie：客户端声明 X-Client: miniprogram 时，
+  // 直接把 token 返回到响应体，由小程序保存并通过 Authorization 头回传。
+  const isMiniProgram = (request.headers.get('X-Client') || '').toLowerCase() === 'miniprogram';
+  const payload = isMiniProgram
+    ? { role, user: safeUser, must_reset_password: mustResetPassword, token }
+    : { role, user: safeUser, must_reset_password: mustResetPassword };
+  return jsonResponse(request, env, id, { data: payload, error: null }, 200, isMiniProgram ? {} : {
     'Set-Cookie': sessionCookie(token, env, role),
   });
 }

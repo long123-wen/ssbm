@@ -1,0 +1,44 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/competition/competition",
+    "pages/team/team",
+    "pages/register/register",
+    "pages/myregs/myregs",
+    "pages/profile/profile"
+  ],
+  "window": {
+    "navigationBarTitleText": "跳绳赛事报名",
+    "navigationBarBackgroundColor": "#2563eb",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fa",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "tabBar": {
+    "color": "#94a3b8",
+    "selectedColor": "#2563eb",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/competition/competition",
+        "text": "赛事"
+      },
+      {
+        "pagePath": "pages/register/register",
+        "text": "报名"
+      },
+      {
+        "pagePath": "pages/myregs/myregs",
+        "text": "我的报名"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  }
+}
