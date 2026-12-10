@@ -1,0 +1,5 @@
+<view wx:if="{{visible}}" class="wb" bindtap="onTap">
+  <text class="wb-icon">📢</text>
+  <text class="wb-text">报名后请加入微信群{{title ? '：' + title : ''}}</text>
+  <text class="wb-arrow">›</text>
+</view>

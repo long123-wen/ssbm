@@ -1,0 +1,23 @@
+.cm-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0,0,0,.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+.cm {
+  width: 100%;
+  max-width: 640rpx;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 2rpx solid var(--border);
+  border-radius: var(--radius);
+  padding: 32rpx;
+}
+.cm-title { font-size: 32rpx; font-weight: 600; }
+.cm-content { font-size: 26rpx; color: var(--muted-foreground); margin-top: 16rpx; line-height: 1.6; }
+.cm-footer { display: flex; justify-content: flex-end; gap: 16rpx; margin-top: 32rpx; }
+.cm-footer .btn { min-width: 180rpx; }

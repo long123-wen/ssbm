@@ -21,7 +21,7 @@ Page({
     theme.apply(this);
     // 已登录则直接进首页
     if (api.getToken()) {
-      wx.switchTab({ url: '/pages/competition/competition' });
+      wx.reLaunch({ url: '/pages/competition/competition' });
     }
   },
 
@@ -86,7 +86,7 @@ Page({
       this.setData({ configError: '', domainInfo: '' });
       const app = getApp();
       app.setClub(res.data.user || null);
-      wx.switchTab({ url: '/pages/competition/competition' });
+      wx.reLaunch({ url: '/pages/competition/competition' });
     });
   },
 });

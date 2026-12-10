@@ -1,0 +1,4 @@
+.es { padding: 72rpx 24rpx; text-align: center; }
+.es-icon { font-size: 64rpx; line-height: 1.2; }
+.es-title { font-size: 28rpx; color: var(--foreground); margin-top: 16rpx; }
+.es-desc { font-size: 24rpx; color: var(--muted-foreground); margin-top: 8rpx; line-height: 1.6; }

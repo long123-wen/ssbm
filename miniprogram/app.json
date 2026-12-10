@@ -16,6 +16,13 @@
     "backgroundTextStyle": "light"
   },
   "style": "v2",
+  "usingComponents": {
+    "page-header": "components/page-header/index",
+    "wechat-banner": "components/wechat-banner/index",
+    "empty-state": "components/empty-state/index",
+    "confirm-modal": "components/confirm-modal/index",
+    "entry-card": "components/entry-card/index"
+  },
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents",
   "tabBar": {
@@ -25,8 +32,8 @@
     "borderStyle": "black",
     "list": [
       {
-        "pagePath": "pages/competition/competition",
-        "text": "赛事"
+        "pagePath": "pages/team/team",
+        "text": "团队"
       },
       {
         "pagePath": "pages/register/register",
@@ -39,10 +46,6 @@
       {
         "pagePath": "pages/scorecards/scorecards",
         "text": "计分表"
-      },
-      {
-        "pagePath": "pages/profile/profile",
-        "text": "我的"
       }
     ]
   }

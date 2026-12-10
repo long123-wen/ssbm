@@ -1,7 +1,8 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 const wechat = require('../../utils/wechat.js');
-const theme = require('../../utils/theme.js');
+const pageBehavior = require('../../utils/pageBehavior.js');
+const store = require('../../utils/store.js');
 
 const EMPTY_FORM = { name: '', gender: 'male', birthDate: '', idCard: '', phone: '', position: '' };
 
@@ -11,13 +12,15 @@ function showBackendError(title, error) {
 }
 
 Page({
+  behaviors: [pageBehavior],
   data: {
     loading: true,
     error: '',
-    themeClass: '',
     competition: null,
     teams: [],
     activeTeamId: '',
+    teamProfile: null,
+    teamIndex: 0,
     activeTab: 'athletes',
     athletes: [],
     coaches: [],
@@ -40,7 +43,6 @@ Page({
   },
 
   onLoad: function () {
-    theme.apply(this);
     this.loadData();
   },
 
@@ -73,6 +75,8 @@ Page({
         loading: false,
         teams: teams,
         activeTeamId: active ? active.id : '',
+        teamProfile: active,
+        teamIndex: Math.max(0, teams.findIndex((t) => t.id === (active && active.id))),
         wechatVisible: !!wc.visible,
         wechatTitle: wc.title || '',
       });
@@ -104,9 +108,19 @@ Page({
   onTeamSelect: function (e) {
     const id = e.currentTarget.dataset.id;
     const team = this.data.teams.find((t) => t.id === id);
-    getApp().setContext(undefined, team);
+    store.setTeam(team);
     this.setData({ activeTeamId: id });
     this.loadTeamMembers(id);
+  },
+
+  /** 顶部队伍切换：同步全局状态与当前页成员 */
+  onSwitchTeam: function (e) {
+    const idx = Number(e.detail.value);
+    const team = this.data.teams[idx];
+    if (!team) return;
+    store.setTeam(team);
+    this.setData({ activeTeamId: team.id, teamProfile: team, teamIndex: idx });
+    this.loadTeamMembers(team.id);
   },
 
   onTabChange: function (e) {
@@ -184,7 +198,7 @@ Page({
       }
       this.setData({ teamDialogOpen: false });
       wx.showToast({ title: editingId ? '已保存' : '已创建', icon: 'success' });
-      this.loadData();
+      store.refreshTeams().then(() => this.loadData());
     });
   },
 

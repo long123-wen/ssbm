@@ -1,8 +1,16 @@
 <view class="page team-page {{themeClass}}">
-  <view class="page-head">
-    <view class="page-title">团队管理</view>
-    <view class="page-subtitle">管理领队、教练员和运动员信息</view>
-  </view>
+  <page-header
+    title="团队管理"
+    subtitle="管理领队、教练员和运动员信息"
+    competition-name="{{competition.name}}"
+    team-name="{{teamProfile.team_name}}"
+    teams="{{teams}}"
+    team-index="{{teamIndex}}"
+    bind:switchcompetition="onSwitchCompetition"
+    bind:switchteam="onSwitchTeam"
+    bind:toggletheme="onToggleTheme"
+    bind:profile="onGoProfile"
+  />
 
   <view wx:if="{{loading}}" class="loading">
     <view class="spinner"></view>
@@ -12,12 +20,7 @@
   <view wx:elif="{{error}}" class="notice notice-warning">{{error}}</view>
 
   <block wx:else>
-    <!-- 微信群公告（对齐 Web 端 WechatGroupBanner） -->
-    <view wx:if="{{wechatVisible}}" class="notice notice-info wechat-bar" bindtap="onWechatTap">
-      <text>📢</text>
-      <text class="wechat-text">报名后请加入微信群：{{wechatTitle}}</text>
-      <text class="wechat-arrow">›</text>
-    </view>
+    <wechat-banner visible="{{wechatVisible}}" title="{{wechatTitle}}" bind:tap="onWechatTap" />
 
     <!-- 队伍切换 -->
     <view class="card card-compact">

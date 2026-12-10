@@ -354,6 +354,63 @@ function uploadFile(path, filePath, formData) {
   });
 }
 
+/**
+ * 下载二进制文件（如计分表 PDF）。
+ * 鉴权、基址、代理 sharecode 逻辑与 request 保持一致，
+ * 但用 responseType=arraybuffer 接收，避免把 PDF 当 JSON 解析。
+ * 返回 { data: ArrayBuffer, error, status }。
+ */
+function downloadBinary(path, options) {
+  const opts = options || {};
+  const API_BASE = currentBaseUrl() + '/api';
+  const viaProxy = currentBaseUrl() === PROXY_BASE_URL;
+  const url = viaProxy
+    ? API_BASE + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + PROXY_SHARE_CODE
+    : API_BASE + path;
+  const header = {
+    'X-Client': 'miniprogram',
+    'X-RJ-Portal': 'club',
+    Accept: 'application/pdf',
+  };
+  const token = getToken();
+  if (token) {
+    if (viaProxy) header['x-rj-authorization'] = token;
+    else header.Authorization = 'Bearer ' + token;
+  }
+  return new Promise(function (resolve) {
+    wx.request({
+      url: url,
+      method: opts.method || 'GET',
+      header: header,
+      responseType: 'arraybuffer',
+      timeout: opts.timeout || TIMEOUT_MS,
+      success: function (res) {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          resolve({ data: res.data, error: null, status: res.statusCode });
+          return;
+        }
+        // 错误响应虽是 JSON，但被当作 ArrayBuffer 返回，这里解码出错误文案。
+        let message = '下载失败（' + res.statusCode + '）';
+        try {
+          const bytes = new Uint8Array(res.data);
+          let text = '';
+          for (let i = 0; i < bytes.length; i += 1) text += String.fromCharCode(bytes[i]);
+          const body = JSON.parse(decodeURIComponent(escape(text)));
+          message = (body.error && body.error.message) || message;
+        } catch (e) { /* 保留默认文案 */ }
+        resolve({ data: null, error: { message: message, code: 'HTTP_' + res.statusCode, status: res.statusCode }, status: res.statusCode });
+      },
+      fail: function (err) {
+        resolve({
+          data: null,
+          error: { message: friendlyNetworkMessage(err), code: 'NETWORK_ERROR', status: 0 },
+          status: 0,
+        });
+      },
+    });
+  });
+}
+
 module.exports = {
   BASE_URL: currentBaseUrl,
   API_BASE: currentBaseUrl() + '/api',
@@ -363,6 +420,7 @@ module.exports = {
   resolveBaseUrl: resolveBaseUrl,
   currentBaseUrl: currentBaseUrl,
   request: request,
+  downloadBinary: downloadBinary,
   query: query,
   login: login,
   changePassword: changePassword,

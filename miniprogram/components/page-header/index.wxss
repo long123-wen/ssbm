@@ -1,0 +1,27 @@
+.ph { display: flex; align-items: center; gap: 16rpx; padding: 8rpx 4rpx 20rpx; }
+.ph-main { flex: 1; min-width: 0; }
+.ph-title { font-size: 36rpx; font-weight: 700; color: var(--foreground); }
+.ph-sub { font-size: 23rpx; color: var(--muted-foreground); margin-top: 4rpx; }
+.ph-actions { display: flex; align-items: center; gap: 10rpx; flex-shrink: 0; }
+.ph-chip {
+  max-width: 220rpx;
+  padding: 8rpx 14rpx;
+  background: var(--muted);
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ph-icon {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 14rpx;
+  background: var(--muted);
+  color: var(--foreground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+}

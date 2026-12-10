@@ -11,16 +11,19 @@
   </view>
 
   <block wx:else>
-    <view class="head">
-      <view class="head-title">计分表自助生成</view>
-      <view class="head-sub">按队伍或运动员查询出场顺序，选择后可导出清单</view>
-      <view class="head-comp" wx:if="{{competition}}" bindtap="onChangeCompetition">
-        <text class="icon-trophy">🏆</text>
-        <text class="head-comp-name ellipsis">{{competition.name}}</text>
-        <text class="head-comp-change">切换 ›</text>
-      </view>
-      <view class="badge badge-success" wx:if="{{imported}}">已加载第 {{imported.source_order_book_version}} 版数据</view>
-    </view>
+    <page-header
+      title="计分表自助生成"
+      subtitle="按队伍或运动员查询出场顺序，选择后可导出清单"
+      competition-name="{{competition.name}}"
+      team-name="{{teamProfile.team_name}}"
+      teams="{{teams}}"
+      team-index="{{teamIndex}}"
+      bind:switchcompetition="onSwitchCompetition"
+      bind:switchteam="onSwitchTeam"
+      bind:toggletheme="onToggleTheme"
+      bind:profile="onGoProfile"
+    />
+    <view class="badge badge-success import-badge" wx:if="{{imported}}">已加载第 {{imported.source_order_book_version}} 版数据</view>
 
     <!-- 查询条件 -->
     <view class="card query-card">
@@ -67,30 +70,21 @@
       <text wx:if="{{selectedCount}}" class="select-clear" bindtap="onClearSelected">清空选择</text>
     </view>
 
-    <view wx:if="{{!imported}}" class="empty score-empty">
-      <view class="empty-icon">📋</view>
-      <view class="empty-title">管理员尚未导入计分表数据</view>
-    </view>
-    <view wx:elif="{{!displayEntries.length && !loading}}" class="empty score-empty">
-      <view class="empty-icon">🔍</view>
-      <view class="empty-title">没有匹配的出场记录</view>
-    </view>
+    <empty-state wx:if="{{!imported}}" icon="📋" title="管理员尚未导入计分表数据" />
+    <empty-state wx:elif="{{!displayEntries.length && !loading}}" icon="🔍" title="没有匹配的出场记录" />
 
     <view wx:else class="entry-list">
-      <view
-        class="entry-card {{selected[item.id] ? 'entry-card-active' : ''}}"
+      <entry-card
         wx:for="{{displayEntries}}"
         wx:key="id"
         data-id="{{item.id}}"
-        bindtap="onToggleEntry"
-      >
-        <view class="checkbox {{selected[item.id] ? 'checkbox-checked' : ''}}">{{selected[item.id] ? '✓' : ''}}</view>
-        <view class="entry-main">
-          <view class="entry-event">{{item.eventName}}</view>
-          <view class="entry-meta">{{item.groupName}} · {{item.sessionLabel}} · {{item.teamName}}</view>
-          <view class="entry-names">姓名：{{item.athleteNames.length >= 3 ? item.athleteNames[0] + '等' : item.athleteNames.join('、')}}</view>
-        </view>
-      </view>
+        title="{{item.eventName}}"
+        meta="{{item.groupName}} · {{item.sessionLabel}} · {{item.teamName}}"
+        names="{{item.athleteNames}}"
+        selected="{{selected[item.id]}}"
+        show-checkbox="{{true}}"
+        bind:select="onToggleEntry"
+      />
     </view>
 
     <view class="page-footer"></view>
@@ -101,14 +95,15 @@
 <view class="panel-mask" wx:if="{{previewOpen}}" bindtap="onClosePreview">
   <view class="panel" catchtap="noop">
     <view class="panel-title">计分表预览</view>
-    <view class="panel-sub">请确认队伍、组别与姓名无误后再复制导出</view>
+    <view class="panel-sub">请确认队伍、组别与姓名无误后再导出</view>
     <scroll-view class="preview-text" scroll-y>
       <text>{{previewText}}</text>
     </scroll-view>
-    <view class="panel-hint">小程序暂不支持内嵌 PDF 预览；可复制清单到电脑端排版打印。</view>
+    <view class="panel-hint">点击下方按钮生成原版三联计分表 PDF，可直接在手机上查看或转发保存。</view>
     <view class="panel-footer">
       <button class="btn btn-secondary" bindtap="onClosePreview">返回修改</button>
-      <button class="btn btn-primary" bindtap="onCopyPreview">复制清单</button>
+      <button class="btn btn-secondary" bindtap="onCopyPreview">复制清单</button>
+      <button class="btn btn-primary" bindtap="onExportPdf" disabled="{{exporting}}">{{exporting ? '生成中...' : '导出 PDF'}}</button>
     </view>
   </view>
 </view>

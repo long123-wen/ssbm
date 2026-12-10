@@ -1,0 +1,13 @@
+.wb {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  background: var(--info-bg);
+  color: var(--info-fg);
+  border-radius: 16rpx;
+  padding: 18rpx 20rpx;
+  margin-bottom: 24rpx;
+}
+.wb-icon { flex-shrink: 0; }
+.wb-text { flex: 1; min-width: 0; font-size: 24rpx; }
+.wb-arrow { flex-shrink: 0; }

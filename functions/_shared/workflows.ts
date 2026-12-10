@@ -2,6 +2,7 @@ import type { D1PreparedStatement, Env, Row, SessionPrincipal } from './types';
 import { audit } from './auth';
 import { HttpError, readJson } from './http';
 import { assertCompetitionOpen, evaluateSelfEditWindow } from './deadline';
+import { createScorecardPdf } from './scorecardPdf';
 
 const MAX_MUTATION_BYTES = 96 * 1024;
 const MAX_REVIEW_IDS = 50;
@@ -1171,14 +1172,16 @@ export async function getCurrentScorecardImport(request: Request, env: Env, comp
   return { status: 200, data: { import: imported || null } };
 }
 
-export async function getClubScorecardEntries(request: Request, env: Env, actor: SessionPrincipal): Promise<{ status: number; data: unknown }> {
-  const url = new URL(request.url);
-  const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId');
-  const teamProfileId = optionalId(url.searchParams.get('teamProfileId'), 'teamProfileId');
-  const athleteName = (url.searchParams.get('athleteName') || '').trim().slice(0, 64);
+export async function queryClubScorecardEntries(
+  env: Env,
+  actor: SessionPrincipal,
+  competitionId: string,
+  teamProfileId?: string,
+  athleteName = '',
+): Promise<{ imported: Row | null; entries: Row[] }> {
   const imported = await env.REGISTRATION_DB.prepare(`SELECT id, source_order_book_version, entry_count, imported_at
     FROM scorecard_imports WHERE competition_id = ? AND is_current = 1 AND status = 'published' LIMIT 1`).bind(competitionId).first<Row>();
-  if (!imported) return { status: 200, data: { import: null, entries: [] } };
+  if (!imported) return { imported: null, entries: [] };
   if (!teamProfileId) throw new HttpError(422, 'teamProfileId is required for club scorecard queries', 'TEAM_REQUIRED');
   const filters = ['se.competition_id = ?', 'se.club_id = ?', 'se.team_profile_id = ?', 'se.scorecard_import_id = ?'];
   const values: unknown[] = [competitionId, actor.userId, teamProfileId, imported.id];
@@ -1188,7 +1191,39 @@ export async function getClubScorecardEntries(request: Request, env: Env, actor:
     if (!athleteName) return true;
     return (row.athlete_names as string[]).some(name => name.includes(athleteName));
   });
-  return { status: 200, data: { import: imported, entries } };
+  return { imported, entries };
+}
+
+export async function getClubScorecardEntries(request: Request, env: Env, actor: SessionPrincipal): Promise<{ status: number; data: unknown }> {
+  const url = new URL(request.url);
+  const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId');
+  const teamProfileId = optionalId(url.searchParams.get('teamProfileId'), 'teamProfileId');
+  const athleteName = (url.searchParams.get('athleteName') || '').trim().slice(0, 64);
+  const result = await queryClubScorecardEntries(env, actor, competitionId, teamProfileId, athleteName);
+  return { status: 200, data: { import: result.imported, entries: result.entries } };
+}
+
+/** 俱乐部端计分表 PDF 导出：与网页端共用查询与三联模板，仅返回二进制 PDF。 */
+export async function exportClubScorecardPdf(
+  request: Request,
+  env: Env,
+  actor: SessionPrincipal,
+): Promise<Uint8Array> {
+  const url = new URL(request.url);
+  const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId');
+  const teamProfileId = requiredId(url.searchParams.get('teamProfileId'), 'teamProfileId');
+  const athleteName = (url.searchParams.get('athleteName') || '').trim().slice(0, 64);
+  // ids：网页端/小程序勾选的 id 列表，逗号分隔；留空表示导出当前筛选下的全部条目。
+  const idsParam = (url.searchParams.get('ids') || '').trim();
+  const selectedIds = new Set(idsParam.split(',').map((value) => value.trim()).filter(Boolean));
+
+  const result = await queryClubScorecardEntries(env, actor, competitionId, teamProfileId, athleteName);
+  let rows = result.entries;
+  if (selectedIds.size > 0) rows = rows.filter((row) => selectedIds.has(String(row.id)));
+  if (!rows.length) throw new HttpError(422, '没有可导出的计分表记录', 'NO_SCORECARD_ROWS');
+  if (rows.length > 600) throw new HttpError(422, '单次导出不能超过 600 条记录', 'TOO_MANY_ROWS');
+
+  return await createScorecardPdf(url.origin, rows);
 }
 
 /** 出场顺序可配置排序：合法维度白名单（防止 ORDER BY 注入） */

@@ -114,6 +114,59 @@ if (existsSync(pc)) {
   }
 }
 
+// 9. WXML 事件绑定 → JS 方法（含 Behavior 注入的方法）
+//    真机上 WXML 绑定了不存在的方法会直接报错，必须在提交前拦截。
+function extractObjectBlock(source, key) {
+  const idx = source.indexOf(key + ':');
+  if (idx < 0) return '';
+  const open = source.indexOf('{', idx);
+  if (open < 0) return '';
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === '{') depth += 1;
+    else if (source[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(open + 1, i);
+    }
+  }
+  return '';
+}
+function methodNames(source) {
+  const names = new Set();
+  const re = /(?:^|[,{\s])([A-Za-z_$][\w$]*)\s*:\s*function\b/gm;
+  let m;
+  while ((m = re.exec(source))) names.add(m[1]);
+  const re2 = /^\s{2}([A-Za-z_$][\w$]*)\s*\(/gm;
+  while ((m = re2.exec(source))) names.add(m[1]);
+  return names;
+}
+// 收集所有 Behavior 文件里 methods 块的方法名（当前场景页面只注入 pageBehavior）
+const behaviorMethods = new Set();
+for (const f of jsFiles) {
+  if (!/[\\/]utils[\\/].*Behavior\.js$/.test(f)) continue;
+  const s = readFileSync(f, 'utf8');
+  const block = extractObjectBlock(s, 'methods');
+  methodNames(block).forEach((n) => behaviorMethods.add(n));
+}
+for (const page of app.pages || []) {
+  const wf = path.join(MP, page + '.wxml');
+  const jf = path.join(MP, page + '.js');
+  if (!existsSync(wf) || !existsSync(jf)) continue;
+  const wxml = readFileSync(wf, 'utf8');
+  const js = readFileSync(jf, 'utf8');
+  const available = methodNames(js);
+  behaviorMethods.forEach((n) => available.add(n));
+  const handlerRe = /\b(?:bind|catch):?[A-Za-z]+\s*=\s*"([^"]+)"/g;
+  let hm;
+  while ((hm = handlerRe.exec(wxml))) {
+    const handler = hm[1];
+    if (!handler || handler.indexOf('{{') >= 0) continue;
+    if (!available.has(handler)) {
+      errors.push(`事件方法缺失: ${rel(wf)} → "${handler}" 未在页面 JS 或 Behavior 中定义`);
+    }
+  }
+}
+
 if (warns.length) {
   console.log('⚠️  提醒：');
   warns.forEach((w) => console.log('   ' + w));

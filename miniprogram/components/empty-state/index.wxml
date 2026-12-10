@@ -1,0 +1,6 @@
+<view class="es">
+  <view class="es-icon">{{icon}}</view>
+  <view class="es-title">{{title}}</view>
+  <view wx:if="{{desc}}" class="es-desc">{{desc}}</view>
+  <slot />
+</view>

@@ -5,7 +5,8 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 const reg = require('../../utils/registration.js');
-const theme = require('../../utils/theme.js');
+const pageBehavior = require('../../utils/pageBehavior.js');
+const store = require('../../utils/store.js');
 
 const STATUS_META = {
   pending: { label: '待审核', cls: 'badge-warning' },
@@ -24,12 +25,14 @@ function showError(title, error) {
 }
 
 Page({
+  behaviors: [pageBehavior],
   data: {
     loading: true,
     error: '',
-    themeClass: '',
     competition: null,
     teamProfile: null,
+    teams: [],
+    teamIndex: 0,
     registrations: [],
     eventGroups: [],
     athleteGroups: [],
@@ -51,7 +54,6 @@ Page({
   },
 
   onShow: function () {
-    theme.apply(this);
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -81,6 +83,7 @@ Page({
       data.listEvents(comp.id),
       data.listAthletes(clubId, comp.id, teamId),
       data.listCoaches(clubId, comp.id, teamId),
+      data.listTeamProfiles(clubId, comp.id),
     ]).then((res) => {
       const registrations = (res[0].data || []).map((r) => {
         const meta = STATUS_META[r.status] || { label: r.status || '未知', cls: 'badge-muted' };
@@ -108,9 +111,14 @@ Page({
       const events = res[2].data || [];
       const editAthletes = res[3].data || [];
       const editCoaches = res[4].data || [];
+      const teams = res[5].data || [];
+      const activeTeam = (app.globalData.teamProfile && teams.find((t) => t.id === app.globalData.teamProfile.id)) || teams[0] || null;
 
       this.setData({
         loading: false,
+        teams: teams,
+        teamProfile: activeTeam,
+        teamIndex: Math.max(0, teams.findIndex((t) => t.id === (activeTeam && activeTeam.id))),
         registrations: registrations,
         eventGroups: this.buildEventGroups(registrations),
         athleteGroups: this.buildAthleteGroups(registrations),
@@ -161,6 +169,15 @@ Page({
     return Object.keys(map)
       .map((key) => map[key])
       .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+  },
+
+  /** 顶部队伍切换：同步全局状态并重新加载报名清单 */
+  onSwitchTeam: function (e) {
+    const idx = Number(e.detail.value);
+    const team = this.data.teams[idx];
+    if (!team) return;
+    store.setTeam(team);
+    this.setData({ teamProfile: team, teamIndex: idx }, () => this.loadData());
   },
 
   onViewChange: function (e) {

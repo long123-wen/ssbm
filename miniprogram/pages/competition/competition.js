@@ -1,7 +1,8 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 const deadline = require('../../utils/deadline.js');
-const theme = require('../../utils/theme.js');
+const pageBehavior = require('../../utils/pageBehavior.js');
+const store = require('../../utils/store.js');
 
 /**
  * 状态标签 —— 对齐 Web 端 ClubCompetitionSelect 的 statusLabel
@@ -15,10 +16,10 @@ const STATUS_LABEL = {
 };
 
 Page({
+  behaviors: [pageBehavior],
   data: {
     loading: true,
     error: '',
-    themeClass: '',
     /** 全部赛事（过滤前） */
     allRows: [],
     /** 可报名赛事 */
@@ -50,7 +51,6 @@ Page({
   },
 
   onShow: function () {
-    theme.apply(this);
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -152,18 +152,16 @@ Page({
       wx.showToast({ title: '该赛事当前' + row.statusLabel, icon: 'none' });
       return;
     }
-    const app = getApp();
-    app.setContext(
-      {
-        id: row.id,
-        name: row.name,
-        venue: row.venue,
-        start_date: row.startDate,
-        end_date: row.endDate,
-      },
-      undefined
-    );
-    wx.switchTab({ url: '/pages/register/register' });
+    store.setCompetition({
+      id: row.id,
+      name: row.name,
+      venue: row.venue,
+      start_date: row.startDate,
+      end_date: row.endDate,
+    });
+    store.refreshTeams().then(function () {
+      wx.switchTab({ url: '/pages/team/team' });
+    });
   },
 
   /** 修改密码（对齐 Web 端顶栏钥匙图标） */

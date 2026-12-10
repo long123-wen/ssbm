@@ -1,0 +1,10 @@
+<view wx:if="{{open}}" class="cm-mask" bindtap="onMask">
+  <view class="cm" catchtap="noop">
+    <view class="cm-title">{{title}}</view>
+    <view wx:if="{{content}}" class="cm-content">{{content}}</view>
+    <view class="cm-footer">
+      <button class="btn btn-secondary" bindtap="onCancel">{{cancelText}}</button>
+      <button class="btn {{danger ? 'btn-danger' : 'btn-primary'}}" bindtap="onConfirm">{{confirmText}}</button>
+    </view>
+  </view>
+</view>

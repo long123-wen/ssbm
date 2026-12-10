@@ -5,7 +5,7 @@
  */
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
-const theme = require('../../utils/theme.js');
+const pageBehavior = require('../../utils/pageBehavior.js');
 
 function namesOf(value) {
   if (Array.isArray(value)) return value.filter(Boolean).map(String);
@@ -19,10 +19,10 @@ function showError(title, error) {
 }
 
 Page({
+  behaviors: [pageBehavior],
   data: {
     loading: true,
     error: '',
-    themeClass: '',
     competition: null,
     teams: [],
     teamId: '',
@@ -40,10 +40,10 @@ Page({
     events: [],
     previewOpen: false,
     previewText: '',
+    exporting: false,
   },
 
   onShow: function () {
-    theme.apply(this);
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -166,6 +166,14 @@ Page({
     this.setData({ teamId: team.id, teamIndex: idx }, () => this.loadEntries());
   },
 
+  /** 顶部队伍切换：同步全局状态并重新查询 */
+  onSwitchTeam: function (e) {
+    pageBehavior.methods.onSwitchTeam.call(this, e);
+    const idx = e.detail.value;
+    const team = this.data.teams[idx];
+    if (team) this.setData({ teamId: team.id, teamIndex: idx }, () => this.loadEntries());
+  },
+
   onAthleteInput: function (e) {
     this.setData({ athleteName: e.detail.value });
   },
@@ -246,8 +254,46 @@ Page({
     });
   },
 
+  /** 生成原版三联 PDF 并用系统查看器打开（与网页端同一模板） */
+  onExportPdf: function () {
+    const rows = this.rowsForExport();
+    if (!rows.length || this.data.exporting) return;
+    const comp = this.data.competition;
+    if (!comp || !this.data.teamId) {
+      wx.showToast({ title: '请先选择赛事和队伍', icon: 'none' });
+      return;
+    }
+    const params = [
+      'competitionId=' + encodeURIComponent(comp.id),
+      'teamProfileId=' + encodeURIComponent(this.data.teamId),
+      'ids=' + encodeURIComponent(rows.map((r) => r.id).join(',')),
+    ];
+    this.setData({ exporting: true });
+    wx.showLoading({ title: '正在生成计分表' });
+    api.downloadBinary('/club/scorecards/export-pdf?' + params.join('&')).then((res) => {
+      wx.hideLoading();
+      this.setData({ exporting: false });
+      if (res.error || !res.data) {
+        showError('导出失败', res.error || { message: '未收到文件内容' });
+        return;
+      }
+      const filePath = wx.env.USER_DATA_PATH + '/scorecards-' + Date.now() + '.pdf';
+      try {
+        wx.getFileSystemManager().writeFileSync(filePath, res.data);
+        wx.openDocument({
+          filePath: filePath,
+          fileType: 'pdf',
+          showMenu: true,
+          fail: () => wx.showToast({ title: 'PDF 打开失败，请重试', icon: 'none' }),
+        });
+      } catch (e) {
+        showError('PDF 保存失败', e);
+      }
+    });
+  },
+
   onChangeCompetition: function () {
-    wx.switchTab({ url: '/pages/competition/competition' });
+    wx.reLaunch({ url: '/pages/competition/competition' });
   },
 
   noop: function () {},

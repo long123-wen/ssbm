@@ -1,0 +1,12 @@
+<view class="ec {{selected ? 'ec-active' : ''}}" bindtap="onTap">
+  <view wx:if="{{showCheckbox}}" class="ec-check {{selected ? 'ec-check-on' : ''}}">{{selected ? '✓' : ''}}</view>
+  <view class="ec-main">
+    <view class="ec-head">
+      <text class="ec-title">{{title}}</text>
+      <text wx:if="{{badgeText}}" class="badge {{badgeClass}}">{{badgeText}}</text>
+    </view>
+    <view wx:if="{{meta}}" class="ec-meta">{{meta}}</view>
+    <view wx:if="{{names.length}}" class="ec-names">姓名：{{names.length >= 3 ? names[0] + '等' : names.join('、')}}</view>
+    <slot />
+  </view>
+</view>

@@ -1,8 +1,10 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
-const theme = require('../../utils/theme.js');
+const pageBehavior = require('../../utils/pageBehavior.js');
+const store = require('../../utils/store.js');
 
 Page({
+  behaviors: [pageBehavior],
   data: {
     club: null,
     competition: null,
@@ -10,13 +12,11 @@ Page({
     teams: [],
     athleteCount: 0,
     loading: true,
-    themeClass: '',
     themeDark: false,
   },
 
   onShow: function () {
-    theme.apply(this);
-    this.setData({ themeDark: theme.isDark() });
+    this.setData({ themeDark: store.state.themeClass === 'theme-dark' });
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -64,20 +64,19 @@ Page({
   },
 
   onGoTeam: function () {
-    wx.navigateTo({ url: '/pages/team/team' });
+    wx.switchTab({ url: '/pages/team/team' });
   },
 
   /** 深浅主题切换（对齐 Web 端 ThemeToggle） */
   onToggleTheme: function () {
-    const next = theme.toggle();
-    this.setData({ themeClass: next === 'dark' ? 'theme-dark' : 'theme-light', themeDark: next === 'dark' });
-    wx.showToast({ title: next === 'dark' ? '已切换到深色模式' : '已切换到浅色模式', icon: 'none' });
+    pageBehavior.methods.onToggleTheme.call(this);
+    this.setData({ themeDark: store.state.themeClass === 'theme-dark' });
   },
 
   /** 复用赛事页的改密弹层 */
   onGoChangePassword: function () {
     try { wx.setStorageSync('rj_open_change_password', '1'); } catch (e) { /* 忽略 */ }
-    wx.switchTab({ url: '/pages/competition/competition' });
+    wx.reLaunch({ url: '/pages/competition/competition' });
   },
 
   onLogout: function () {

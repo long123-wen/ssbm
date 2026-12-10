@@ -5,17 +5,17 @@ const deadline = require('../../utils/deadline.js');
 const gm = require('../../utils/groupMatcher.js');
 const errMsg = require('../../utils/errorMessages.js');
 const wechat = require('../../utils/wechat.js');
-const theme = require('../../utils/theme.js');
+const pageBehavior = require('../../utils/pageBehavior.js');
 
 /**
  * 报名页 —— 对齐 Web 端 src/sections/club/ClubRegForm.tsx
  * 三步流程：catalog（选项目）→ picker（选组别+队员）→ completed（确认）
  */
 Page({
+  behaviors: [pageBehavior],
   data: {
     loading: true,
     error: '',
-    themeClass: '',
     competition: null,
     teamProfile: null,
     teams: [],
@@ -69,7 +69,6 @@ Page({
   },
 
   onShow: function () {
-    theme.apply(this);
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -232,6 +231,15 @@ Page({
     app.setContext(undefined, team);
     this.setData({ teamIndex: idx, teamProfile: team });
     this.reloadTeamData();
+  },
+
+  /** 顶部队伍切换：同步全局状态并重新加载该队伍数据 */
+  onSwitchTeam: function (e) {
+    pageBehavior.methods.onSwitchTeam.call(this, e);
+    const team = this.data.teams[e.detail.value];
+    if (!team) return;
+    getApp().setContext(undefined, team);
+    this.setData({ teamIndex: e.detail.value, teamProfile: team }, () => this.reloadTeamData());
   },
 
   reloadTeamData: function () {

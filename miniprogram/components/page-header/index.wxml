@@ -1,0 +1,14 @@
+<view class="ph">
+  <view class="ph-main">
+    <view class="ph-title">{{title}}</view>
+    <view wx:if="{{subtitle}}" class="ph-sub">{{subtitle}}</view>
+  </view>
+  <view class="ph-actions">
+    <view wx:if="{{competitionName}}" class="ph-chip" bindtap="onSwitchCompetition">{{competitionName}} ›</view>
+    <picker wx:if="{{teams.length}}" mode="selector" range="{{teams}}" range-key="team_name" value="{{teamIndex}}" bindchange="onTeamChange">
+      <view class="ph-chip">{{teamName || '选择队伍'}} ›</view>
+    </picker>
+    <view class="ph-icon" bindtap="onToggleTheme">◐</view>
+    <view wx:if="{{showProfile}}" class="ph-icon" bindtap="onProfile">我</view>
+  </view>
+</view>
