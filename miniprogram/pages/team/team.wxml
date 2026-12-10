@@ -78,11 +78,13 @@
         </view>
 
         <view class="person-row" wx:for="{{athletes}}" wx:key="id">
-          <view class="person-avatar">{{item.name[0]}}</view>
+          <image wx:if="{{item.avatarUrl}}" class="person-avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <view wx:else class="person-avatar">{{item.name[0]}}</view>
           <view class="person-main">
             <view class="row-title">{{item.name}}</view>
             <view class="person-sub">{{item.gender === 'male' ? '男' : '女'}} · {{item.birth_date || '未填生日'}}</view>
           </view>
+          <view class="person-edit" data-type="athlete" data-id="{{item.id}}" bindtap="openPanel">编辑</view>
           <view class="person-del" data-table="athletes" data-id="{{item.id}}" bindtap="onDeleteMember">删除</view>
         </view>
 
@@ -154,8 +156,25 @@
 <!-- 新增成员弹层 -->
 <view class="panel-mask" wx:if="{{panel}}" bindtap="closePanel">
   <view class="panel" catchtap="noop">
-    <view class="panel-title">{{panel === 'athlete' ? '添加运动员' : (panel === 'coach' ? '添加教练员' : '添加领队')}}</view>
+    <view class="panel-title">{{editingMemberId ? '编辑' : '添加'}}{{panel === 'athlete' ? '运动员' : (panel === 'coach' ? '教练员' : '领队')}}</view>
     <scroll-view class="panel-list" scroll-y>
+      <!-- 运动员照片（对齐网页端编辑运动员弹窗） -->
+      <view wx:if="{{panel === 'athlete'}}" class="photo-section">
+        <view class="photo-row">
+          <view class="photo-block" bindtap="onChooseAvatar">
+            <image wx:if="{{avatarTempPath || form.avatarUrl}}" class="photo-thumb" src="{{avatarTempPath || form.avatarUrl}}" mode="aspectFill" />
+            <view wx:else class="photo-placeholder">＋</view>
+            <text class="photo-label">免冠照片</text>
+          </view>
+          <view class="photo-block" bindtap="onChooseIdCard">
+            <image wx:if="{{idCardTempPath || form.idCardPhoto}}" class="photo-thumb" src="{{idCardTempPath || form.idCardPhoto}}" mode="aspectFill" />
+            <view wx:else class="photo-placeholder">＋</view>
+            <text class="photo-label">身份证照片</text>
+          </view>
+        </view>
+        <view class="photo-tip">点击上传；身份证照片仅用于身份核验</view>
+      </view>
+
       <view class="field">
         <text class="field-label"><text class="required">*</text>姓名</text>
         <input class="input" placeholder="请输入姓名" value="{{form.name}}" data-field="name" bindinput="onFormInput" />

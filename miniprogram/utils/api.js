@@ -411,6 +411,97 @@ function downloadBinary(path, options) {
   });
 }
 
+/**
+ * 把数据库中存的照片地址转成小程序 <image> 可直接加载的 URL。
+ *
+ * 背景：avatar_url / id_card_photo 存的是网页端 getPublicUrl 生成的绝对地址
+ * （https://www.dztsbmxt.top/api/storage/athlete-avatars/object/<path>），
+ * 图片是私有 R2，需要会话鉴权。<image> 组件无法携带 Authorization 头，
+ * 后端已支持 ?token= 查询参数鉴权，这里把当前会话 token 拼上去。
+ * 代理环境下 token 走 sharecode 网关，同样用 query token 传递。
+ */
+function mediaUrl(urlOrPath) {
+  if (!urlOrPath) return '';
+  const marker = '/api/storage/';
+  let pathOnly = String(urlOrPath);
+  const idx = pathOnly.indexOf(marker);
+  if (idx >= 0) pathOnly = pathOnly.slice(idx + marker.length);
+  else pathOnly = pathOnly.replace(/^\/+/, '');
+  // 去掉可能已有的查询串（旧 token / 缓存参数）
+  pathOnly = pathOnly.split('?')[0];
+  // 统一成 /api/storage/athlete-avatars/object/<key> 结构（后端 objectKey 要求 object 段）
+  pathOnly = pathOnly.replace(/^athlete-avatars\/object\//, '');
+  pathOnly = pathOnly.replace(/^athlete-avatars\//, '');
+  const base = currentBaseUrl();
+  const viaProxy = base === PROXY_BASE_URL;
+  const token = getToken();
+  const params = [];
+  if (viaProxy) params.push('sharecode=' + PROXY_SHARE_CODE);
+  if (token) params.push('token=' + encodeURIComponent(token));
+  return base + '/api/storage/athlete-avatars/object/' + pathOnly + (params.length ? '?' + params.join('&') : '');
+}
+
+/**
+ * 上传图片到私有 R2（对齐后端 storage PUT：raw bytes + image/* Content-Type）。
+ * wx.uploadFile 走 multipart，后端不认；必须读取文件二进制后用 wx.request PUT。
+ * 返回 { data, error, status }。
+ */
+function uploadImage(objectPath, filePath) {
+  const base = currentBaseUrl();
+  const viaProxy = base === PROXY_BASE_URL;
+  let normalized = objectPath.replace(/^\/+/, '').replace(/^athlete-avatars\/object\//, '').replace(/^athlete-avatars\//, '');
+  let url = base + '/api/storage/athlete-avatars/object/' + normalized;
+  if (viaProxy) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + PROXY_SHARE_CODE;
+  const header = {
+    'X-Client': 'miniprogram',
+    'X-RJ-Portal': 'club',
+  };
+  const token = getToken();
+  if (token) {
+    if (viaProxy) header['x-rj-authorization'] = token;
+    else header.Authorization = 'Bearer ' + token;
+  }
+  return new Promise(function (resolve) {
+    try {
+      const fileBytes = wx.getFileSystemManager().readFileSync(filePath);
+      header['Content-Type'] = guessImageMime(filePath);
+      wx.request({
+        url: url,
+        method: 'PUT',
+        header: header,
+        data: fileBytes,
+        timeout: TIMEOUT_MS,
+        success: function (res) {
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve({ data: res.data, error: null, status: res.statusCode });
+          } else {
+            const err = (res.data && res.data.error) || {};
+            resolve({
+              data: null,
+              error: { message: err.message || '上传失败（' + res.statusCode + '）', code: err.code || 'HTTP_' + res.statusCode, status: res.statusCode },
+              status: res.statusCode,
+            });
+          }
+        },
+        fail: function (err) {
+          resolve({ data: null, error: { message: friendlyNetworkMessage(err), code: 'NETWORK_ERROR', status: 0 }, status: 0 });
+        },
+      });
+    } catch (e) {
+      resolve({ data: null, error: { message: '读取照片文件失败', code: 'READ_FILE_ERROR', status: 0 }, status: 0 });
+    }
+  });
+}
+
+function guessImageMime(filePath) {
+  const lower = String(filePath).toLowerCase();
+  if (lower.indexOf('.png') >= 0) return 'image/png';
+  if (lower.indexOf('.webp') >= 0) return 'image/webp';
+  if (lower.indexOf('.gif') >= 0) return 'image/gif';
+  if (lower.indexOf('.avif') >= 0) return 'image/avif';
+  return 'image/jpeg';
+}
+
 module.exports = {
   BASE_URL: currentBaseUrl,
   API_BASE: currentBaseUrl() + '/api',
@@ -421,6 +512,8 @@ module.exports = {
   currentBaseUrl: currentBaseUrl,
   request: request,
   downloadBinary: downloadBinary,
+  mediaUrl: mediaUrl,
+  uploadImage: uploadImage,
   query: query,
   login: login,
   changePassword: changePassword,

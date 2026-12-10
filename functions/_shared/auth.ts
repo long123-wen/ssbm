@@ -143,6 +143,22 @@ function bearerToken(request: Request): { cookieRole: CookieRole; token: string 
   return { cookieRole: 'bearer' as CookieRole, token };
 }
 
+/**
+ * 供小程序 <image>/<video> 组件加载私有资源使用：这些组件无法携带自定义
+ * 请求头，只能把 token 放在 URL 查询参数里。此函数仅在请求本身没有
+ * Authorization 头、且 token 是合法 64 位 hex 时，克隆请求并注入 Bearer 头，
+ * 之后仍走完全相同的 requireSession / 归属校验，不放宽任何权限。
+ * 调用方必须限定在只读 GET 场景，且不可用于敏感写操作。
+ */
+export function withQueryToken(request: Request): Request {
+  if (request.headers.has('Authorization')) return request;
+  const token = new URL(request.url).searchParams.get('token') || '';
+  if (!HEX_64.test(token)) return request;
+  const headers = new Headers(request.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  return new Request(request.url, { method: request.method, headers });
+}
+
 function candidateTokens(request: Request): Array<{ cookieRole: CookieRole; token: string }> {
   const cookies = parseCookies(request);
   const candidates: Array<{ cookieRole: CookieRole; token: string }> = [];

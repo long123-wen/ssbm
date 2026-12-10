@@ -4,11 +4,27 @@ const wechat = require('../../utils/wechat.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
 
-const EMPTY_FORM = { name: '', gender: 'male', birthDate: '', idCard: '', phone: '', position: '' };
+const EMPTY_FORM = {
+  name: '', gender: 'male', birthDate: '', idCard: '', phone: '', position: '',
+  avatarUrl: '', idCardPhoto: '',
+};
 
 function showBackendError(title, error) {
   const message = (error && (error.message || error.details || error.hint)) || '未知错误';
   wx.showModal({ title: title, content: message, showCancel: false, confirmText: '知道了' });
+}
+
+function randSuffix() {
+  return Math.random().toString(36).slice(2, 8);
+}
+
+function extOf(filePath) {
+  const lower = String(filePath).toLowerCase();
+  if (lower.indexOf('.png') >= 0) return '.png';
+  if (lower.indexOf('.webp') >= 0) return '.webp';
+  if (lower.indexOf('.gif') >= 0) return '.gif';
+  if (lower.indexOf('.avif') >= 0) return '.avif';
+  return '.jpg';
 }
 
 Page({
@@ -27,7 +43,11 @@ Page({
     leaders: [],
     /** 弹层状态：'' | 'athlete' | 'coach' | 'leader' */
     panel: '',
+    editingMemberId: '',
     form: Object.assign({}, EMPTY_FORM),
+    /** 新选的本地临时图片路径（未上传），有值表示需要上传替换 */
+    avatarTempPath: '',
+    idCardTempPath: '',
     saving: false,
     inheriting: false,
     /** 微信群公告：null=配置加载中，避免关闭时闪现 */
@@ -97,8 +117,13 @@ Page({
       data.listCoaches(club.id, comp.id, teamId),
       data.listTeamLeaders(club.id, comp.id, teamId),
     ]).then((res) => {
+      // 照片是私有 R2，需把会话 token 拼到 URL 上，<image> 组件才能加载。
+      const athletes = (res[0].data || []).map((a) => Object.assign({}, a, {
+        avatarUrl: api.mediaUrl(a.avatar_url),
+        idCardPhotoUrl: api.mediaUrl(a.id_card_photo),
+      }));
       this.setData({
-        athletes: res[0].data || [],
+        athletes: athletes,
         coaches: res[1].data || [],
         leaders: res[2].data || [],
       });
@@ -211,13 +236,74 @@ Page({
     this.setData({ wechatPanelOpen: false });
   },
 
+  /** 新增成员（无 data-id）或编辑已有成员（带 data-type + data-id） */
   openPanel: function (e) {
-    const type = e.currentTarget.dataset.type;
-    this.setData({ panel: type, form: Object.assign({}, EMPTY_FORM) });
+    const ds = e.currentTarget.dataset;
+    const type = ds.type;
+    const id = ds.id || '';
+    if (!type) return;
+    if (id) {
+      const list = type === 'athlete' ? this.data.athletes : (type === 'coach' ? this.data.coaches : this.data.leaders);
+      const item = (list || []).find((m) => m.id === id);
+      if (!item) return;
+      this.setData({
+        panel: type,
+        editingMemberId: id,
+        avatarTempPath: '',
+        idCardTempPath: '',
+        form: {
+          name: item.name || '',
+          gender: item.gender || 'male',
+          birthDate: item.birth_date || '',
+          idCard: item.id_card || '',
+          phone: item.phone || '',
+          position: item.position || '',
+          // 编辑态保留已存照片地址；显示用带 token 的 URL（athletes 已处理）
+          avatarUrl: type === 'athlete' ? (item.avatarUrl || '') : '',
+          idCardPhoto: type === 'athlete' ? (item.idCardPhotoUrl || '') : '',
+        },
+      });
+      return;
+    }
+    this.setData({
+      panel: type,
+      editingMemberId: '',
+      avatarTempPath: '',
+      idCardTempPath: '',
+      form: Object.assign({}, EMPTY_FORM),
+    });
   },
 
   closePanel: function () {
-    this.setData({ panel: '' });
+    this.setData({ panel: '', editingMemberId: '', avatarTempPath: '', idCardTempPath: '' });
+  },
+
+  /** 选择免冠照片（运动员） */
+  onChooseAvatar: function () {
+    const self = this;
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: function (res) {
+        const file = res.tempFiles && res.tempFiles[0];
+        if (file) self.setData({ avatarTempPath: file.tempFilePath });
+      },
+    });
+  },
+
+  /** 选择身份证照片（运动员，敏感） */
+  onChooseIdCard: function () {
+    const self = this;
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: function (res) {
+        const file = res.tempFiles && res.tempFiles[0];
+        if (file) self.setData({ idCardTempPath: file.tempFilePath });
+      },
+    });
   },
 
   onFormInput: function (e) {
@@ -257,57 +343,82 @@ Page({
     }
 
     this.setData({ saving: true });
+    const self = this;
     const app = getApp();
     const comp = this.data.competition;
     const club = app.globalData.club || api.getStoredUser();
     const teamId = this.data.activeTeamId;
+    const editingId = this.data.editingMemberId;
 
     let table, payload;
     if (type === 'athlete') {
       table = data.TABLES.athletes;
       payload = {
-        club_id: club.id,
-        competition_id: comp.id,
-        team_profile_id: teamId,
         name: form.name.trim(),
         gender: form.gender,
         birth_date: form.birthDate,
         id_card: form.idCard.trim(),
       };
+      if (!editingId) {
+        payload.club_id = club.id;
+        payload.competition_id = comp.id;
+        payload.team_profile_id = teamId;
+      }
     } else if (type === 'leader') {
       table = data.TABLES.team_leaders;
-      payload = {
-        club_id: club.id,
-        competition_id: comp.id,
-        team_profile_id: teamId,
-        name: form.name.trim(),
-        phone: form.phone.trim(),
-        position: form.position.trim(),
-      };
+      payload = { name: form.name.trim(), phone: form.phone.trim(), position: form.position.trim() };
+      if (!editingId) {
+        payload.club_id = club.id;
+        payload.competition_id = comp.id;
+        payload.team_profile_id = teamId;
+      }
     } else {
       table = data.TABLES.coaches;
-      payload = {
-        club_id: club.id,
-        competition_id: comp.id,
-        team_profile_id: teamId,
-        name: form.name.trim(),
-        phone: form.phone.trim() || null,
-      };
+      payload = { name: form.name.trim(), phone: form.phone.trim() || null };
+      if (!editingId) {
+        payload.club_id = club.id;
+        payload.competition_id = comp.id;
+        payload.team_profile_id = teamId;
+      }
     }
 
-    api.request('/data/' + table + '/query', {
-      method: 'POST',
-      data: { action: 'insert', payload: payload },
+    // 运动员：先上传新选的照片（如有），拿到可存库的绝对路径，再写记录。
+  const uploadJobs = [];
+  // 存库的 URL 固定用主域名（与网页端 getPublicUrl 一致），避免代理域名写入库后网页端无法访问。
+  const canonicalBase = api.CANDIDATE_BASE_URLS[0];
+  if (type === 'athlete' && this.data.avatarTempPath) {
+    const path = 'athlete-avatars/' + club.id + '/' + Date.now() + '-' + randSuffix() + extOf(this.data.avatarTempPath);
+    uploadJobs.push(api.uploadImage(path, this.data.avatarTempPath).then((res) => {
+      if (res.error) throw res.error;
+      payload.avatar_url = canonicalBase + '/api/storage/athlete-avatars/object/' + path;
+    }));
+  }
+  if (type === 'athlete' && this.data.idCardTempPath) {
+    const path = 'athlete-avatars/idcard/' + club.id + '/' + Date.now() + '-' + randSuffix() + extOf(this.data.idCardTempPath);
+    uploadJobs.push(api.uploadImage(path, this.data.idCardTempPath).then((res) => {
+      if (res.error) throw res.error;
+      payload.id_card_photo = canonicalBase + '/api/storage/athlete-avatars/object/' + path;
+    }));
+  }
+
+    Promise.all(uploadJobs).then(() => {
+      const action = editingId ? 'update' : 'insert';
+      const body = { action: action, payload: payload };
+      if (editingId) body.filters = [{ op: 'eq', column: 'id', value: editingId }];
+      return api.request('/data/' + table + '/query', { method: 'POST', data: body });
     }).then((r) => {
-      this.setData({ saving: false });
+      self.setData({ saving: false });
       if (r.error) {
         // 后端限报等原因必须让用户看到，不静默关闭弹窗
         showBackendError('保存失败', r.error);
         return;
       }
-      this.setData({ panel: '' });
-      wx.showToast({ title: '已保存', icon: 'success' });
-      this.loadTeamMembers(teamId);
+      self.setData({ panel: '', editingMemberId: '', avatarTempPath: '', idCardTempPath: '' });
+      wx.showToast({ title: editingId ? '已更新' : '已保存', icon: 'success' });
+      self.loadTeamMembers(teamId);
+    }).catch((err) => {
+      self.setData({ saving: false });
+      showBackendError('照片上传失败', err);
     });
   },
 

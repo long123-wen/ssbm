@@ -82,8 +82,23 @@
 }
 .person-avatar-green { background: #ecfdf5; color: #047857; }
 .person-avatar-blue { background: #eff6ff; color: #1d4ed8; }
+.person-avatar-img {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+  margin-right: 18rpx;
+  border: 2rpx solid var(--border);
+}
 .person-main { flex: 1; min-width: 0; }
 .person-sub { font-size: 24rpx; color: var(--muted-foreground); margin-top: 4rpx; }
+.person-edit {
+  font-size: 25rpx;
+  color: var(--primary);
+  padding: 8rpx 4rpx 8rpx 12rpx;
+  flex-shrink: 0;
+}
 .person-del {
   font-size: 25rpx;
   color: var(--destructive);
@@ -125,6 +140,43 @@
 }
 .panel-title { font-size: 32rpx; font-weight: 600; margin-bottom: 24rpx; }
 .panel-list { flex: 1; min-height: 0; }
+
+/* 运动员照片选择 */
+.photo-section {
+  background: var(--muted);
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+}
+.photo-row { display: flex; gap: 32rpx; }
+.photo-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+  width: 160rpx;
+}
+.photo-thumb {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2rpx solid var(--border);
+}
+.photo-placeholder {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2rpx dashed var(--border);
+  color: var(--muted-foreground);
+  font-size: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.photo-label { font-size: 24rpx; color: var(--muted-foreground); }
+.photo-tip { font-size: 22rpx; color: var(--muted-foreground); margin-top: 18rpx; line-height: 1.5; }
 .picker {
   height: 88rpx;
   line-height: 88rpx;

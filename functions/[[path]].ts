@@ -40,6 +40,7 @@ import {
   sha256,
   stripSecrets,
   verifyPassword,
+  withQueryToken,
 } from './_shared/auth';
 import {
   HttpError,
@@ -228,7 +229,10 @@ async function storage(request: Request, env: Env, id: string, segments: string[
     // public notice and deliberately skipped from session checks.
     const pathOnly = key.slice(bucket.length + 1);
     const isPublicNotice = pathOnly === 'wechat-group/qr.jpg';
-    const session = isPublicNotice ? null : await requireSession(request, env, ['club', 'admin']);
+    // 小程序 <image> 组件无法携带 Authorization 头，允许用 ?token= 传入会话；
+    // withQueryToken 仅在无头且 token 合法时注入，之后仍是同一套会话与归属校验。
+    const authRequest = withQueryToken(request);
+    const session = isPublicNotice ? null : await requireSession(authRequest, env, ['club', 'admin']);
     if (!isPublicNotice) {
       const ownerSegment = storageOwnerSegment(pathOnly);
       if (!ownerSegment || ownerSegment.includes('\\') || ownerSegment === '.' || ownerSegment === '..') {
