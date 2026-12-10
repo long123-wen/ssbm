@@ -12,10 +12,37 @@
  *  若微信开放平台登记的是裸域，可在此把候选顺序调换，或由 resolveBaseUrl() 自动探测。
  */
 
+/**
+ * 候选后端地址，按优先级排列。
+ *
+ * 微信要求请求域名必须在「服务器域名」白名单内，且把裸域与 www 视为两个不同域名。
+ * 本项目的真实后端在 Cloudflare Pages（www.dztsbmxt.top），该域名需由第三方平台
+ * 登记进白名单才能被小程序访问。
+ *
+ * 优先级说明：
+ *  1. 平台域名（WorkBuddy 分配，第三方平台自有域名天然在白名单内）→ 经反向代理转发到真实后端
+ *  2. 真实后端直连域名（若平台已把它登记进白名单则可直接用，省一跳代理）
+ *
+ * resolveBaseUrl() 会依次探测，用「能收到 HTTP 响应（含 401）」判断是否被放行，
+ * 探测成功的域名缓存到 storage，下次启动直接用。
+ */
 const CANDIDATE_BASE_URLS = [
+  // 真实后端直连（若平台已把它登记进白名单则可直接用，省一跳代理）
   'https://www.dztsbmxt.top',
   'https://dztsbmxt.top',
 ];
+
+/**
+ * 平台反向代理地址。
+ *
+ * 微信小程序只能请求白名单内的域名，而本项目后端在 Cloudflare Pages，
+ * 该域名需由第三方平台登记进白名单。当平台未登记时，改走平台自己的域名
+ * （第三方平台自有域名天然在白名单内），由平台上的反向代理转发到真实后端。
+ *
+ * 平台部署应用会生成带 sharecode 的访问地址，sharecode 作为查询参数透传。
+ */
+const PROXY_BASE_URL = 'https://rope-jump-registration-mp-73436.app.workbuddy.host';
+const PROXY_SHARE_CODE = 'SFXOK6XUSD';
 
 const TOKEN_KEY = 'rj_club_token';
 const USER_KEY = 'rj_club_user';
@@ -41,21 +68,30 @@ function resolveBaseUrl() {
   const saved = currentBaseUrl();
   // 已缓存且就是首选 → 直接用，避免每次启动都发探测请求
   return new Promise(function (resolve) {
-    const candidates = CANDIDATE_BASE_URLS.slice();
+    // 代理优先：平台自有域名天然在微信白名单内，一定能通；
+  // 直连域名放在后面，作为平台已登记白名单时的更短路径。
+  const candidates = [PROXY_BASE_URL].concat(CANDIDATE_BASE_URLS);
     const tryNext = function (index) {
       if (index >= candidates.length) {
         resolve({ baseUrl: saved, ok: false, error: 'ALL_DOMAINS_BLOCKED' });
         return;
       }
       const candidate = candidates[index];
+      const isProxy = candidate === PROXY_BASE_URL;
+      const probeUrl = isProxy
+        ? candidate + '/proxy-health?sharecode=' + PROXY_SHARE_CODE
+        : candidate + '/api/auth/club/login';
       wx.request({
-        url: candidate + '/api/auth/club/login',
-        method: 'POST',
+        url: probeUrl,
+        method: isProxy ? 'GET' : 'POST',
         header: { 'Content-Type': 'application/json', 'X-Client': 'miniprogram' },
-        data: { username: '__probe__', password: '__probe__' },
+        data: isProxy ? undefined : { username: '__probe__', password: '__probe__' },
         timeout: PROBE_TIMEOUT_MS,
         success: function (res) {
-          // 能收到 HTTP 响应（含 401）说明域名白名单已放行，请求确实发出去了
+          // 能收到 HTTP 响应说明请求确实发出去了（域名白名单已放行）。
+          // 代理端点用 /proxy-health 判断（返回 200 JSON），其余用 401 判断。
+          const ok = isProxy ? res.statusCode === 200 : res.statusCode < 500;
+          if (!ok) { tryNext(index + 1); return; }
           try { wx.setStorageSync(BASE_URL_KEY, candidate); } catch (e) { /* 忽略 */ }
           resolve({ baseUrl: candidate, ok: true, status: res.statusCode });
         },
@@ -117,6 +153,10 @@ function setStoredUser(user) {
 function request(path, options) {
   const opts = options || {};
   const API_BASE = currentBaseUrl() + '/api';
+  // 走平台代理时需要带上 sharecode 鉴权参数
+  const url = currentBaseUrl() === PROXY_BASE_URL
+    ? API_BASE + path + '?sharecode=' + PROXY_SHARE_CODE
+    : API_BASE + path;
   const method = opts.method || 'GET';
   const header = Object.assign(
     {
@@ -133,7 +173,7 @@ function request(path, options) {
 
   return new Promise(function (resolve) {
     wx.request({
-      url: API_BASE + path,
+      url: url,
       method: method,
       data: opts.data,
       header: header,

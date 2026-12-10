@@ -1,0 +1,13 @@
+{
+  "name": "rope-jump-registration-miniprogram-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "小程序后端反向代理：把微信白名单外的后端域名挂到平台域名下",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
