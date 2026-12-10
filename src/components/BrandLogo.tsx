@@ -24,8 +24,8 @@ export default function BrandLogo({ size = 56, radius = 16, className }: Props) 
     >
       <defs>
         <linearGradient id="rj-brand-logo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f97316" />
-          <stop offset="100%" stopColor="#ea580c" />
+          <stop offset="0%" stopColor="#3b82f6" />
+          <stop offset="100%" stopColor="#1d4ed8" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx={radius} fill="url(#rj-brand-logo)" />
