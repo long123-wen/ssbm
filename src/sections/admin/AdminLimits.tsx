@@ -318,8 +318,8 @@ export default function AdminLimits({ competitionId }: Props) {
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
-          <Shield className="w-4 h-4 text-orange-600" />
+        <div className="w-8 h-8 rounded-lg bg-orangebg flex items-center justify-center">
+          <Shield className="w-4 h-4 text-orangefg" />
         </div>
         <div>
           <h2 className="text-lg font-semibold text-foreground">限报人数配置</h2>
@@ -330,11 +330,11 @@ export default function AdminLimits({ competitionId }: Props) {
       </div>
 
       {/* === 每人限报项数（赛事级配置） === */}
-      <Card className="border-purple-200 bg-purple-50/30">
+      <Card className="border-violetbg bg-violetbg">
         <CardContent className="p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded bg-purple-100 flex items-center justify-center">
-              <UserCheck className="w-3 h-3 text-purple-600" />
+            <div className="w-5 h-5 rounded bg-violetbg flex items-center justify-center">
+              <UserCheck className="w-3 h-3 text-violetfg" />
             </div>
             <span className="text-sm font-semibold text-foreground">每人限报项数</span>
             <span className="text-xs text-muted-foreground">留空或填0表示不限制</span>
@@ -418,7 +418,7 @@ export default function AdminLimits({ competitionId }: Props) {
                   />
                 )}
                 {selectedNoGroupEvents.length > 0 && (
-                  <p className="text-[10px] text-amber-600 mt-1">
+                  <p className="text-[10px] text-warningfg mt-1">
                     {selectedNoGroupEvents.length} 个所选项目未配置组别，将按整项目限报
                   </p>
                 )}
@@ -471,7 +471,7 @@ export default function AdminLimits({ competitionId }: Props) {
         <div className="mt-4">
           <div className="flex items-center justify-between mb-2">
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
-              <input type="checkbox" className="accent-primary w-3.5 h-3.5" checked={allChecked} onChange={toggleAll} disabled={limits.length === 0} />
+              <input type="checkbox" className="bg-card accent-primary w-3.5 h-3.5" checked={allChecked} onChange={toggleAll} disabled={limits.length === 0} />
               全选 <span className="text-muted-foreground">（共 {limits.length} 条规则）</span>
             </label>
             {checkedIds.length > 0 && (
@@ -494,9 +494,9 @@ export default function AdminLimits({ competitionId }: Props) {
                 const full = top >= l.maxRegistrations;
                 const checked = checkedIds.includes(l.id);
                 return (
-                  <Card key={l.id} className={`${full ? 'border-red-200 bg-red-50/30' : ''} ${checked ? 'ring-1 ring-primary/40' : ''}`}>
+                  <Card key={l.id} className={`${full ? 'border-dangerbg bg-dangerbg' : ''} ${checked ? 'ring-1 ring-primary/40' : ''}`}>
                     <CardContent className="p-3 flex items-center gap-3 flex-wrap">
-                      <input type="checkbox" className="accent-primary w-3.5 h-3.5 shrink-0" checked={checked} onChange={() => toggleOne(l.id)} aria-label="选择该规则" />
+                      <input type="checkbox" className="bg-card accent-primary w-3.5 h-3.5 shrink-0" checked={checked} onChange={() => toggleOne(l.id)} aria-label="选择该规则" />
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <Badge variant="outline" className="text-[11px] shrink-0 gap-1">
                           <Users className="w-3 h-3" />所有队伍

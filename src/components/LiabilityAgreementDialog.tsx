@@ -103,14 +103,14 @@ export default function LiabilityAgreementDialog({
               />
             </div>
           </div>
-          <label className="flex items-start gap-2.5 p-3 rounded-lg border border-amber-200 bg-amber-50 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-3 rounded-lg border border-warningbg bg-warningbg cursor-pointer">
             <input
               type="checkbox"
               checked={agreed}
               onChange={e => setAgreed(e.target.checked)}
               className="mt-0.5 w-4 h-4 accent-amber-500 shrink-0"
             />
-            <span className="text-sm text-amber-800 leading-5">
+            <span className="text-sm text-warningfg leading-5">
               我已认真阅读并完全理解以上全部条款，代表本队伍自愿签署本责任书，并承担相应法律责任。
             </span>
           </label>

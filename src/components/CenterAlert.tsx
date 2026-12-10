@@ -26,7 +26,7 @@ export function CenterAlert({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm rounded-2xl [&>button]:hidden">
         <div className="flex flex-col items-center gap-3 pb-1 pt-2">
-          <div className={`flex h-14 w-14 items-center justify-center rounded-full ${isSuccess ? 'bg-emerald-100' : 'bg-red-100'}`}>
+          <div className={`flex h-14 w-14 items-center justify-center rounded-full ${isSuccess ? 'bg-successbg' : 'bg-dangerbg'}`}>
             {isSuccess
               ? <CheckCircle2 className="h-8 w-8 text-emerald-500" />
               : <XCircle className="h-8 w-8 text-red-500" />}

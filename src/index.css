@@ -53,6 +53,24 @@
     --sidebar-accent-foreground: 215 20% 85%;
     --sidebar-border: 217 33% 17%;
     --sidebar-ring: 217 91% 60%;
+
+    /* ── 状态色（成功 / 警告 / 危险 / 信息 / 紫 / 粉 / 橙）
+       浅色模式：-bg 为极淡底色，-fg 为深色文字
+       暗色模式（在 .dark 里覆盖）：-bg 改为半透明发光底，-fg 改为亮色文字 */
+    --success-bg: 142 71% 96%;
+    --success-fg: 142 72% 27%;
+    --warning-bg: 38 92% 95%;
+    --warning-fg: 26 83% 30%;
+    --danger-bg: 0 86% 97%;
+    --danger-fg: 0 72% 38%;
+    --info-bg: 214 95% 96%;
+    --info-fg: 221 83% 33%;
+    --violet-bg: 262 83% 97%;
+    --violet-fg: 263 70% 45%;
+    --pink-bg: 350 93% 96%;
+    --pink-fg: 340 82% 40%;
+    --orange-bg: 27 96% 95%;
+    --orange-fg: 21 90% 40%;
   }
 
   .dark {
@@ -102,6 +120,22 @@
     --sidebar-accent-foreground: 215 20% 85%;
     --sidebar-border: 217 33% 17%;
     --sidebar-ring: 213 94% 68%;
+
+    /* ── 状态色（暗色）：底改为半透明发光，文字改为亮色，保证深底上的对比度 ── */
+    --success-bg: 142 71% 45% / 0.16;
+    --success-fg: 142 76% 68%;
+    --warning-bg: 38 92% 50% / 0.16;
+    --warning-fg: 38 95% 66%;
+    --danger-bg: 0 72% 51% / 0.18;
+    --danger-fg: 0 91% 74%;
+    --info-bg: 213 94% 68% / 0.16;
+    --info-fg: 213 94% 78%;
+    --violet-bg: 263 70% 60% / 0.18;
+    --violet-fg: 263 85% 78%;
+    --pink-bg: 330 80% 60% / 0.16;
+    --pink-fg: 330 85% 78%;
+    --orange-bg: 27 96% 55% / 0.16;
+    --orange-fg: 27 95% 70%;
   }
 }
 

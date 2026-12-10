@@ -168,7 +168,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
                     {s.done ? <CheckCircle2 className="w-4 h-4" /> : s.num}
                   </div>
                   <span className={`text-[11px] mt-1 font-medium whitespace-nowrap ${
-                    s.active ? 'text-primary' : s.done ? 'text-emerald-600' : 'text-muted-foreground'
+                    s.active ? 'text-primary' : s.done ? 'text-successfg' : 'text-muted-foreground'
                   }`}>{s.label}</span>
                 </div>
                 {i < arr.length - 1 && (

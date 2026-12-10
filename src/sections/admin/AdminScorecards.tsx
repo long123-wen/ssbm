@@ -73,12 +73,12 @@ export default function AdminScorecards({ competitionId }: { competitionId: stri
                 <div className="rounded-lg bg-muted p-3"><div className="text-xs text-muted-foreground">出场顺序版本</div><div className="text-xl font-bold text-foreground mt-1">第 {String(current.source_order_book_version || '-')} 版</div></div>
                 <div className="rounded-lg bg-muted p-3"><div className="text-xs text-muted-foreground">计分表记录</div><div className="text-xl font-bold text-foreground mt-1">{String(current.entry_count || 0)} 条</div></div>
                 <div className="rounded-lg bg-muted p-3"><div className="text-xs text-muted-foreground">导入时间</div><div className="text-sm font-semibold text-foreground mt-2">{current.imported_at ? new Date(String(current.imported_at)).toLocaleString() : '-'}</div></div>
-                <div className="rounded-lg bg-emerald-50 p-3"><div className="text-xs text-emerald-600">状态</div><div className="text-sm font-semibold text-emerald-700 mt-2 flex items-center gap-1"><CheckCircle2 className="w-4 h-4" />已发布</div></div>
+                <div className="rounded-lg bg-successbg p-3"><div className="text-xs text-successfg">状态</div><div className="text-sm font-semibold text-successfg mt-2 flex items-center gap-1"><CheckCircle2 className="w-4 h-4" />已发布</div></div>
               </div>
               <div className="mt-4 pt-4 border-t border-border flex justify-end">
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={unpublishing} className="gap-2 text-muted-foreground hover:text-red-600 hover:border-red-300">
+                    <Button variant="outline" size="sm" disabled={unpublishing} className="gap-2 text-muted-foreground hover:text-dangerfg hover:border-dangerbg">
                       <Power className="w-4 h-4" />取消发布
                     </Button>
                   </AlertDialogTrigger>

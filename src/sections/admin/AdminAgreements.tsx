@@ -106,9 +106,9 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
       </div>
 
       {/* 赛事级开关：控制该赛事是否需要线上签署责任书 */}
-      <Card className={liabilityRequired ? 'border-emerald-200' : 'border-border'}>
+      <Card className={liabilityRequired ? 'border-successbg' : 'border-border'}>
         <CardContent className="p-4 flex flex-wrap items-center gap-3">
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${liabilityRequired ? 'bg-emerald-50 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${liabilityRequired ? 'bg-successbg text-successfg' : 'bg-muted text-muted-foreground'}`}>
             {liabilityRequired ? <ShieldCheck className="w-5 h-5" /> : <ShieldOff className="w-5 h-5" />}
           </div>
           <div className="flex-1 min-w-[200px]">
@@ -120,7 +120,7 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`text-xs ${liabilityRequired ? 'text-emerald-600' : 'text-muted-foreground'}`}>{liabilityRequired ? '开启' : '关闭'}</span>
+            <span className={`text-xs ${liabilityRequired ? 'text-successfg' : 'text-muted-foreground'}`}>{liabilityRequired ? '开启' : '关闭'}</span>
             <Switch checked={liabilityRequired} onCheckedChange={handleToggle} disabled={savingToggle} aria-label="线上签署责任书开关" />
           </div>
         </CardContent>
@@ -147,9 +147,9 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
                   )}
                 </div>
                 {agreement ? (
-                  <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1"><CheckCircle2 className="w-3 h-3" />已签署</Badge>
+                  <Badge className="bg-successbg text-successfg border-successbg gap-1"><CheckCircle2 className="w-3 h-3" />已签署</Badge>
                 ) : (
-                  <Badge className="bg-amber-50 text-amber-700 border-amber-200 gap-1"><XCircle className="w-3 h-3" />未签署</Badge>
+                  <Badge className="bg-warningbg text-warningfg border-warningbg gap-1"><XCircle className="w-3 h-3" />未签署</Badge>
                 )}
               </CardContent>
             </Card>

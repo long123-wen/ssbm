@@ -18,8 +18,8 @@ import type { Competition, RegistrationStatus } from '@/types';
 
 const statusMap: Record<RegistrationStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: 'bg-muted text-muted-foreground' },
-  open: { label: '报名中', color: 'bg-green-100 text-green-700' },
-  closed: { label: '已截止', color: 'bg-amber-100 text-amber-700' },
+  open: { label: '报名中', color: 'bg-successbg text-successfg' },
+  closed: { label: '已截止', color: 'bg-warningbg text-warningfg' },
   completed: { label: '已结束', color: 'bg-primary/10 text-primary' },
 };
 
@@ -178,7 +178,7 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
                         <Edit2 className="w-3.5 h-3.5" />编辑
                       </Button>
                       <Button variant="outline" size="sm" onClick={() => handleDelete(comp.id)}
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200 gap-1.5">
+                        className="text-red-500 hover:text-dangerfg hover:bg-dangerbg border-dangerbg gap-1.5">
                         <Trash2 className="w-3.5 h-3.5" />删除
                       </Button>
                     </div>

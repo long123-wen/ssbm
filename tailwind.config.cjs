@@ -80,6 +80,22 @@ module.exports = {
           light: 'hsl(0 72% 51% / 0.1)',
           foreground: 'hsl(0 72% 30%)',
         },
+        /* ── 状态色语义 token（明暗双档，随主题切换）
+           用法：bg-success-bg / text-success-fg / border-success-bg */
+        successbg: 'hsl(var(--success-bg))',
+        successfg: 'hsl(var(--success-fg))',
+        warningbg: 'hsl(var(--warning-bg))',
+        warningfg: 'hsl(var(--warning-fg))',
+        dangerbg: 'hsl(var(--danger-bg))',
+        dangerfg: 'hsl(var(--danger-fg))',
+        infobg: 'hsl(var(--info-bg))',
+        infofg: 'hsl(var(--info-fg))',
+        violetbg: 'hsl(var(--violet-bg))',
+        violetfg: 'hsl(var(--violet-fg))',
+        pinkbg: 'hsl(var(--pink-bg))',
+        pinkfg: 'hsl(var(--pink-fg))',
+        orangebg: 'hsl(var(--orange-bg))',
+        orangefg: 'hsl(var(--orange-fg))',
       },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",

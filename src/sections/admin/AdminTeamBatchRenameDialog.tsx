@@ -239,9 +239,9 @@ export default function AdminTeamBatchRenameDialog({
                 <Badge variant="outline" className="gap-1 bg-muted">
                   <Users className="w-3 h-3" />共 {candidates.length} 支队伍
                 </Badge>
-                <Badge className="bg-amber-50 text-amber-700 border-amber-200">个人报名 {personalCount} 支</Badge>
+                <Badge className="bg-warningbg text-warningfg border-warningbg">个人报名 {personalCount} 支</Badge>
                 <Badge className="bg-primary/5 text-primary border-primary/25">待改名 {plan.length} 支</Badge>
-                <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200">已选 {selected.size} 支</Badge>
+                <Badge className="bg-successbg text-successfg border-successbg">已选 {selected.size} 支</Badge>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -304,7 +304,7 @@ export default function AdminTeamBatchRenameDialog({
                               <Input
                                 value={current}
                                 onChange={(e) => setNames(prev => ({ ...prev, [c.teamId]: e.target.value }))}
-                                className={`h-8 text-xs ${changed ? 'border-emerald-300 bg-emerald-50/40' : 'border-border'}`}
+                                className={`h-8 text-xs ${changed ? 'border-successbg bg-successbg' : 'border-border'}`}
                               />
                             </td>
                             <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">
@@ -312,7 +312,7 @@ export default function AdminTeamBatchRenameDialog({
                             </td>
                             <td className="px-3 py-2">
                               {c.isPersonal ? (
-                                <span className="inline-flex items-center gap-1 text-amber-700 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 text-warningfg whitespace-nowrap">
                                   <UserRound className="w-3.5 h-3.5 shrink-0" />{c.reason}
                                 </span>
                               ) : (

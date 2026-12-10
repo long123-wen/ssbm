@@ -25,9 +25,9 @@ export function clearStoredCompetitionId() {
 }
 
 const statusLabel: Record<string, { label: string; cls: string }> = {
-  open: { label: '报名中', cls: 'bg-green-100 text-green-700 border-green-200' },
+  open: { label: '报名中', cls: 'bg-successbg text-successfg border-successbg' },
   draft: { label: '筹备中', cls: 'bg-muted text-muted-foreground border-border' },
-  closed: { label: '已截止', cls: 'bg-red-100 text-red-600 border-red-200' },
+  closed: { label: '已截止', cls: 'bg-dangerbg text-dangerfg border-dangerbg' },
   completed: { label: '已结束', cls: 'bg-primary/10 text-primary border-primary/25' },
 };
 
@@ -96,7 +96,7 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
         </button>
         <button
           onClick={onLogout}
-          className="p-2 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors"
+          className="p-2 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-dangerbg transition-colors"
           title="退出登录"
         >
           <LogOut className="w-4 h-4" />
@@ -189,7 +189,7 @@ function CompetitionCard({ competition: c, onSelect }: { competition: Competitio
       className={`
         p-4 lg:p-5 cursor-pointer transition-all duration-200 group
         hover:shadow-md hover:border-primary/30
-        ${isOpen ? 'border-green-200 bg-gradient-to-r from-white to-green-50/30' : ''}
+        ${isOpen ? 'border-successbg bg-gradient-to-r from-white to-green-50/30' : ''}
       `}
       onClick={onSelect}
     >
@@ -237,7 +237,7 @@ function CompetitionCard({ competition: c, onSelect }: { competition: Competitio
           <div className={`
             w-8 h-8 rounded-full flex items-center justify-center transition-all
             ${isOpen
-              ? 'bg-green-100 text-green-600 group-hover:bg-green-200 group-hover:scale-110'
+              ? 'bg-successbg text-successfg group-hover:bg-successbg group-hover:scale-110'
               : 'bg-muted text-muted-foreground group-hover:bg-primary/5 group-hover:text-primary'
             }
           `}>

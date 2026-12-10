@@ -260,15 +260,15 @@ export default function ClubAthleteBatchDialog({
                 />
               </div>
 
-              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
-                <p className="text-xs font-medium text-amber-800 mb-2">表格格式说明</p>
-                <ul className="text-xs text-amber-700 space-y-1 leading-relaxed">
+              <div className="rounded-xl border border-warningbg bg-warningbg p-3.5">
+                <p className="text-xs font-medium text-warningfg mb-2">表格格式说明</p>
+                <ul className="text-xs text-warningfg space-y-1 leading-relaxed">
                   <li>• 必需列：<b>姓名</b>、<b>身份证号</b>（性别与出生日期会从身份证号自动推算）</li>
                   <li>• 可选列：性别、出生日期（填写后优先使用填写的值）</li>
                   <li>• 图片列：免冠照片、身份证照片（把图片直接插进表格对应单元格即可）</li>
                   <li>• 身份证号填错或缺失的行会被标红并跳过，不影响其他人的导入</li>
                 </ul>
-                <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="mt-2.5 gap-1.5 h-8 border-amber-300 text-amber-800 hover:bg-amber-100">
+                <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="mt-2.5 gap-1.5 h-8 border-warningbg text-warningfg hover:bg-warningbg">
                   <Download className="w-3.5 h-3.5" />下载 Excel 模板
                 </Button>
               </div>
@@ -282,12 +282,12 @@ export default function ClubAthleteBatchDialog({
                 <Badge variant="outline" className="gap-1 bg-muted">
                   <FileSpreadsheet className="w-3 h-3" />{excelName}
                 </Badge>
-                <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200">可导入 {validRows.length} 人</Badge>
+                <Badge className="bg-successbg text-successfg border-successbg">可导入 {validRows.length} 人</Badge>
                 {errorRows.length > 0 && (
-                  <Badge className="bg-red-50 text-red-700 border-red-200">有问题 {errorRows.length} 人</Badge>
+                  <Badge className="bg-dangerbg text-dangerfg border-dangerbg">有问题 {errorRows.length} 人</Badge>
                 )}
                 {withAvatar > 0 && <Badge className="bg-primary/5 text-primary border-primary/25">免冠照 {withAvatar}</Badge>}
-                {withIdCard > 0 && <Badge className="bg-violet-50 text-violet-700 border-violet-200">身份证照 {withIdCard}</Badge>}
+                {withIdCard > 0 && <Badge className="bg-violetbg text-violetfg border-violetbg">身份证照 {withIdCard}</Badge>}
                 {parseHint && <span className="text-xs text-muted-foreground">{parseHint}</span>}
               </div>
 
@@ -300,7 +300,7 @@ export default function ClubAthleteBatchDialog({
                   onChange={e => { handleImages(e.target.files); e.target.value = ''; }}
                 />
                 {unmatchedFiles.length > 0 && (
-                  <span className="text-xs text-amber-600">未匹配 {unmatchedFiles.length} 个图片（{unmatchedFiles.slice(0, 3).join('、')}）</span>
+                  <span className="text-xs text-warningfg">未匹配 {unmatchedFiles.length} 个图片（{unmatchedFiles.slice(0, 3).join('、')}）</span>
                 )}
               </div>
 
@@ -308,7 +308,7 @@ export default function ClubAthleteBatchDialog({
                 <div className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed ${
                   withAvatar + withIdCard > 0
                     ? 'border-primary/25 bg-primary/5 text-primary'
-                    : 'border-amber-200 bg-amber-50/70 text-amber-800'
+                    : 'border-warningbg bg-warningbg text-warningfg'
                 }`}>
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
                   <span>{photoNote}</span>
@@ -326,7 +326,7 @@ export default function ClubAthleteBatchDialog({
                   </thead>
                   <tbody className="divide-y divide-border">
                     {rows.map(r => (
-                      <tr key={r.rowIndex} className={r.errors.length ? 'bg-red-50/50' : ''}>
+                      <tr key={r.rowIndex} className={r.errors.length ? 'bg-dangerbg' : ''}>
                         <td className="px-3 py-2 text-foreground font-medium whitespace-nowrap">{r.name || '—'}</td>
                         <td className="px-3 py-2 text-muted-foreground">{r.gender === 'male' ? '男' : '女'}</td>
                         <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{r.birthDate || '—'}</td>
@@ -343,8 +343,8 @@ export default function ClubAthleteBatchDialog({
                         </td>
                         <td className="px-3 py-2">
                           {r.errors.length === 0
-                            ? <span className="inline-flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-3.5 h-3.5" />可导入</span>
-                            : <span className="inline-flex items-start gap-1 text-red-600 max-w-[220px]"><XCircle className="w-3.5 h-3.5 shrink-0 mt-px" />{r.errors[0]}</span>}
+                            ? <span className="inline-flex items-center gap-1 text-successfg"><CheckCircle2 className="w-3.5 h-3.5" />可导入</span>
+                            : <span className="inline-flex items-start gap-1 text-dangerfg max-w-[220px]"><XCircle className="w-3.5 h-3.5 shrink-0 mt-px" />{r.errors[0]}</span>}
                         </td>
                       </tr>
                     ))}

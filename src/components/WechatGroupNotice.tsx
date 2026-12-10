@@ -25,7 +25,7 @@ export function WechatGroupDialog({ open, onOpenChange }: DialogProps) {
       <DialogContent className="w-[calc(100vw-2rem)] max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MessageCircle className="w-5 h-5 text-emerald-600" />
+            <MessageCircle className="w-5 h-5 text-successfg" />
             报名成功，请加入微信群
           </DialogTitle>
         </DialogHeader>
@@ -64,18 +64,18 @@ export function WechatGroupBanner() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full text-left mx-4 sm:mx-6 mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 sm:p-4 flex items-center gap-3 hover:bg-emerald-50 hover:border-emerald-300 transition-colors"
+        className="w-full text-left mx-4 sm:mx-6 mt-4 rounded-2xl border border-successbg bg-successbg p-3 sm:p-4 flex items-center gap-3 hover:bg-successbg hover:border-successbg transition-colors"
       >
-        <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl border border-emerald-200 bg-card p-1 flex items-center justify-center">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl border border-successbg bg-card p-1 flex items-center justify-center">
           <img src={src} alt="微信群二维码" className="w-full h-full object-contain" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-emerald-900 flex items-center gap-1.5">
+          <p className="text-sm font-semibold text-successfg flex items-center gap-1.5">
             <MessageCircle className="w-4 h-4 shrink-0" />
             报名后请加入微信群
           </p>
-          <p className="text-xs text-emerald-800/80 mt-0.5 truncate">{title}</p>
-          <p className="text-[11px] text-emerald-700/70 mt-1 hidden sm:flex items-center gap-1">
+          <p className="text-xs text-successfg/90 mt-0.5 truncate">{title}</p>
+          <p className="text-[11px] text-successfg/80 mt-1 hidden sm:flex items-center gap-1">
             <QrCode className="w-3 h-3" />
             手机长按识别二维码，或保存图片后用微信扫一扫；点击可放大
           </p>

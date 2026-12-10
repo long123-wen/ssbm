@@ -356,22 +356,22 @@ function OverviewStatCards({ stats, onNavigate }: OverviewStatCardsProps) {
     {
       label: '报名总数', value: stats.totalRegistrations, unit: '条',
       icon: <ClipboardList className="w-5 h-5" />,
-      bgClass: 'bg-cyan-50', textClass: 'text-cyan-600',
+      bgClass: 'bg-infobg', textClass: 'text-infofg',
       change: `已确认 ${stats.confirmedRegistrations} 条`,
       navigateTo: 'registrations' as const,
     },
     {
       label: '待审核', value: stats.pendingRegistrations, unit: '条',
       icon: <Clock className="w-5 h-5" />,
-      bgClass: stats.pendingRegistrations > 0 ? 'bg-amber-50' : 'bg-emerald-50',
-      textClass: stats.pendingRegistrations > 0 ? 'text-amber-600' : 'text-emerald-600',
+      bgClass: stats.pendingRegistrations > 0 ? 'bg-warningbg' : 'bg-successbg',
+      textClass: stats.pendingRegistrations > 0 ? 'text-warningfg' : 'text-successfg',
       change: stats.pendingRegistrations > 0 ? '需要处理' : '全部已处理',
       navigateTo: 'registrations' as const,
     },
     {
       label: '竞赛项目', value: stats.totalEvents, unit: '项',
       icon: <Trophy className="w-5 h-5" />,
-      bgClass: 'bg-violet-50', textClass: 'text-violet-600',
+      bgClass: 'bg-violetbg', textClass: 'text-violetfg',
       change: '当前赛事',
       navigateTo: 'events' as const,
     },
@@ -387,7 +387,7 @@ function OverviewStatCards({ stats, onNavigate }: OverviewStatCardsProps) {
         >
           <CardContent className="p-5">
             <div className="flex items-start justify-between mb-4">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${s.bgClass} ${s.textClass} ring-1 ring-black/5`}>
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${s.bgClass} ${s.textClass} ring-1 ring-border/40`}>
                 {s.icon}
               </div>
             </div>
@@ -451,9 +451,9 @@ function OverviewReviewPanel({ stats }: OverviewReviewPanelProps) {
         </div>
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: '待审核', count: stats.pendingRegistrations, cls: 'bg-amber-50 text-amber-700 border-amber-100' },
-            { label: '已确认', count: stats.confirmedRegistrations, cls: 'bg-green-50 text-green-700 border-green-100' },
-            { label: '已拒绝', count: stats.rejectedRegistrations, cls: 'bg-red-50 text-red-600 border-red-100' },
+            { label: '待审核', count: stats.pendingRegistrations, cls: 'bg-warningbg text-warningfg border-amber-100' },
+            { label: '已确认', count: stats.confirmedRegistrations, cls: 'bg-successbg text-successfg border-green-100' },
+            { label: '已拒绝', count: stats.rejectedRegistrations, cls: 'bg-dangerbg text-dangerfg border-red-100' },
           ].map(s => (
             <div key={s.label} className={`rounded-xl border p-3 text-center ${s.cls}`}>
               <div className="text-xl font-bold">{s.count}</div>
@@ -464,7 +464,7 @@ function OverviewReviewPanel({ stats }: OverviewReviewPanelProps) {
         <div>
           <div className="flex justify-between text-sm mb-1.5">
             <span className="text-muted-foreground">确认率</span>
-            <span className="text-emerald-600 font-bold">{confirmPct}%</span>
+            <span className="text-successfg font-bold">{confirmPct}%</span>
           </div>
           <div className="bg-muted rounded-full h-2 overflow-hidden">
             <div className="h-2 rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${confirmPct}%` }} />
@@ -567,7 +567,7 @@ function OverviewClubRanking({ byClub, onOpenDetail }: OverviewClubRankingProps)
                       {item.teamName && (
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <Swords className="w-3 h-3 text-amber-500 shrink-0" />
-                          <span className="text-xs text-amber-600 font-medium truncate">{item.teamName}</span>
+                          <span className="text-xs text-warningfg font-medium truncate">{item.teamName}</span>
                           {item.teamSlogan && (
                             <span className="text-xs text-muted-foreground truncate hidden sm:inline">— {item.teamSlogan}</span>
                           )}
@@ -676,8 +676,8 @@ function ClubDetailDialog({
 
   const bgMap: Record<string, string> = {
     blue: 'bg-primary/5 text-primary',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    violet: 'bg-violet-50 text-violet-600',
+    emerald: 'bg-successbg text-successfg',
+    violet: 'bg-violetbg text-violetfg',
   };
 
   return (
@@ -702,9 +702,9 @@ function ClubDetailDialog({
                   <div key={team.id} className="rounded-xl border border-amber-200/60 bg-gradient-to-br from-amber-50 to-orange-50 p-3">
                     <div className="flex items-center gap-3">
                       {team.logoUrl ? (
-                        <img src={team.logoUrl} alt={team.teamName} className="w-10 h-10 rounded-xl object-cover ring-2 ring-amber-200 shrink-0" />
+                        <img src={team.logoUrl} alt={team.teamName} className="w-10 h-10 rounded-xl object-cover ring-2 ring-warningbg shrink-0" />
                       ) : (
-                        <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center shrink-0 ring-2 ring-amber-200">
+                        <div className="w-10 h-10 rounded-xl bg-warningbg flex items-center justify-center shrink-0 ring-2 ring-warningbg">
                           <Shield className="w-5 h-5 text-amber-500" />
                         </div>
                       )}
@@ -750,7 +750,7 @@ function ClubDetailDialog({
                           {Array.from(data.groupSet).join('、')} · {data.confirmed}/{data.count} 已确认
                         </div>
                       </div>
-                      <Badge className={`text-xs border-0 ${data.confirmed === data.count ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'}`}>
+                      <Badge className={`text-xs border-0 ${data.confirmed === data.count ? 'bg-successbg text-successfg' : 'bg-warningbg text-warningfg'}`}>
                         {data.confirmed === data.count ? '全部确认' : '待审核'}
                       </Badge>
                     </div>
@@ -764,7 +764,7 @@ function ClubDetailDialog({
                 <div className="text-sm font-semibold text-foreground mb-2.5">运动员名单</div>
                 <div className="flex flex-wrap gap-1.5">
                   {athletes.map(a => (
-                    <Badge key={a.id} className={`text-xs border-0 ${a.gender === 'male' ? 'bg-primary/5 text-primary' : 'bg-pink-50 text-pink-600'}`}>
+                    <Badge key={a.id} className={`text-xs border-0 ${a.gender === 'male' ? 'bg-primary/5 text-primary' : 'bg-pinkbg text-pinkfg'}`}>
                       {a.name}
                     </Badge>
                   ))}

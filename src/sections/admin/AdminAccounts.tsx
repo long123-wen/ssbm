@@ -143,7 +143,7 @@ export default function AdminAccounts() {
         </CardHeader>
         <CardContent>
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-700 text-sm">
+            <div className="mb-4 p-3 bg-dangerbg border border-dangerbg rounded-lg flex items-center gap-2 text-dangerfg text-sm">
               <AlertCircle className="w-4 h-4 shrink-0" />
               {error}
               <Button variant="outline" size="sm" onClick={loadAdmins} className="ml-auto">重试</Button>
@@ -191,7 +191,7 @@ export default function AdminAccounts() {
                             isSelf(admin) ? 'cursor-not-allowed opacity-60' : ''
                           } ${
                             admin.isActive
-                              ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              ? 'bg-successbg text-successfg hover:bg-successbg'
                               : 'bg-muted text-muted-foreground hover:bg-muted'
                           }`}
                         >
@@ -210,7 +210,7 @@ export default function AdminAccounts() {
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(admin)}
                             disabled={isSelf(admin)}
-                            className={`h-8 px-2 ${isSelf(admin) ? 'text-muted-foreground cursor-not-allowed' : 'text-muted-foreground hover:text-red-600'}`}>
+                            className={`h-8 px-2 ${isSelf(admin) ? 'text-muted-foreground cursor-not-allowed' : 'text-muted-foreground hover:text-dangerfg'}`}>
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
                         </div>
@@ -278,7 +278,7 @@ export default function AdminAccounts() {
               </Select>
             </div>
             {formError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm flex items-center gap-2">
+              <div className="p-3 bg-dangerbg border border-dangerbg rounded-lg text-dangerfg text-sm flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 {formError}
               </div>
@@ -297,7 +297,7 @@ export default function AdminAccounts() {
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-red-600 flex items-center gap-2">
+            <DialogTitle className="text-dangerfg flex items-center gap-2">
               <AlertCircle className="w-5 h-5" />
               确认删除
             </DialogTitle>

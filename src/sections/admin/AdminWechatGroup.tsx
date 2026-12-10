@@ -76,7 +76,7 @@ export default function AdminWechatGroup() {
       <Card className="border-0 shadow-sm">
         <CardHeader>
           <CardTitle className="text-sm flex items-center gap-2">
-            <QrCode className="w-4 h-4 text-emerald-600" />
+            <QrCode className="w-4 h-4 text-successfg" />
             当前微信群二维码
           </CardTitle>
         </CardHeader>
@@ -95,7 +95,7 @@ export default function AdminWechatGroup() {
                     value={title}
                     maxLength={100}
                     onChange={e => setTitle(e.target.value)}
-                    className="flex-1 min-w-0 h-9 rounded-lg border border-border px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
+                    className="flex-1 min-w-0 h-9 rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500"
                   />
                   <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 h-9" onClick={handleSaveTitle} disabled={savingTitle || !title.trim()}>
                     <Save className="w-3.5 h-3.5" />
@@ -106,7 +106,7 @@ export default function AdminWechatGroup() {
               <p className="text-xs text-muted-foreground leading-relaxed">
                 俱乐部负责人登录后，在团队管理和在线报名页顶部可见；报名提交成功后会弹窗提醒加入。
               </p>
-              <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              <p className="text-xs text-warningfg bg-warningbg border border-warningbg rounded-lg px-3 py-2">
                 群二维码通常有有效期（你上传的图片里标注为 12 月 4 日前）。到期后请在这里重新上传新二维码，无需改代码重新部署。
               </p>
               <div className="flex flex-wrap gap-2 pt-1">

@@ -237,7 +237,7 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
                     {(r.status === 'rejected' && r.rejectReason) || r.coachName || r.startOrder ? (
                       <div className="mt-1 flex items-center gap-2 text-xs min-w-0">
                         {r.status === 'rejected' && r.rejectReason && (
-                          <span className="inline-flex items-center gap-1 min-w-0 text-red-600 truncate"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />{r.rejectReason}</span>
+                          <span className="inline-flex items-center gap-1 min-w-0 text-dangerfg truncate"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />{r.rejectReason}</span>
                         )}
                         {r.coachName && <span className="text-muted-foreground break-words">教练：{r.coachName}</span>}
                         {r.startOrder && <span className="text-primary shrink-0">序号 #{r.startOrder}{r.bibNumber ? ` · ${r.bibNumber}` : ''}</span>}
@@ -337,7 +337,7 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
                           }`}
                         >
                           <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                            selected ? 'bg-primary-foreground/25 text-primary-foreground' : a.gender === 'male' ? 'bg-primary/10 text-primary' : 'bg-pink-100 text-pink-600'
+                            selected ? 'bg-primary-foreground/25 text-primary-foreground' : a.gender === 'male' ? 'bg-primary/10 text-primary' : 'bg-pinkbg text-pinkfg'
                           }`}>{a.name[0]}</div>
                           {a.name}
                         </button>

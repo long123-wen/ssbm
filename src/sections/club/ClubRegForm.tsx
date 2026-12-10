@@ -966,9 +966,9 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   if (loadError) {
     return (
       <div className="p-4 sm:p-6">
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+        <div className="bg-dangerbg border border-dangerbg rounded-xl p-6 text-center">
           <AlertCircle className="w-10 h-10 text-red-400 mx-auto mb-3" />
-          <p className="text-red-700 font-medium mb-1">数据加载失败</p>
+          <p className="text-dangerfg font-medium mb-1">数据加载失败</p>
           <p className="text-red-500 text-sm mb-4">{loadError}</p>
           <Button variant="outline" onClick={() => window.location.reload()}>刷新重试</Button>
         </div>
@@ -1014,8 +1014,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       {liabilityRequired && !submittedLocked && (
         <div className={`mb-5 rounded-xl border px-4 py-3 flex flex-wrap items-center gap-2.5 text-sm ${
           agreement
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-            : 'bg-amber-50 border-amber-200 text-amber-700'
+            ? 'bg-successbg border-successbg text-successfg'
+            : 'bg-warningbg border-warningbg text-warningfg'
         }`}>
           {agreement ? (
             <>
@@ -1045,14 +1045,14 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
             如需修改可自行取消报名进行修改；截止 {selfEditDeadlineLabel}
           </span>
           <Button size="sm" variant="outline" onClick={handleCancelAll} disabled={canceling}
-            className="ml-auto border-red-300 text-red-600 hover:bg-red-50 h-7 text-xs gap-1.5">
+            className="ml-auto border-dangerbg text-dangerfg hover:bg-dangerbg h-7 text-xs gap-1.5">
             {canceling ? '取消中...' : '取消本队全部报名'}
           </Button>
         </div>
       )}
 
       {athletes.length === 0 && !loading && (
-        <div className="mb-5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center gap-2.5 text-amber-700 text-sm">
+        <div className="mb-5 bg-warningbg border border-warningbg rounded-xl px-4 py-3 flex items-center gap-2.5 text-warningfg text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
           请先在「团队管理」中添加运动员信息，再进行报名
         </div>
@@ -1202,7 +1202,7 @@ function RegFormStep1Team({ competitions, selCompId, onChangeSelCompId, disabled
       </div>
 
       {currentComp && (currentComp.maxIndividualEvents || currentComp.maxTeamEvents) && (
-        <div className="mb-4 rounded-xl px-4 py-2.5 flex items-center gap-2 text-sm bg-purple-50 border border-purple-200 text-purple-700">
+        <div className="mb-4 rounded-xl px-4 py-2.5 flex items-center gap-2 text-sm bg-violetbg border border-violetbg text-violetfg">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span className="font-medium">限报规则：</span>
           <span>
@@ -1216,11 +1216,11 @@ function RegFormStep1Team({ competitions, selCompId, onChangeSelCompId, disabled
       {deadlineInfo && (
         <div className={`mb-4 rounded-xl px-4 py-2.5 flex items-center gap-2 text-sm ${
           deadlineInfo.expired
-            ? 'bg-red-50 border border-red-200 text-red-700'
+            ? 'bg-dangerbg border border-dangerbg text-dangerfg'
             : deadlineInfo.level === 'urgent'
-              ? 'bg-red-50 border border-red-200 text-red-600'
+              ? 'bg-dangerbg border border-dangerbg text-dangerfg'
               : deadlineInfo.level === 'warning'
-                ? 'bg-amber-50 border border-amber-200 text-amber-700'
+                ? 'bg-warningbg border border-warningbg text-warningfg'
                 : 'bg-primary/5 border border-primary/25 text-primary'
         }`}>
           <Timer className="w-4 h-4 shrink-0" />
@@ -1293,13 +1293,13 @@ function RegFormStep2Events({
           const filledUnit = isTeamEvent ? '队次' : '项';
           const allFull = isEventFull(ev.id);
           return (
-            <div key={ev.id} className="group rounded-xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-md hover:border-emerald-200 transition-all">
+            <div key={ev.id} className="group rounded-xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-md hover:border-successbg transition-all">
               <div className="p-4 lg:p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <h4 className="font-semibold text-foreground text-[15px] lg:text-base truncate">{ev.name}</h4>
                     <div className="flex flex-wrap gap-1.5 mt-2">
-                      <Badge className="bg-amber-100 text-amber-700 border-amber-200">可报组别</Badge>
+                      <Badge className="bg-warningbg text-warningfg border-warningbg">可报组别</Badge>
                       <span className="text-xs text-muted-foreground py-1">{ev.isIndividual === false ? `每队最多 ${ev.maxAthletes} 人` : '个人项目'}</span>
                       {ev.isIndividual === false && getLimit('event', ev.id) !== null && (
                         <Badge className="bg-primary/10 text-primary border-primary/25">每队限报 {getLimit('event', ev.id)} 队次</Badge>
@@ -1369,7 +1369,7 @@ function RegFormStep3Athletes({
             const info = groupLimitInfoFor(g);
             const full = isGroupFull(g);
             return (
-              <button key={g.id} disabled={full} onClick={() => onSelectGroup(g.id)} className={`px-3 py-2 rounded-full border text-sm flex flex-col items-center gap-0.5 ${selectedGroupId === g.id ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : full ? 'opacity-40 bg-muted' : 'border-border bg-card text-foreground'}`}>
+              <button key={g.id} disabled={full} onClick={() => onSelectGroup(g.id)} className={`px-3 py-2 rounded-full border text-sm flex flex-col items-center gap-0.5 ${selectedGroupId === g.id ? 'border-emerald-500 bg-successbg text-successfg' : full ? 'opacity-40 bg-muted' : 'border-border bg-card text-foreground'}`}>
                 <span>{g.name}</span>
                 <span className={`text-[10px] font-normal ${full ? 'text-red-500' : info.max !== null ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
                   {info.max === null
@@ -1382,25 +1382,25 @@ function RegFormStep3Athletes({
             );
           })}
           {allGroups.length === 0 && (
-            <p className="col-span-full text-xs text-amber-600">该项目暂未配置报名组别</p>
+            <p className="col-span-full text-xs text-warningfg">该项目暂未配置报名组别</p>
           )}
         </div>
       </div>
       <div className="text-sm font-medium text-foreground mb-2">
         {isIndividual
-          ? <>选择报名队员（已选 {selectedAthleteIds.length} 人）<span className="ml-2 text-xs text-emerald-600">个人项目可一次多选，每人单独成一条报名</span></>
+          ? <>选择报名队员（已选 {selectedAthleteIds.length} 人）<span className="ml-2 text-xs text-successfg">个人项目可一次多选，每人单独成一条报名</span></>
           : <>选择报名队员（{selectedAthleteIds.length}/{maxAthletes}）</>}
-        {minAthletes > 0 && <span className="ml-2 text-xs text-amber-600">至少需选 {minAthletes} 人</span>}
+        {minAthletes > 0 && <span className="ml-2 text-xs text-warningfg">至少需选 {minAthletes} 人</span>}
       </div>
       {!hasGroup ? (
-        <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50 px-4 py-5 text-center text-sm text-amber-700">
+        <div className="rounded-lg border border-dashed border-warningbg bg-warningbg px-4 py-5 text-center text-sm text-warningfg">
           请先选择报名组别，系统将自动筛选符合该组别的运动员
         </div>
       ) : (
         <>
           <div className="flex items-center gap-2 mb-3">
             {onSelectAll && isIndividual && (
-              <button onClick={onSelectAll} className="px-4 py-1.5 rounded-full text-xs border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+              <button onClick={onSelectAll} className="px-4 py-1.5 rounded-full text-xs border border-successbg bg-successbg text-successfg hover:bg-successbg">
                 全选符合条件{eligibleAthletes.length > 0 ? ` (${eligibleAthletes.length})` : ''}
               </button>
             )}
@@ -1413,7 +1413,7 @@ function RegFormStep3Athletes({
               const alreadyFilled = !checked && disabledAthleteIds.has(a.id);
               const quotaReached = !checked && !alreadyFilled && isAthleteQuotaReached(a.id);
               const locked = quotaReached || alreadyFilled;
-              return <button key={a.id} type="button" disabled={locked} onClick={() => onToggleAthlete(a.id)} className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${checked ? 'border-emerald-400 bg-emerald-50' : locked ? 'border-border bg-muted opacity-50 cursor-not-allowed' : 'border-border bg-card'}`}>
+              return <button key={a.id} type="button" disabled={locked} onClick={() => onToggleAthlete(a.id)} className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${checked ? 'border-emerald-400 bg-successbg' : locked ? 'border-border bg-muted opacity-50 cursor-not-allowed' : 'border-border bg-card'}`}>
                 <span className={`w-5 h-5 rounded border flex items-center justify-center ${checked ? 'bg-emerald-500 border-emerald-500 text-white' : locked ? 'border-border bg-muted' : 'border-border'}`}>{checked ? '✓' : ''}</span>
                 {a.avatarUrl ? <img src={a.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-sm text-muted-foreground">{a.name[0]}</span>}
                 <span className={`font-medium ${locked ? 'text-muted-foreground' : 'text-foreground'}`}>{a.name}</span><span className="text-xs text-muted-foreground">{a.gender === 'male' ? '男' : '女'}</span>
@@ -1421,7 +1421,7 @@ function RegFormStep3Athletes({
                 {!alreadyFilled && quotaReached && <span className="ml-auto text-[11px] text-muted-foreground whitespace-nowrap">{quotaTextFor(a.id)}</span>}
               </button>;
             })}
-            {eligibleAthletes.length === 0 && <p className="py-6 text-center text-sm text-amber-600">队伍中没有符合该组别要求的运动员</p>}
+            {eligibleAthletes.length === 0 && <p className="py-6 text-center text-sm text-warningfg">队伍中没有符合该组别要求的运动员</p>}
           </div>
         </>
       )}
@@ -1456,7 +1456,7 @@ function RegFormStep4Review({ event, group, groupsMap, regs, groupLimit, onConti
         <p className="text-xs text-muted-foreground mt-1">可报组别：{(groupsMap[event.id] || []).map(g => g.name).join('、')}</p>
         <p className="text-xs text-muted-foreground mt-1">性别：{group.gender || '不限'}</p>
       </div>
-      <div className="rounded-xl border border-amber-100 bg-amber-50/70 px-4 py-3 mb-4 text-sm text-foreground">
+      <div className="rounded-xl border border-amber-100 bg-warningbg px-4 py-3 mb-4 text-sm text-foreground">
         <span className="font-medium">报名规则：</span> 该组别限报 {groupLimit ?? '不限'}{groupLimit !== null && ' 人'}
       </div>
       <div className="rounded-xl bg-muted p-4">
@@ -1468,12 +1468,12 @@ function RegFormStep4Review({ event, group, groupsMap, regs, groupLimit, onConti
           <div key={`${reg.eventId}-${reg.groupId}-${index}`} className="rounded-xl bg-card border border-border p-4">
             <div className="flex flex-wrap gap-2 mb-3">
               <Badge variant="outline" className="border-border text-muted-foreground">{reg.groupName}</Badge>
-              <Badge variant="outline" className="border-emerald-200 text-emerald-600">{event.isIndividual === false ? '集体' : '个人'}</Badge>
+              <Badge variant="outline" className="border-successbg text-successfg">{event.isIndividual === false ? '集体' : '个人'}</Badge>
             </div>
             <div className="space-y-2">
               {reg.athletes.map(athlete => (
                 <div key={athlete.athleteId} className="flex items-center gap-2 text-sm text-foreground">
-                  <span className="w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-medium">{athlete.name.slice(0, 1)}</span>
+                  <span className="w-7 h-7 rounded-full bg-successbg text-successfg flex items-center justify-center text-xs font-medium">{athlete.name.slice(0, 1)}</span>
                   {athlete.name}
                 </div>
               ))}
@@ -1543,7 +1543,7 @@ function RegFormLockedPanel({
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-foreground truncate">{reg.eventName}</div>
                     <div className="flex flex-wrap gap-2 mt-2">
-                      <Badge variant="outline" className="border-emerald-200 text-emerald-600">{reg.groupName}</Badge>
+                      <Badge variant="outline" className="border-successbg text-successfg">{reg.groupName}</Badge>
                       <span className="text-xs text-muted-foreground py-1">{reg.athletes.length}人</span>
                     </div>
                     <div className="text-xs text-muted-foreground mt-2">{reg.athletes.map(a => a.name).join('、')}</div>

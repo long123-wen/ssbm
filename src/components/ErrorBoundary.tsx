@@ -20,8 +20,8 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen flex items-center justify-center bg-muted p-6">
           <div className="max-w-md w-full text-center">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-100 flex items-center justify-center">
-              <AlertTriangle className="w-8 h-8 text-amber-600" />
+            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-warningbg flex items-center justify-center">
+              <AlertTriangle className="w-8 h-8 text-warningfg" />
             </div>
             <h2 className="text-lg font-semibold text-foreground mb-2">页面出现异常</h2>
             <p className="text-sm text-muted-foreground mb-4">

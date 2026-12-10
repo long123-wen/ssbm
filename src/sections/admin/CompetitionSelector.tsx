@@ -19,8 +19,8 @@ interface Props {
 
 const statusMap: Record<string, { label: string; cls: string }> = {
   draft: { label: '草稿', cls: 'bg-muted text-muted-foreground' },
-  open: { label: '报名中', cls: 'bg-green-100 text-green-700' },
-  closed: { label: '已截止', cls: 'bg-amber-100 text-amber-700' },
+  open: { label: '报名中', cls: 'bg-successbg text-successfg' },
+  closed: { label: '已截止', cls: 'bg-warningbg text-warningfg' },
   completed: { label: '已结束', cls: 'bg-primary/10 text-primary' },
 };
 
@@ -285,7 +285,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); setDeletingComp(comp); }}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-dangerbg text-muted-foreground hover:text-red-500 transition-colors"
                         title="删除赛事"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -318,7 +318,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                 value={form.name}
                 onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
                 placeholder="如：2024年全国青少年跳绳锦标赛"
-                className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-card text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
               />
             </div>
             <div>
@@ -328,7 +328,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                 value={form.subtitle}
                 onChange={e => setForm(p => ({ ...p, subtitle: e.target.value }))}
                 placeholder="主办单位等信息"
-                className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-card text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
               />
             </div>
             <div>
@@ -338,7 +338,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                 value={form.venue}
                 onChange={e => setForm(p => ({ ...p, venue: e.target.value }))}
                 placeholder="如：国家体育馆综合训练中心"
-                className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-card text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -348,7 +348,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                   type="date"
                   value={form.startDate}
                   onChange={e => setForm(p => ({ ...p, startDate: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-card text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                 />
               </div>
               <div>
@@ -357,7 +357,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                   type="date"
                   value={form.endDate}
                   onChange={e => setForm(p => ({ ...p, endDate: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-card text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                 />
               </div>
             </div>
@@ -367,7 +367,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                 type="datetime-local"
                 value={form.registrationDeadline}
                 onChange={e => setForm(p => ({ ...p, registrationDeadline: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-card text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
               />
             </div>
             <div>
@@ -379,7 +379,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                 type="datetime-local"
                 value={form.selfEditDeadline}
                 onChange={e => setForm(p => ({ ...p, selfEditDeadline: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-card text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
               />
               <p className="mt-1 text-xs text-muted-foreground">此前报名单位可自行取消报名、增删或更改项目，无需找管理员解锁；到期自动锁定。</p>
             </div>
@@ -440,7 +440,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
                   readOnly
                   value={qrUrl}
                   onFocus={e => e.target.select()}
-                  className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-border text-xs font-mono outline-none focus:border-primary"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-border bg-card text-xs font-mono outline-none focus:border-primary"
                 />
                 <Button variant="outline" size="sm" onClick={handleCopyQrUrl} className="shrink-0 gap-1.5">
                   <Copy className="w-3.5 h-3.5" />复制

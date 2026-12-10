@@ -85,7 +85,7 @@ export default function ClubChangePasswordDialog({ open, onOpenChange, onChanged
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+            <div className="rounded-lg border border-dangerbg bg-dangerbg px-3 py-2 text-sm text-dangerfg">{error}</div>
           )}
 
           <div className="space-y-1.5">
@@ -138,7 +138,7 @@ export default function ClubChangePasswordDialog({ open, onOpenChange, onChanged
                 {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            {newHint && <p className="text-xs text-amber-600">{newHint}</p>}
+            {newHint && <p className="text-xs text-warningfg">{newHint}</p>}
           </div>
 
           <div className="space-y-1.5">

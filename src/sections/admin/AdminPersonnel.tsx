@@ -408,7 +408,7 @@ export default function AdminPersonnel({ competitionId }: Props) {
           { label: '教练员', count: stats.coaches, icon: <GraduationCap className="w-5 h-5" />, color: 'emerald' },
           { label: '领队', count: stats.leaders, icon: <UserCheck className="w-5 h-5" />, color: 'violet' },
         ].map(s => {
-          const bgMap: Record<string, string> = { blue: 'bg-primary/5 text-primary', emerald: 'bg-emerald-50 text-emerald-600', violet: 'bg-violet-50 text-violet-600', amber: 'bg-amber-50 text-amber-600' };
+          const bgMap: Record<string, string> = { blue: 'bg-primary/5 text-primary', emerald: 'bg-successbg text-successfg', violet: 'bg-violetbg text-violetfg', amber: 'bg-warningbg text-warningfg' };
           return (
             <Card key={s.label} className="bg-card border-0 shadow-sm">
               <CardContent className="p-4 flex items-center gap-3">
@@ -461,7 +461,7 @@ export default function AdminPersonnel({ competitionId }: Props) {
                   </div>
                   <div className="flex items-center gap-4 shrink-0">
                     <div className="text-center hidden sm:block">
-                      <div className="font-bold text-sm text-amber-600">{clubStats.teams}</div>
+                      <div className="font-bold text-sm text-warningfg">{clubStats.teams}</div>
                       <div className="text-[10px] text-muted-foreground">队伍</div>
                     </div>
                     <div className="text-center hidden sm:block">
@@ -469,11 +469,11 @@ export default function AdminPersonnel({ competitionId }: Props) {
                       <div className="text-[10px] text-muted-foreground">运动员</div>
                     </div>
                     <div className="text-center hidden sm:block">
-                      <div className="font-bold text-sm text-emerald-600">{clubStats.coaches}</div>
+                      <div className="font-bold text-sm text-successfg">{clubStats.coaches}</div>
                       <div className="text-[10px] text-muted-foreground">教练</div>
                     </div>
                     <div className="text-center hidden sm:block">
-                      <div className="font-bold text-sm text-violet-600">{clubStats.leaders}</div>
+                      <div className="font-bold text-sm text-violetfg">{clubStats.leaders}</div>
                       <div className="text-[10px] text-muted-foreground">领队</div>
                     </div>
                   </div>
@@ -481,7 +481,7 @@ export default function AdminPersonnel({ competitionId }: Props) {
                     <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-primary hover:bg-primary/5" onClick={() => openEditClub(club)}>
                       <Edit2 className="w-3 h-3" />编辑
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-red-600 hover:bg-red-50" onClick={() => { setDeletingClub(club); setDeletingConfirmText(''); setDeletingStep('confirm'); }}>
+                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-dangerfg hover:bg-dangerbg" onClick={() => { setDeletingClub(club); setDeletingConfirmText(''); setDeletingStep('confirm'); }}>
                       <Trash2 className="w-3 h-3" />注销
                     </Button>
                   </div>
@@ -502,16 +502,16 @@ export default function AdminPersonnel({ competitionId }: Props) {
                             <div key={team.id} className="bg-card rounded-lg border border-border overflow-hidden">
                               <div className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted transition-colors" onClick={() => setExpandedTeamId(isTeamExpanded ? null : team.id)}>
                                 {isTeamExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
-                                <div className="w-7 h-7 rounded-lg bg-amber-50 flex items-center justify-center">
-                                  <Building2 className="w-3.5 h-3.5 text-amber-600" />
+                                <div className="w-7 h-7 rounded-lg bg-warningbg flex items-center justify-center">
+                                  <Building2 className="w-3.5 h-3.5 text-warningfg" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <span className="text-sm font-medium text-foreground">{team.teamName}</span>
                                 </div>
                                 <div className="flex items-center gap-3 text-xs">
                                   <Badge className="bg-primary/5 text-primary border-0">{members.athletes.length} 人</Badge>
-                                  <Badge className="bg-emerald-50 text-emerald-600 border-0">{members.coaches.length} 教</Badge>
-                                  <Badge className="bg-violet-50 text-violet-600 border-0">{members.leaders.length} 领</Badge>
+                                  <Badge className="bg-successbg text-successfg border-0">{members.coaches.length} 教</Badge>
+                                  <Badge className="bg-violetbg text-violetfg border-0">{members.leaders.length} 领</Badge>
                                 </div>
                               </div>
 
@@ -644,9 +644,9 @@ function PersonRow({ item, type, onEdit, onDelete }: {
 }) {
   const [idPhotoOpen, setIdPhotoOpen] = useState(false);
   const colorMap: Record<string, { bg: string; avatar: string; avatarText: string; text: string; edit: string; del: string }> = {
-    athlete: { bg: 'bg-primary/5', avatar: 'bg-primary', avatarText: 'text-primary-foreground', text: 'text-primary', edit: 'hover:bg-primary/10', del: 'hover:bg-red-100' },
-    coach: { bg: 'bg-emerald-50/50', avatar: 'bg-emerald-500', avatarText: 'text-white', text: 'text-emerald-600', edit: 'hover:bg-emerald-100', del: 'hover:bg-red-100' },
-    leader: { bg: 'bg-violet-50/50', avatar: 'bg-violet-500', avatarText: 'text-white', text: 'text-violet-600', edit: 'hover:bg-violet-100', del: 'hover:bg-red-100' },
+    athlete: { bg: 'bg-primary/5', avatar: 'bg-primary', avatarText: 'text-primary-foreground', text: 'text-primary', edit: 'hover:bg-primary/10', del: 'hover:bg-dangerbg' },
+    coach: { bg: 'bg-successbg', avatar: 'bg-emerald-500', avatarText: 'text-white', text: 'text-successfg', edit: 'hover:bg-successbg', del: 'hover:bg-dangerbg' },
+    leader: { bg: 'bg-violetbg', avatar: 'bg-violet-500', avatarText: 'text-white', text: 'text-violetfg', edit: 'hover:bg-violetbg', del: 'hover:bg-dangerbg' },
   };
   const c = colorMap[type] || colorMap.athlete;
   const extra = type === 'athlete'
@@ -668,7 +668,7 @@ function PersonRow({ item, type, onEdit, onDelete }: {
       </div>
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
         {type === 'athlete' && (item as Athlete).idCardPhoto && (
-          <Button size="sm" variant="ghost" className="h-6 px-1.5 text-[10px] text-amber-600 hover:bg-amber-100" title="查看身份证照片" onClick={() => setIdPhotoOpen(true)}>
+          <Button size="sm" variant="ghost" className="h-6 px-1.5 text-[10px] text-warningfg hover:bg-warningbg" title="查看身份证照片" onClick={() => setIdPhotoOpen(true)}>
             <IdCard className="w-3 h-3" />
           </Button>
         )}
@@ -714,8 +714,8 @@ function UnassignedSection({ clubId, athletes, coaches, leaders, onEdit, onDelet
         </div>
         <div className="flex items-center gap-3 text-xs">
           {unassignedAthletes.length > 0 && <Badge className="bg-primary/5 text-primary border-0">{unassignedAthletes.length} 人</Badge>}
-          {unassignedCoaches.length > 0 && <Badge className="bg-emerald-50 text-emerald-500 border-0">{unassignedCoaches.length} 教</Badge>}
-          {unassignedLeaders.length > 0 && <Badge className="bg-violet-50 text-violet-500 border-0">{unassignedLeaders.length} 领</Badge>}
+          {unassignedCoaches.length > 0 && <Badge className="bg-successbg text-emerald-500 border-0">{unassignedCoaches.length} 教</Badge>}
+          {unassignedLeaders.length > 0 && <Badge className="bg-violetbg text-violet-500 border-0">{unassignedLeaders.length} 领</Badge>}
         </div>
       </div>
       <div className="border-t border-border px-3 py-2 space-y-1">
@@ -801,13 +801,13 @@ function DeleteClubDialog({ club, confirmText, setConfirmText, step, onClose, on
     <Dialog open={!!club} onOpenChange={v => { if (!v) onClose(); }}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-red-600"><AlertTriangle className="w-5 h-5" />注销账号</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 text-dangerfg"><AlertTriangle className="w-5 h-5" />注销账号</DialogTitle>
         </DialogHeader>
         {club && step === 'confirm' && (
           <div className="space-y-4 py-2">
-            <div className="p-3 bg-red-50 rounded-lg border border-red-100">
-              <p className="text-sm font-medium text-red-700">即将注销以下账号及其所有关联数据：</p>
-              <p className="text-sm font-bold text-red-800 mt-1">{club.clubName}</p>
+            <div className="p-3 bg-dangerbg rounded-lg border border-red-100">
+              <p className="text-sm font-medium text-dangerfg">即将注销以下账号及其所有关联数据：</p>
+              <p className="text-sm font-bold text-dangerfg mt-1">{club.clubName}</p>
             </div>
             <div className="text-sm text-muted-foreground space-y-1">
               <p>该账号下将一并清除：</p>
@@ -820,8 +820,8 @@ function DeleteClubDialog({ club, confirmText, setConfirmText, step, onClose, on
               </ul>
             </div>
             {hasData && (
-              <div className="p-3 bg-amber-50 rounded-lg border border-amber-100">
-                <p className="text-xs text-amber-700">当前关联 {stats.teams} 个队伍、{stats.athletes} 名运动员、{stats.coaches} 名教练、{stats.leaders} 名领队</p>
+              <div className="p-3 bg-warningbg rounded-lg border border-amber-100">
+                <p className="text-xs text-warningfg">当前关联 {stats.teams} 个队伍、{stats.athletes} 名运动员、{stats.coaches} 名教练、{stats.leaders} 名领队</p>
                 <div className="mt-2">
                   <Label className="text-xs text-muted-foreground">请输入 <strong>"确认注销"</strong> 以继续</Label>
                   <Input className="mt-1" placeholder="确认注销" value={confirmText} onChange={e => setConfirmText(e.target.value)} />

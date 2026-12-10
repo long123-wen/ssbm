@@ -295,8 +295,8 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
         {[
           { label: '参赛队伍', value: totalTeams, icon: Users, cls: 'text-primary bg-primary/5 border-primary/20' },
-          { label: '报名项目', value: total, icon: Swords, cls: 'text-emerald-700 bg-emerald-50 border-emerald-100' },
-          { label: '本页人次', value: registeredAthleteTimes, icon: Users, cls: 'text-violet-700 bg-violet-50 border-violet-100' },
+          { label: '报名项目', value: total, icon: Swords, cls: 'text-successfg bg-successbg border-emerald-100' },
+          { label: '本页人次', value: registeredAthleteTimes, icon: Users, cls: 'text-violetfg bg-violetbg border-violet-100' },
         ].map(item => {
           const Icon = item.icon;
           return <div key={item.label} className={`rounded-xl border px-4 py-3 flex items-center gap-3 ${item.cls}`}>
@@ -327,7 +327,7 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
         </div>
       )}
 
-      {actionError && <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{actionError}</div>}
+      {actionError && <div className="mb-4 rounded-xl border border-dangerbg bg-dangerbg px-4 py-3 text-sm text-dangerfg">{actionError}</div>}
 
       {showByClub ? (
         <div className="space-y-3">
@@ -341,15 +341,15 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-foreground">{group.clubName}</span>
-                      {team && <span className="flex items-center gap-1 text-xs text-amber-600 font-medium"><Swords className="w-3 h-3" />{team.teamName}</span>}
-                      {group.regs.some(reg => reg.editUnlocked) ? <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">允许修改中</span> : <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium">已提交</span>}
+                      {team && <span className="flex items-center gap-1 text-xs text-warningfg font-medium"><Swords className="w-3 h-3" />{team.teamName}</span>}
+                      {group.regs.some(reg => reg.editUnlocked) ? <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warningbg text-warningfg font-medium">允许修改中</span> : <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-successbg text-successfg font-medium">已提交</span>}
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">{team?.slogan ? <span className="mr-2">{team.slogan}</span> : null}共 {group.regs.length} 个报名项目 · {group.regs.reduce((sum, reg) => sum + reg.athletes.length, 0)} 人次</div>
                   </div>
                 </button>
                 <div className="flex items-center gap-1.5 border-l border-border px-3 sm:px-4">
                   <Button size="sm" variant="outline" onClick={() => openManage('add', { clubId: group.clubId, clubName: group.clubName, teamProfileId: group.regs[0]?.teamProfileId })} className="h-8 gap-1.5 text-xs text-primary border-primary/25 hover:bg-primary/5" title="管理员为该队伍新增报名项目"><Plus className="w-3.5 h-3.5" />新增项目</Button>
-                  {group.regs.some(reg => reg.editUnlocked) ? <span className="inline-flex items-center gap-1.5 text-xs text-amber-700"><Unlock className="w-3.5 h-3.5" />已解锁</span> : <Button size="sm" variant="outline" onClick={() => unlockClubRegistration(group)} disabled={unlockingKey === group.key} className="h-8 gap-1.5 text-xs text-amber-700 border-amber-200 hover:bg-amber-50"><LockKeyhole className="w-3.5 h-3.5" />{unlockingKey === group.key ? '解锁中...' : '取消报名界面锁定'}</Button>}
+                  {group.regs.some(reg => reg.editUnlocked) ? <span className="inline-flex items-center gap-1.5 text-xs text-warningfg"><Unlock className="w-3.5 h-3.5" />已解锁</span> : <Button size="sm" variant="outline" onClick={() => unlockClubRegistration(group)} disabled={unlockingKey === group.key} className="h-8 gap-1.5 text-xs text-warningfg border-warningbg hover:bg-warningbg"><LockKeyhole className="w-3.5 h-3.5" />{unlockingKey === group.key ? '解锁中...' : '取消报名界面锁定'}</Button>}
                 </div>
               </div>
               {expanded && <div className="border-t border-border overflow-x-auto"><table className="w-full text-sm min-w-[620px]"><thead className="bg-muted/50"><tr>{['竞赛项目', '分组', '运动员', '报名时间', '详情'].map(header => <th key={header} className={`px-4 py-2 text-muted-foreground font-medium text-xs whitespace-nowrap ${header === '详情' ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead><RegistrationRows registrations={group.regs} /></table></div>}
@@ -380,12 +380,12 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>报名项目详情</DialogTitle></DialogHeader>
           {detail && <div className="space-y-4 py-2 text-sm">
-            {teamMap[detail.clubId] && <div className="rounded-xl border border-amber-200/60 bg-amber-50/60 p-3 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center"><Swords className="w-5 h-5 text-amber-500" /></div><div><div className="font-bold text-foreground">{teamMap[detail.clubId].teamName}</div><div className="text-xs text-muted-foreground">{detail.clubName}</div></div></div>}
+            {teamMap[detail.clubId] && <div className="rounded-xl border border-amber-200/60 bg-warningbg p-3 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-warningbg flex items-center justify-center"><Swords className="w-5 h-5 text-amber-500" /></div><div><div className="font-bold text-foreground">{teamMap[detail.clubId].teamName}</div><div className="text-xs text-muted-foreground">{detail.clubName}</div></div></div>}
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">{[['竞赛项目', detail.eventName], ['报名分组', detail.groupName], ['报名时间', new Date(detail.createdAt).toLocaleString()], ['提交状态', '已提交']].map(([label, value]) => <div key={label}><div className="text-xs text-muted-foreground">{label}</div><div className="font-medium text-foreground mt-0.5">{value}</div></div>)}</div>
             <div className="border border-border rounded-xl overflow-hidden"><div className="bg-muted px-4 py-2.5 font-semibold text-foreground">参赛运动员（{detail.athletes.length}人）</div><div className="divide-y divide-border">{detail.athletes.map(athlete => <div key={athlete.athleteId} className="px-4 py-3 text-foreground">{athlete.name}</div>)}</div></div>
             <div className="flex items-center gap-2 pt-1 border-t border-border">
               <Button size="sm" variant="outline" onClick={() => openManage('update', { clubId: detail.clubId, clubName: detail.clubName, teamProfileId: detail.teamProfileId, registration: detail })} className="gap-1.5 text-primary border-primary/25 hover:bg-primary/5"><Pencil className="w-3.5 h-3.5" />修改运动员/教练</Button>
-              <Button size="sm" variant="outline" onClick={() => openManage('delete', { clubId: detail.clubId, clubName: detail.clubName, teamProfileId: detail.teamProfileId, registration: detail })} className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" />删除该项目</Button>
+              <Button size="sm" variant="outline" onClick={() => openManage('delete', { clubId: detail.clubId, clubName: detail.clubName, teamProfileId: detail.teamProfileId, registration: detail })} className="gap-1.5 text-dangerfg border-dangerbg hover:bg-dangerbg"><Trash2 className="w-3.5 h-3.5" />删除该项目</Button>
             </div>
           </div>}
         </DialogContent>
@@ -453,7 +453,7 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
             </>}
 
             {manageAction === 'delete' && manageTarget.registration && <>
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700 text-xs">
+              <div className="rounded-xl border border-dangerbg bg-dangerbg px-4 py-3 text-dangerfg text-xs">
                 将删除「{manageTarget.registration.eventName} · {manageTarget.registration.groupName}」这项报名及其出场顺序记录，此操作不可撤销。
               </div>
               <div>
@@ -462,7 +462,7 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
               </div>
             </>}
 
-            {manageError && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{manageError}</div>}
+            {manageError && <div className="rounded-lg border border-dangerbg bg-dangerbg px-3 py-2 text-xs text-dangerfg">{manageError}</div>}
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
               <Button size="sm" variant="outline" onClick={() => setManageOpen(false)} disabled={manageLoading}>取消</Button>

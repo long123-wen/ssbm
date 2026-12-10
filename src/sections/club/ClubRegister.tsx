@@ -79,7 +79,7 @@ export default function ClubRegister({ onRegister, onToLogin }: Props) {
                 <Input className="mt-1" type="password" placeholder="再次输入密码" value={pass2} onChange={e => setPass2(e.target.value)} required />
               </div>
               {error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-red-600 text-sm">{error}</div>
+                <div className="bg-dangerbg border border-dangerbg rounded-lg px-3 py-2 text-dangerfg text-sm">{error}</div>
               )}
               <Button type="submit" disabled={loading} className="w-full bg-green-600 hover:bg-green-700 h-11 text-base">
                 {loading ? '注册中...' : '完成注册'}

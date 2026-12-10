@@ -507,13 +507,13 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
             </div>
 
             {/* 身份证照片上传（必填，敏感信息） */}
-            <div className="rounded-lg border border-amber-200 bg-amber-50/50 p-3">
+            <div className="rounded-lg border border-warningbg bg-warningbg p-3">
               <div className="flex items-center gap-3">
                 <div className="relative shrink-0">
                   {idCardPreview ? (
-                    <img src={idCardPreview} alt="身份证照片" className="w-16 h-12 rounded object-cover border border-amber-300 bg-card" />
+                    <img src={idCardPreview} alt="身份证照片" className="w-16 h-12 rounded object-cover border border-warningbg bg-card" />
                   ) : (
-                    <div className="w-16 h-12 rounded border-2 border-dashed border-amber-300 bg-card flex items-center justify-center">
+                    <div className="w-16 h-12 rounded border-2 border-dashed border-warningbg bg-card flex items-center justify-center">
                       <ImageIcon className="w-5 h-5 text-amber-300" />
                     </div>
                   )}
@@ -524,8 +524,8 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <Label className="text-amber-900">身份证照片 <span className="text-red-500">*</span></Label>
-                  <p className="text-[11px] text-amber-700/80 mt-0.5">上传身份证人像面，需清晰可辨（JPG/PNG）</p>
+                  <Label className="text-warningfg">身份证照片 <span className="text-red-500">*</span></Label>
+                  <p className="text-[11px] text-warningfg/90 mt-0.5">上传身份证人像面，需清晰可辨（JPG/PNG）</p>
                   <label className="inline-flex items-center gap-1 mt-1.5 text-xs font-medium text-primary hover:text-primary cursor-pointer">
                     <Camera className="w-3.5 h-3.5" />
                     {idCardPreview ? '重新上传' : '点击上传'}
@@ -553,7 +553,7 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
               <Label>身份证号 *</Label>
               <div className="relative">
                 <Input
-                  className={`mt-1 h-11 ${idCardTouched && idCardError ? 'border-red-400 pr-8 focus-visible:ring-red-300' : idCardTouched && !idCardError && aForm.idCard ? 'border-green-400 pr-8 focus-visible:ring-green-300' : ''}`}
+                  className={`mt-1 h-11 ${idCardTouched && idCardError ? 'border-red-400 pr-8 focus-visible:ring-dangerbg' : idCardTouched && !idCardError && aForm.idCard ? 'border-green-400 pr-8 focus-visible:ring-successbg' : ''}`}
                   placeholder="18位身份证号码"
                   value={aForm.idCard}
                   onChange={e => handleIdCardChange(e.target.value)}
@@ -577,7 +577,7 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
                 </p>
               )}
               {idCardTouched && !idCardError && aForm.idCard && (
-                <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
+                <p className="text-xs text-successfg mt-1 flex items-center gap-1">
                   <CheckCircle className="w-3 h-3" />
                   身份证号格式正确
                 </p>
@@ -681,7 +681,7 @@ function AthletesTab({ athletes, onAdd, onBatch, onInherit, inheriting, onEdit, 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 sm:mb-4 gap-2">
         <span className="text-sm text-muted-foreground">共 {athletes.length} 名运动员</span>
         <div className="flex gap-2 flex-wrap">
-          <Button size="sm" onClick={onInherit} disabled={inheriting} variant="outline" className="gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+          <Button size="sm" onClick={onInherit} disabled={inheriting} variant="outline" className="gap-1.5 border-successbg text-successfg hover:bg-successbg">
             <UserCheck className="w-3.5 h-3.5" />{inheriting ? '导入中...' : '从往期导入'}
           </Button>
           <Button size="sm" onClick={onBatch} variant="outline" className="gap-1.5 border-primary/25 text-primary hover:bg-primary/5">

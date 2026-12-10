@@ -492,7 +492,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
             </>
           )}
           {generated && (
-            <Button variant="outline" onClick={openAdjust} className="gap-1.5 text-muted-foreground border-amber-300 text-amber-700 hover:bg-amber-50">
+            <Button variant="outline" onClick={openAdjust} className="gap-1.5 text-muted-foreground border-warningbg text-warningfg hover:bg-warningbg">
               <GripVertical className="w-4 h-4" />人工调整
             </Button>
           )}
@@ -616,7 +616,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Download className="w-5 h-5 text-green-600" />
+              <Download className="w-5 h-5 text-successfg" />
               Excel 预览 — {comp?.name} 出场顺序表
             </DialogTitle>
           </DialogHeader>
@@ -763,7 +763,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                   return (
                     <div key={p.id} className="flex items-center gap-2 bg-muted border border-border rounded-lg px-3 py-2">
                       <span className="text-sm text-foreground flex-1 truncate" title={p.name}>{p.name}</span>
-                      {!isCount && <Badge className="bg-purple-50 text-purple-600 border-purple-200 text-[10px]">{p.category || '非计数赛'}</Badge>}
+                      {!isCount && <Badge className="bg-violetbg text-violetfg border-violetbg text-[10px]">{p.category || '非计数赛'}</Badge>}
                       <Input type="number" min={1} max={100}
                         value={override ?? defaultValue}
                         onChange={e => {
@@ -806,7 +806,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         <DialogContent className="w-[calc(100vw-2rem)] max-w-4xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <GripVertical className="w-5 h-5 text-amber-600" />
+              <GripVertical className="w-5 h-5 text-warningfg" />
               人工调整出场顺序 — {draftAdjust.length} 条
             </DialogTitle>
             <p className="text-xs text-muted-foreground">上移/下移改变出场先后；直接修改场次、场地可重新分配。保存后 Excel/PDF 导出同步更新。</p>

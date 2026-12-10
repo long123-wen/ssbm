@@ -592,7 +592,7 @@ function EventListCard({
             <Button size="sm" variant="ghost" onClick={onEditEvent} className="text-muted-foreground hover:text-foreground">
               <Edit2 className="w-3.5 h-3.5" />
             </Button>
-            <Button size="sm" variant="ghost" onClick={onDeleteEvent} className="text-red-400 hover:text-red-600 hover:bg-red-50">
+            <Button size="sm" variant="ghost" onClick={onDeleteEvent} className="text-red-400 hover:text-dangerfg hover:bg-dangerbg">
               <Trash2 className="w-3.5 h-3.5" />
             </Button>
             <Button size="sm" variant="ghost" onClick={onToggleExpand}>
@@ -787,7 +787,7 @@ function EventPresetDialog({
                                       <div className="min-w-0">
                                         <div className="flex items-center gap-1.5">
                                           <span className="text-sm text-foreground truncate">{ev.name}</span>
-                                          {isAdded && <Badge className="text-[10px] bg-green-50 text-green-600 border-green-200 shrink-0">已添加</Badge>}
+                                          {isAdded && <Badge className="text-[10px] bg-successbg text-successfg border-successbg shrink-0">已添加</Badge>}
                                         </div>
                                         <div className="flex items-center gap-1.5 mt-0.5">
                                           <code className="text-[10px] bg-muted px-1 rounded text-muted-foreground">{ev.code}</code>
@@ -990,7 +990,7 @@ function GroupPresetDialog({
                                   />
                                   <div className="flex-1 min-w-0 flex items-center gap-1.5">
                                     <span className="text-sm text-foreground truncate">{g.name}</span>
-                                    {isAdded && <Badge className="text-[10px] bg-green-50 text-green-600 border-green-200 shrink-0">已添加</Badge>}
+                                    {isAdded && <Badge className="text-[10px] bg-successbg text-successfg border-successbg shrink-0">已添加</Badge>}
                                   </div>
                                   <span className="text-xs text-muted-foreground shrink-0">{g.description}</span>
                                 </label>
