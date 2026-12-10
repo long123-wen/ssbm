@@ -7,6 +7,8 @@ Page({
     showPass: false,
     loading: false,
     error: '',
+    /** 域名未配置等平台级问题，需要醒目提示 */
+    configError: '',
   },
 
   onLoad: function () {
@@ -17,11 +19,11 @@ Page({
   },
 
   onUsernameInput: function (e) {
-    this.setData({ username: e.detail.value, error: '' });
+    this.setData({ username: e.detail.value, error: '', configError: '' });
   },
 
   onPasswordInput: function (e) {
-    this.setData({ password: e.detail.value, error: '' });
+    this.setData({ password: e.detail.value, error: '', configError: '' });
   },
 
   togglePass: function () {
@@ -44,7 +46,12 @@ Page({
     api.login(username, password).then((res) => {
       this.setData({ loading: false });
       if (res.error) {
-        this.setData({ error: res.error.message || '登录失败' });
+        const isConfig = res.error.code === 'NETWORK_ERROR'
+          && /未配置服务器域名|网络连接不安全/.test(res.error.message || '');
+        this.setData({
+          error: res.error.message || '登录失败',
+          configError: isConfig ? res.error.message : '',
+        });
         return;
       }
       const app = getApp();

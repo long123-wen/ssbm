@@ -105,15 +105,39 @@ function request(path, options) {
         resolve({
           data: null,
           error: {
-            message: (err && err.errMsg) || '网络请求失败，请检查网络',
+            message: friendlyNetworkMessage(err),
             code: 'NETWORK_ERROR',
             status: 0,
+            raw: (err && err.errMsg) || '',
           },
           status: 0,
         });
       },
     });
   });
+}
+
+/**
+ * 把微信原生的英文错误翻译成用户能看懂的中文。
+ *
+ * 最常见的是「url not in domain list」——这是微信平台的域名白名单拦截，
+ * 请求在客户端层就被拦下，根本没发到服务器，属于配置问题而非代码问题。
+ */
+function friendlyNetworkMessage(err) {
+  const raw = String((err && err.errMsg) || '');
+  if (/url not in domain list/i.test(raw)) {
+    return '当前小程序未配置服务器域名，登录暂时无法使用。请联系管理员在微信公众平台添加域名后重试。';
+  }
+  if (/timeout/i.test(raw)) {
+    return '网络请求超时，请检查网络后重试';
+  }
+  if (/fail abort/i.test(raw)) {
+    return '请求已中断，请重试';
+  }
+  if (/ssl|https|certificate/i.test(raw)) {
+    return '网络连接不安全，请检查网络设置';
+  }
+  return raw ? '网络请求失败，请检查网络后重试' : '网络请求失败，请检查网络后重试';
 }
 
 /** GET 查询（后端 query 接口用 POST，这里统一走 POST） */

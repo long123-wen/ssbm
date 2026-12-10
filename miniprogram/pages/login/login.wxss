@@ -74,3 +74,16 @@
 .cross-b {
   transform: translate(-50%, -50%) rotate(-38deg);
 }
+
+.config-box {
+  border: 2rpx solid rgba(245, 158, 11, 0.35);
+}
+
+.config-title {
+  font-weight: 600;
+  margin-bottom: 8rpx;
+}
+
+.config-text {
+  line-height: 1.7;
+}

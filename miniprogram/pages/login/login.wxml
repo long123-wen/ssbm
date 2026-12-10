@@ -38,7 +38,11 @@
       </view>
     </view>
 
-    <view wx:if="{{error}}" class="notice notice-danger">{{error}}</view>
+    <view wx:if="{{configError}}" class="notice notice-warning config-box">
+      <view class="config-title">⚠️ 无法连接服务器</view>
+      <view class="config-text">{{configError}}</view>
+    </view>
+    <view wx:elif="{{error}}" class="notice notice-danger">{{error}}</view>
 
     <button
       class="btn btn-primary login-btn {{loading ? 'btn-disabled' : ''}}"
