@@ -156,14 +156,23 @@ async function main() {
   // 12. 赛事页真实拉数据
   console.log('\n[12] 赛事页数据加载');
   await compPage.loadData();
-  await waitFor(() => compPage.data.loading === false && compPage.data.rows.length > 0);
+  await waitFor(() => compPage.data.loading === false && compPage.data.allRows.length > 0);
   check('赛事页加载无错误', !compPage.data.error, compPage.data.error || 'ok');
-  check('赛事行已生成', compPage.data.rows.length > 0, compPage.data.rows.length + ' 行');
-  if (compPage.data.rows[0]) {
-    const r = compPage.data.rows[0];
+  check('赛事行已生成', compPage.data.allRows.length > 0, compPage.data.allRows.length + ' 行');
+  check('已按可报名/其他分组', Array.isArray(compPage.data.openComps) && Array.isArray(compPage.data.otherComps),
+    'open=' + compPage.data.openComps.length + ' other=' + compPage.data.otherComps.length);
+  check('分组总数等于赛事总数',
+    compPage.data.openComps.length + compPage.data.otherComps.length === compPage.data.allRows.length);
+  if (compPage.data.allRows[0]) {
+    const r = compPage.data.allRows[0];
     check('状态标签已解析', !!r.statusLabel, r.statusLabel);
     check('报名按钮态已计算', typeof r.canRegister === 'boolean', 'canRegister=' + r.canRegister);
   }
+  // 搜索过滤
+  compPage.applyFilter('不存在的赛事名');
+  check('搜索过滤生效', compPage.data.totalCount === 0, 'total=' + compPage.data.totalCount);
+  compPage.applyFilter('');
+  check('清除搜索后恢复', compPage.data.totalCount === compPage.data.allRows.length, 'total=' + compPage.data.totalCount);
 
   // 13. 真实提交一次报名（验证写入链路）
   // 选择规则：该俱乐部有队伍/运动员 + 赛事有分组 + 报名未截止 + 责任书已签（或不要求）

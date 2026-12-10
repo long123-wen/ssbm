@@ -402,7 +402,7 @@ export interface CombinedGroupPreset {
   /** 所属命名体系（'zh' 中文 / 'u' U系列 / 'common' 通用） */
   namingSystem: NamingSystem;
   /** 预设弹窗分类：长绳项目「不限性别组」 */
-  displayCategory?: 'no_gender';
+  displayCategory?: 'no_gender' | 'no_age';
   /** 市民组单位类别细分（机关企事业单位/县市/社会协会/社会个人），仅用于展示与统计 */
   unitCategory?: UnitCategoryId;
 }
@@ -432,6 +432,57 @@ function buildCombinedGroups(): CombinedGroupPreset[] {
     description: '不区分年龄和性别',
     isStandalone: true,
     namingSystem: 'common',
+  });
+
+  // 不限年龄的独立性别组：仅按性别分组，不卡年龄
+  // （与「不分组别」的区别：这三个仍限定性别，只是不限制年龄）
+  const noAgeAgeGroup = {
+    id: 'age_no_limit',
+    name: '不限年龄',
+    type: 'age' as const,
+    description: '不限年龄',
+  };
+  result.push({
+    id: 'comb_noage_gender_m',
+    name: '男子组',
+    ageGroup: noAgeAgeGroup,
+    genderGroup: malePreset,
+    type: 'age',
+    gender: 'male',
+    ageMin: undefined,
+    ageMax: undefined,
+    description: '不限年龄 · 男子',
+    isStandalone: true,
+    namingSystem: 'common',
+    displayCategory: 'no_age',
+  });
+  result.push({
+    id: 'comb_noage_gender_f',
+    name: '女子组',
+    ageGroup: noAgeAgeGroup,
+    genderGroup: femalePreset,
+    type: 'age',
+    gender: 'female',
+    ageMin: undefined,
+    ageMax: undefined,
+    description: '不限年龄 · 女子',
+    isStandalone: true,
+    namingSystem: 'common',
+    displayCategory: 'no_age',
+  });
+  result.push({
+    id: 'comb_noage_gender_x',
+    name: '混合组',
+    ageGroup: noAgeAgeGroup,
+    genderGroup: mixedPreset,
+    type: 'age',
+    gender: 'mixed',
+    ageMin: undefined,
+    ageMax: undefined,
+    description: '不限年龄 · 男女混合',
+    isStandalone: true,
+    namingSystem: 'common',
+    displayCategory: 'no_age',
   });
 
   // 标准年龄组（中文命名 + U 系列 + 学生组 + 学生市民组 + 特教组）→ 生成 男子组 / 女子组 / 混合组

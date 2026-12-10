@@ -34,11 +34,21 @@ Page({
     this.setData({ showPass: !this.data.showPass });
   },
 
+  /** 前往注册（对齐 Web 端 ClubLogin 的「立即注册」） */
+  onToRegister: function () {
+    wx.showModal({
+      title: '参赛单位注册',
+      content: '账号由赛事管理员创建，或联系赛事管理方开通。',
+      showCancel: false,
+      confirmText: '知道了',
+    });
+  },
+
   onLogin: function () {
     const username = (this.data.username || '').trim();
     const password = this.data.password || '';
     if (!username) {
-      this.setData({ error: '请输入参赛单位名称' });
+      this.setData({ error: '请输入登录账号' });
       return;
     }
     if (!password) {

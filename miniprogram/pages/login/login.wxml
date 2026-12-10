@@ -1,56 +1,69 @@
+<!-- 登录页 —— 对齐 Web 端 src/sections/club/ClubLogin.tsx -->
 <view class="login-page">
-  <view class="login-header">
-    <view class="brand-logo">
-      <view class="brand-mark">
-        <view class="brand-cross cross-a"></view>
-        <view class="brand-cross cross-b"></view>
+  <view class="login-wrap">
+    <view class="login-card">
+      <!-- BrandLogo -->
+      <view class="brand-logo login-logo">
+        <view class="brand-mark">
+          <view class="brand-cross cross-a"></view>
+          <view class="brand-cross cross-b"></view>
+        </view>
+      </view>
+
+      <view class="login-title">参赛单位登录</view>
+      <view class="login-sub">在线自助报名系统 · 参赛单位通用</view>
+
+      <view class="login-form">
+        <view class="field">
+          <text class="label">登录账号</text>
+          <input
+            class="input"
+            placeholder="请输入用户名"
+            value="{{username}}"
+            bindinput="onUsernameInput"
+            confirm-type="next"
+          />
+        </view>
+
+        <view class="field">
+          <text class="label">登录密码</text>
+          <view class="pass-wrap">
+            <input
+              class="input pass-input"
+              placeholder="请输入密码"
+              password="{{!showPass}}"
+              value="{{password}}"
+              bindinput="onPasswordInput"
+              confirm-type="done"
+              bindconfirm="onLogin"
+            />
+            <view class="pass-toggle" bindtap="togglePass">
+              <text class="pass-eye {{showPass ? 'eye-off' : ''}}"></text>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{configError}}" class="notice notice-warning config-box">
+          <view class="config-title">⚠️ 无法连接服务器</view>
+          <view class="config-text">{{configError}}</view>
+          <view class="config-text config-dim" wx:if="{{domainInfo}}">{{domainInfo}}</view>
+        </view>
+        <view wx:elif="{{error}}" class="alert alert-danger">
+          <text class="alert-icon">!</text>
+          <text class="alert-text">{{error}}</text>
+        </view>
+
+        <button
+          class="btn btn-primary btn-lg btn-block login-btn"
+          bindtap="onLogin"
+          disabled="{{loading}}"
+        >{{loading ? '登录中...' : '登录'}}</button>
+      </view>
+
+      <view class="login-foot">
+        <text class="login-foot-text">还没有账号？</text>
+        <text class="login-foot-link" bindtap="onToRegister">立即注册</text>
       </view>
     </view>
-    <view class="login-title">跳绳赛事报名系统</view>
-    <view class="login-sub">参赛单位在线报名 · 队伍管理</view>
   </view>
-
-  <view class="login-card">
-    <view class="field">
-      <text class="field-label">参赛单位名称</text>
-      <input
-        class="input"
-        placeholder="请输入参赛单位名称"
-        value="{{username}}"
-        bindinput="onUsernameInput"
-        confirm-type="next"
-      />
-    </view>
-
-    <view class="field">
-      <text class="field-label">密码</text>
-      <view class="pass-wrap">
-        <input
-          class="input pass-input"
-          placeholder="请输入密码"
-          password="{{!showPass}}"
-          value="{{password}}"
-          bindinput="onPasswordInput"
-          confirm-type="done"
-          bindconfirm="onLogin"
-        />
-        <view class="pass-toggle" bindtap="togglePass">{{showPass ? '隐藏' : '显示'}}</view>
-      </view>
-    </view>
-
-    <view wx:if="{{configError}}" class="notice notice-warning config-box">
-      <view class="config-title">⚠️ 无法连接服务器</view>
-      <view class="config-text">{{configError}}</view>
-      <view class="config-text config-dim" wx:if="{{domainInfo}}">{{domainInfo}}</view>
-    </view>
-    <view wx:elif="{{error}}" class="notice notice-danger">{{error}}</view>
-
-    <button
-      class="btn btn-primary login-btn {{loading ? 'btn-disabled' : ''}}"
-      bindtap="onLogin"
-      disabled="{{loading}}"
-    >{{loading ? '登录中...' : '登录'}}</button>
-  </view>
-
-  <view class="login-tip">账号由赛事管理员创建或自行注册后登录</view>
 </view>

@@ -1,42 +1,157 @@
-<view class="page">
-  <view class="head">
-    <view class="head-title">选择赛事</view>
-    <view class="head-sub">点击报名中的赛事开始填报</view>
-  </view>
-
-  <view wx:if="{{wechat.visible}}" class="notice notice-info wechat-bar" bindtap="onWechatTap">
-    <text>📢</text>
-    <text class="wechat-text">{{wechat.title}}</text>
-    <text class="wechat-arrow">›</text>
-  </view>
-
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
-
-  <view wx:elif="{{error}}" class="notice notice-danger">{{error}}</view>
-
-  <view wx:elif="{{rows.length === 0}}" class="empty">
-    <view class="empty-icon">📋</view>
-    <view>暂无可报名的赛事</view>
-  </view>
-
-  <block wx:else>
-    <view
-      class="comp-card {{item.canRegister ? 'comp-card-active' : 'comp-card-disabled'}}"
-      wx:for="{{rows}}"
-      wx:key="id"
-      data-id="{{item.id}}"
-      bindtap="onSelect"
-    >
-      <view class="comp-head">
-        <view class="comp-name">{{item.name}}</view>
-        <view class="badge {{item.statusCls}}">{{item.statusLabel}}</view>
+<!-- 赛事选择页 —— 对齐 Web 端 src/sections/club/ClubCompetitionSelect.tsx -->
+<view class="comp-page">
+  <!-- 顶栏（Web: header h-14） -->
+  <view class="comp-header">
+    <view class="brand-logo comp-logo">
+      <view class="brand-mark">
+        <view class="brand-cross cross-a"></view>
+        <view class="brand-cross cross-b"></view>
       </view>
-      <view class="comp-meta" wx:if="{{item.venue}}">📍 {{item.venue}}</view>
-      <view class="comp-meta">📅 {{item.startDate}} ~ {{item.endDate}}</view>
-      <view class="comp-meta" wx:if="{{item.deadlineText}}">⏰ 报名截止：{{item.deadlineText}}</view>
-      <view class="comp-go" wx:if="{{item.canRegister}}">开始填报 ›</view>
     </view>
-  </block>
+    <view class="comp-header-text">
+      <text class="comp-header-title">选择赛事</text>
+      <text class="comp-header-sub">{{clubName}}</text>
+    </view>
+    <view class="grow"></view>
+    <view class="comp-header-action" bindtap="onChangePassword">
+      <text class="icon-key"></text>
+    </view>
+    <view class="comp-header-action" bindtap="onLogout">
+      <text class="icon-logout"></text>
+    </view>
+  </view>
 
-  <view class="page-footer"></view>
+  <!-- 主体 -->
+  <scroll-view class="comp-body" scroll-y>
+    <view class="comp-main">
+      <!-- 欢迎语 -->
+      <view class="comp-welcome">
+        <text class="comp-welcome-title">欢迎，{{contactName}}</text>
+        <text class="comp-welcome-sub">请选择一个赛事以继续报名和管理</text>
+      </view>
+
+      <!-- 微信群公告（保留小程序特有能力） -->
+      <view wx:if="{{wechat.visible}}" class="notice notice-info wechat-bar" bindtap="onWechatTap">
+        <text>📢</text>
+        <text class="wechat-text">{{wechat.title}}</text>
+        <text class="wechat-arrow">›</text>
+      </view>
+
+      <!-- 加载中 -->
+      <view wx:if="{{loading}}" class="loading-box">
+        <view class="spinner"></view>
+        <text>加载赛事列表...</text>
+      </view>
+
+      <!-- 错误 -->
+      <view wx:elif="{{error}}" class="alert alert-danger">
+        <text class="alert-icon">!</text>
+        <text class="alert-text">{{error}}</text>
+      </view>
+
+      <block wx:else>
+        <!-- 搜索（Web: 赛事数 > 6 时显示） -->
+        <view wx:if="{{showSearch}}" class="comp-search">
+          <text class="icon-search comp-search-icon"></text>
+          <input
+            class="input comp-search-input"
+            placeholder="搜索赛事名称或地点..."
+            value="{{search}}"
+            bindinput="onSearchInput"
+          />
+        </view>
+
+        <!-- 空状态 -->
+        <view wx:if="{{totalCount === 0}}" class="empty">
+          <text class="empty-icon">🏆</text>
+          <text class="empty-title">{{search ? '没有匹配的赛事' : '暂无可选赛事'}}</text>
+          <button wx:if="{{search}}" class="btn btn-ghost btn-sm mt-16" bindtap="onClearSearch">清除搜索</button>
+        </view>
+
+        <!-- 可报名赛事 -->
+        <view wx:if="{{openComps.length}}" class="comp-group">
+          <view class="comp-group-head">
+            <view class="dot dot-success"></view>
+            <text class="comp-group-title">可报名赛事</text>
+            <text class="badge badge-secondary">{{openComps.length}}</text>
+          </view>
+          <view class="comp-list">
+            <view
+              wx:for="{{openComps}}"
+              wx:key="id"
+              class="comp-card comp-card-open"
+              data-id="{{item.id}}"
+              bindtap="onSelect"
+            >
+              <view class="comp-card-main">
+                <view class="comp-card-title-row">
+                  <text class="comp-card-title ellipsis">{{item.name}}</text>
+                  <text class="badge {{item.statusCls}}">{{item.statusLabel}}</text>
+                </view>
+                <view class="comp-card-meta">
+                  <view wx:if="{{item.venue}}" class="comp-meta-item">
+                    <text class="icon-pin"></text><text>{{item.venue}}</text>
+                  </view>
+                  <view class="comp-meta-item">
+                    <text class="icon-calendar"></text><text>{{item.startDate}} ~ {{item.endDate}}</text>
+                  </view>
+                  <view wx:if="{{item.deadlineText}}" class="comp-meta-item">
+                    <text class="icon-clock"></text><text>报名截止：{{item.deadlineText}}</text>
+                  </view>
+                </view>
+                <text class="comp-card-id">ID: {{item.id}}</text>
+                <text wx:if="{{item.subtitle}}" class="comp-card-subtitle ellipsis">{{item.subtitle}}</text>
+              </view>
+              <view class="comp-card-arrow {{item.canRegister ? 'arrow-open' : ''}}">
+                <text class="icon-chevron"></text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 其他赛事 -->
+        <view wx:if="{{otherComps.length}}" class="comp-group">
+          <view class="comp-group-head">
+            <view class="dot dot-muted"></view>
+            <text class="comp-group-title">其他赛事</text>
+            <text class="badge badge-secondary">{{otherComps.length}}</text>
+          </view>
+          <view class="comp-list">
+            <view
+              wx:for="{{otherComps}}"
+              wx:key="id"
+              class="comp-card"
+              data-id="{{item.id}}"
+              bindtap="onSelect"
+            >
+              <view class="comp-card-main">
+                <view class="comp-card-title-row">
+                  <text class="comp-card-title ellipsis">{{item.name}}</text>
+                  <text class="badge {{item.statusCls}}">{{item.statusLabel}}</text>
+                </view>
+                <view class="comp-card-meta">
+                  <view wx:if="{{item.venue}}" class="comp-meta-item">
+                    <text class="icon-pin"></text><text>{{item.venue}}</text>
+                  </view>
+                  <view class="comp-meta-item">
+                    <text class="icon-calendar"></text><text>{{item.startDate}} ~ {{item.endDate}}</text>
+                  </view>
+                  <view wx:if="{{item.deadlineText}}" class="comp-meta-item">
+                    <text class="icon-clock"></text><text>报名截止：{{item.deadlineText}}</text>
+                  </view>
+                </view>
+                <text class="comp-card-id">ID: {{item.id}}</text>
+                <text wx:if="{{item.subtitle}}" class="comp-card-subtitle ellipsis">{{item.subtitle}}</text>
+              </view>
+              <view class="comp-card-arrow">
+                <text class="icon-chevron"></text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <view class="page-footer"></view>
+    </view>
+  </scroll-view>
 </view>

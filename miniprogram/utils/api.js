@@ -16,18 +16,18 @@
  * 候选后端地址，按优先级排列。
  *
  * 微信要求请求域名必须在「服务器域名」白名单内，且把裸域与 www 视为两个不同域名。
- * 本项目的真实后端在 Cloudflare Pages（www.dztsbmxt.top），该域名需由第三方平台
- * 登记进白名单才能被小程序访问。
+ * 本项目后端在 Cloudflare Pages（www.dztsbmxt.top）。
  *
  * 优先级说明：
- *  1. 平台域名（WorkBuddy 分配，第三方平台自有域名天然在白名单内）→ 经反向代理转发到真实后端
- *  2. 真实后端直连域名（若平台已把它登记进白名单则可直接用，省一跳代理）
+ *  1. www 直连 —— 需在 mp.weixin.qq.com「服务器域名」中登记
+ *     （小程序已解除第三方代开发授权，可自行配置）
+ *  2. 裸域 —— 备选；注意其 TLS 证书链不完整，实际可能握手失败
+ *  3. 平台反向代理 —— 兜底通道，走第三方平台自有域名（天然在白名单内）
  *
- * resolveBaseUrl() 会依次探测，用「能收到 HTTP 响应（含 401）」判断是否被放行，
+ * resolveBaseUrl() 会依次探测，用「能收到 HTTP 响应」判断是否被放行，
  * 探测成功的域名缓存到 storage，下次启动直接用。
  */
 const CANDIDATE_BASE_URLS = [
-  // 真实后端直连（若平台已把它登记进白名单则可直接用，省一跳代理）
   'https://www.dztsbmxt.top',
   'https://dztsbmxt.top',
 ];
@@ -54,9 +54,9 @@ const TIMEOUT_MS = 60000;
 // 探测域名用的短超时
 const PROBE_TIMEOUT_MS = 8000;
 
-/** 全部候选地址（代理优先） */
+/** 全部候选地址（直连优先，平台代理兜底） */
 function allCandidates() {
-  return [PROXY_BASE_URL].concat(CANDIDATE_BASE_URLS);
+  return CANDIDATE_BASE_URLS.concat([PROXY_BASE_URL]);
 }
 
 /** 当前生效的基址：优先用上次探测成功的，否则用候选列表第一个 */
@@ -75,8 +75,8 @@ function resolveBaseUrl() {
   const saved = currentBaseUrl();
   // 已缓存且就是首选 → 直接用，避免每次启动都发探测请求
   return new Promise(function (resolve) {
-    // 代理优先：平台自有域名天然在微信白名单内，一定能通；
-  // 直连域名放在后面，作为平台已登记白名单时的更短路径。
+    // 直连优先（已解除第三方授权，可自行在 mp.weixin.qq.com 登记域名），
+  // 平台代理作为兜底（平台自有域名天然在白名单内）。
   const candidates = allCandidates();
     const tried = [];
     const tryNext = function (index) {

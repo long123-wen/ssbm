@@ -324,15 +324,16 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
     });
   };
 
-  const selectAllGroupsInCategory = (category: 'male' | 'female' | 'mixed' | 'standalone' | 'no_gender' | 'none') => {
+  const selectAllGroupsInCategory = (category: 'male' | 'female' | 'mixed' | 'standalone' | 'no_gender' | 'no_age' | 'none') => {
     setSelGroupPresets(prev => {
       const next = { ...prev };
       const groups = visibleCombinedGroups.filter(g => {
         if (category === 'no_gender') return g.displayCategory === 'no_gender' && !alreadyAddedGroupNames.has(g.name);
-        if (category === 'standalone') return g.isStandalone && g.displayCategory !== 'no_gender' && !alreadyAddedGroupNames.has(g.name);
-        if (category === 'mixed') return g.gender === 'mixed' && !alreadyAddedGroupNames.has(g.name);
+        if (category === 'no_age') return g.displayCategory === 'no_age' && !alreadyAddedGroupNames.has(g.name);
+        if (category === 'standalone') return g.isStandalone && g.displayCategory !== 'no_gender' && g.displayCategory !== 'no_age' && !alreadyAddedGroupNames.has(g.name);
+        if (category === 'mixed') return g.gender === 'mixed' && g.displayCategory !== 'no_age' && !alreadyAddedGroupNames.has(g.name);
         if (category === 'none') return g.type === 'age' && !g.gender && !g.isStandalone && !alreadyAddedGroupNames.has(g.name);
-        return g.gender === category && !alreadyAddedGroupNames.has(g.name);
+        return g.gender === category && g.displayCategory !== 'no_age' && !alreadyAddedGroupNames.has(g.name);
       });
       const allSelected = groups.every(g => prev[g.id]);
       for (const g of groups) next[g.id] = !allSelected;
@@ -926,10 +927,11 @@ function GroupPresetDialog({
             <div className="flex-1 min-h-0 overflow-y-auto pr-2">
               <div className="space-y-3 py-1">
                 {[
-                  { key: 'male', label: '男子组', groups: visibleGroups.filter(g => g.gender === 'male') },
-                  { key: 'female', label: '女子组', groups: visibleGroups.filter(g => g.gender === 'female') },
-                  { key: 'mixed', label: '混合组', groups: visibleGroups.filter(g => g.gender === 'mixed'), subtitle: '男女混合' },
-                  { key: 'standalone', label: '亲子组', groups: visibleGroups.filter(g => g.isStandalone && g.id !== 'comb_none' && g.displayCategory !== 'no_gender'), subtitle: '不区分性别' },
+                  { key: 'male', label: '男子组', groups: visibleGroups.filter(g => g.gender === 'male' && g.displayCategory !== 'no_age') },
+                  { key: 'female', label: '女子组', groups: visibleGroups.filter(g => g.gender === 'female' && g.displayCategory !== 'no_age') },
+                  { key: 'mixed', label: '混合组', groups: visibleGroups.filter(g => g.gender === 'mixed' && g.displayCategory !== 'no_age'), subtitle: '男女混合' },
+                  { key: 'no_age', label: '不限年龄组', groups: visibleGroups.filter(g => g.displayCategory === 'no_age'), subtitle: '只按性别，不限年龄' },
+                  { key: 'standalone', label: '亲子组', groups: visibleGroups.filter(g => g.isStandalone && g.id !== 'comb_none' && g.displayCategory !== 'no_gender' && g.displayCategory !== 'no_age'), subtitle: '不区分性别' },
                   { key: 'no_gender', label: '不限性别组', groups: visibleGroups.filter(g => g.displayCategory === 'no_gender'), subtitle: '长绳项目分组' },
                   { key: 'none', label: '不分组别', groups: visibleGroups.filter(g => g.id === 'comb_none'), subtitle: '不区分年龄和性别' },
                 ].filter(cat => cat.groups.length > 0).map(cat => {
