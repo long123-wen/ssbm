@@ -115,12 +115,56 @@ npm run mp:domain -- --token <token> --check
 ⚠️ **官方明确要求：域名配好后必须重新发布小程序才会真正生效**
 （"配置成功后，需要发布上线后才会真正生效"）。
 
+### 当前实际方案：平台反向代理（miniprogram-proxy/）
+
+本项目最终**没有**依赖平台代配域名，而是加了一层反向代理：
+
+```
+小程序 → 平台域名(+sharecode) → 平台代理 → Cloudflare Pages 后端 → D1
+```
+
+原因：微信公众平台显示「服务器域名已禁用」——这是**代开发小程序（权限集 id 18）的正常表现**，
+官方明确说明这类小程序的域名无法自行配置，只能由第三方平台配置；实测平台侧未登记任何域名，
+`www` 与裸域两个候选在真机上均被拦。走平台自有域名则天然在白名单内，无需任何域名配置，
+且**数据零迁移**（后端仍是 D1，Web 端完全不受影响）。
+
+#### ⚠️ 两个必须知道的坑
+
+**1. 网关会替换 Authorization 头**
+
+WorkBuddy 分享链接网关会把标准 `Authorization: Bearer <token>` 替换成它自己的会话 token
+（`sit_` 前缀），客户端 token 丢失 → 后端返回 `Read access denied`（表现为经代理查不到任何数据）。
+
+解法：自定义头能正常透传，客户端把 token 放在 `x-rj-authorization`，
+由代理还原成标准 `Authorization` 再转发给真实后端。
+
+**2. gzip 透传会破坏响应体**
+
+上游若返回 gzip，代理必须同时透传 `content-encoding` 头，否则客户端拿到无法解压的字节、
+JSON 解析直接失败。代理已改为要求上游 `accept-encoding: identity`，并在兜底分支解压 + 去掉该头。
+
+#### 代理运维
+
+```bash
+# 本地起代理
+cd miniprogram-proxy && PORT=8899 node server.js
+
+# 验证代理链路（12 项）
+node miniprogram/test/proxy-test.cjs
+```
+
+关键配置在 `miniprogram/utils/api.js`：`PROXY_BASE_URL` / `PROXY_SHARE_CODE`。
+平台重新发布后 sharecode 可能变化，需同步更新此处。
+
 ### 域名相关约束
 
 - **裸域 `dztsbmxt.top` 的 TLS 证书链不完整**（握手失败），只有 `www` 可用
 - 微信把裸域与 www 视为**两个不同域名**，白名单需精确匹配
-- 小程序启动时会用 `resolveBaseUrl()` 依次探测候选域名，
-  用「能收到 HTTP 响应（含 401）」判断域名是否被放行
+- 小程序启动时会用 `resolveBaseUrl()` 依次探测候选域名（**代理优先**），
+  用「能收到 HTTP 响应」判断域名是否被放行；探测结果带 `tried` 列表，
+  登录失败时会显示实际尝试过哪些域名，便于定位
+- ⚠️ `currentBaseUrl()` 的缓存校验**必须包含代理域名**，
+  否则探测选中的代理会被丢弃、回落到真机上必被拦的直连域名
 
 ### 本地调试不需要域名
 

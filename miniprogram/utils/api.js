@@ -163,9 +163,12 @@ function request(path, options) {
   const opts = options || {};
   const API_BASE = currentBaseUrl() + '/api';
   // 走平台代理时需要带上 sharecode 鉴权参数
-  const url = currentBaseUrl() === PROXY_BASE_URL
-    ? API_BASE + path + '?sharecode=' + PROXY_SHARE_CODE
-    : API_BASE + path;
+  // 经平台代理时把 sharecode 作为查询参数带上。
+  // ⚠️ 路径本身可能已带查询参数，要用 & 而不是 ? 拼接。
+  const url =
+    currentBaseUrl() === PROXY_BASE_URL
+      ? API_BASE + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + PROXY_SHARE_CODE
+      : API_BASE + path;
   const method = opts.method || 'GET';
   const header = Object.assign(
     {
@@ -295,7 +298,9 @@ function uploadFile(path, filePath, formData) {
       else header.Authorization = 'Bearer ' + token;
     }
     wx.uploadFile({
-      url: viaProxy ? API_BASE + path + '?sharecode=' + PROXY_SHARE_CODE : API_BASE + path,
+      url: viaProxy
+        ? API_BASE + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + PROXY_SHARE_CODE
+        : API_BASE + path,
       filePath: filePath,
       name: 'file',
       formData: formData || {},
