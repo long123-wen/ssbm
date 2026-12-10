@@ -17,10 +17,10 @@ import { buildRegistrationUrl } from '@/lib/registrationLink';
 import type { Competition, RegistrationStatus } from '@/types';
 
 const statusMap: Record<RegistrationStatus, { label: string; color: string }> = {
-  draft: { label: '草稿', color: 'bg-slate-100 text-slate-600' },
+  draft: { label: '草稿', color: 'bg-muted text-muted-foreground' },
   open: { label: '报名中', color: 'bg-green-100 text-green-700' },
   closed: { label: '已截止', color: 'bg-amber-100 text-amber-700' },
-  completed: { label: '已结束', color: 'bg-blue-100 text-blue-700' },
+  completed: { label: '已结束', color: 'bg-primary/10 text-primary' },
 };
 
 const emptyForm: Omit<Competition, 'id' | 'createdAt' | 'updatedAt'> = {
@@ -122,16 +122,16 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">赛事管理</h2>
-          <p className="text-slate-400 text-sm mt-0.5">创建和管理跳绳赛事基本信息</p>
+          <h2 className="text-xl font-bold text-foreground">赛事管理</h2>
+          <p className="text-muted-foreground text-sm mt-0.5">创建和管理跳绳赛事基本信息</p>
         </div>
-        <Button onClick={() => handleOpen()} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+        <Button onClick={() => handleOpen()} className="bg-primary hover:bg-primary text-white gap-1.5">
           <Plus className="w-4 h-4" />创建赛事
         </Button>
       </div>
 
       {list.length === 0 ? (
-        <div className="text-center py-20 text-slate-400">
+        <div className="text-center py-20 text-muted-foreground">
           <Calendar className="w-12 h-12 mx-auto mb-3 opacity-30" />
           <p>暂无赛事，点击右上角创建第一个赛事</p>
         </div>
@@ -140,23 +140,23 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
           {list.map(comp => {
             const st = statusMap[getCompetitionDisplayStatus(comp)];
             return (
-              <Card key={comp.id} className="bg-white border-0 shadow-sm hover:shadow-md transition-shadow">
+              <Card key={comp.id} className="bg-card border-0 shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-semibold text-slate-800 text-base">{comp.name}</h3>
+                        <h3 className="font-semibold text-foreground text-base">{comp.name}</h3>
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${st.color}`}>
                           {st.label}
                         </span>
                       </div>
-                      {comp.subtitle && <p className="text-sm text-slate-500 mt-0.5">{comp.subtitle}</p>}
-                      <div className="flex flex-wrap gap-4 mt-3 text-sm text-slate-500">
+                      {comp.subtitle && <p className="text-sm text-muted-foreground mt-0.5">{comp.subtitle}</p>}
+                      <div className="flex flex-wrap gap-4 mt-3 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-blue-400" />{comp.venue}
+                          <MapPin className="w-3.5 h-3.5 text-primary" />{comp.venue}
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-blue-400" />
+                          <Calendar className="w-3.5 h-3.5 text-primary" />
                           {comp.startDate} 至 {comp.endDate}
                         </span>
                         <span className="flex items-center gap-1.5">
@@ -171,7 +171,7 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <Button variant="outline" size="sm" onClick={() => handleShowQr(comp)} className="gap-1.5 text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200">
+                      <Button variant="outline" size="sm" onClick={() => handleShowQr(comp)} className="gap-1.5 text-primary hover:text-primary hover:bg-primary/5 border-primary/25">
                         <QrCode className="w-3.5 h-3.5" />报名二维码
                       </Button>
                       <Button variant="outline" size="sm" onClick={() => handleOpen(comp)} className="gap-1.5">
@@ -197,10 +197,10 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
             <DialogTitle>报名二维码 · {qrComp?.name}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col items-center gap-4 py-2">
-            <p className="text-sm text-slate-500 text-center">扫码后直接进入该赛事报名；俱乐部账号登录后自动选中，无需手动找赛事</p>
-            <div className="p-3 bg-white border border-slate-200 rounded-xl min-h-[200px] flex items-center justify-center">
+            <p className="text-sm text-muted-foreground text-center">扫码后直接进入该赛事报名；俱乐部账号登录后自动选中，无需手动找赛事</p>
+            <div className="p-3 bg-card border border-border rounded-xl min-h-[200px] flex items-center justify-center">
               {qrLoading ? (
-                <span className="text-sm text-slate-400">生成中...</span>
+                <span className="text-sm text-muted-foreground">生成中...</span>
               ) : qrDataUrl ? (
                 <img src={qrDataUrl} alt="报名二维码" className="w-64 h-64" />
               ) : null}
@@ -217,7 +217,7 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setQrComp(null)}>关闭</Button>
-            <Button onClick={handleDownloadQr} disabled={!qrDataUrl} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+            <Button onClick={handleDownloadQr} disabled={!qrDataUrl} className="bg-primary hover:bg-primary text-white gap-1.5">
               <Download className="w-3.5 h-3.5" />下载二维码 PNG
             </Button>
           </DialogFooter>
@@ -279,7 +279,7 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>取消</Button>
-            <Button onClick={handleSave} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button onClick={handleSave} className="bg-primary hover:bg-primary text-white">
               {editId ? '保存修改' : '创建赛事'}
             </Button>
           </DialogFooter>

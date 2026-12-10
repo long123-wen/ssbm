@@ -955,8 +955,8 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
   if (loading) {
     return (
       <div className="p-4 sm:p-6 flex items-center justify-center py-20">
-        <div className="text-center text-slate-400">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500" />
+        <div className="text-center text-muted-foreground">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3 text-primary" />
           <p className="text-sm">正在加载报名数据...</p>
         </div>
       </div>
@@ -999,13 +999,13 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       />
       <div className="mb-5 sm:mb-6 lg:flex lg:items-end lg:justify-between lg:gap-6">
         <div>
-          <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-800 tracking-tight">在线报名</h2>
-          <p className="text-slate-400 text-xs sm:text-sm mt-1">先选项目和组别，再选择队员，最后统一提交</p>
+          <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground tracking-tight">在线报名</h2>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-1">先选项目和组别，再选择队员，最后统一提交</p>
         </div>
-        <div className="hidden lg:flex items-center gap-2 text-xs text-slate-400">
+        <div className="hidden lg:flex items-center gap-2 text-xs text-muted-foreground">
           <span className="w-2 h-2 rounded-full bg-emerald-400" />
           <span>{referenceEvents.length} 个可报名项目</span>
-          <span className="text-slate-300">·</span>
+          <span className="text-muted-foreground">·</span>
           <span>{tempRegs.length} 项已填报</span>
         </div>
       </div>
@@ -1038,7 +1038,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
 
       {/* 自助修改窗口提示：已提交报名保持锁定，如需修改可自行取消后重新填报 */}
       {selfEditOpen && submittedLocked && (
-        <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex flex-wrap items-center gap-2.5 text-sm text-blue-700">
+        <div className="mb-5 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 flex flex-wrap items-center gap-2.5 text-sm text-primary">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span className="font-medium">已提交报名</span>
           <span className="text-xs opacity-80">
@@ -1059,11 +1059,11 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       )}
 
       {competitions.length === 0 ? (
-        <div className="text-center py-16 text-slate-400 bg-white rounded-xl border border-dashed">
+        <div className="text-center py-16 text-muted-foreground bg-card rounded-xl border border-dashed">
           暂无开放报名的赛事
         </div>
       ) : events.length === 0 ? (
-        <div className="text-center py-16 text-slate-400 bg-white rounded-xl border border-dashed">
+        <div className="text-center py-16 text-muted-foreground bg-card rounded-xl border border-dashed">
           该赛事暂未配置项目，请联系管理员
         </div>
       ) : (
@@ -1078,7 +1078,7 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
             deadlineLabel={formatDeadlineValue(competitions.find(c => c.id === selCompId)?.registrationDeadline)}
           />
 
-          <Card className={`bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-hidden ${deadlineBlocked ? 'pointer-events-none select-none opacity-70' : ''}`}>
+          <Card className={`bg-card border border-border/80 shadow-sm rounded-2xl overflow-hidden ${deadlineBlocked ? 'pointer-events-none select-none opacity-70' : ''}`}>
             <CardContent className="p-4 sm:p-5 lg:p-6">
               {/* 参考流程：项目/组别列表 */}
               {currentStep === 'catalog' && (
@@ -1183,9 +1183,9 @@ function RegFormStep1Team({ competitions, selCompId, onChangeSelCompId, disabled
     <>
       <div className="mb-4 sm:mb-5 lg:flex lg:items-end lg:gap-5">
         <div className="flex-1 lg:max-w-xl">
-          <Label className="text-slate-600 text-sm mb-1.5 block">选择赛事</Label>
+          <Label className="text-muted-foreground text-sm mb-1.5 block">选择赛事</Label>
           <Select value={selCompId || undefined} onValueChange={onChangeSelCompId} disabled={disabled}>
-            <SelectTrigger className="w-full bg-white h-11 rounded-xl">
+            <SelectTrigger className="w-full bg-card h-11 rounded-xl">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1195,7 +1195,7 @@ function RegFormStep1Team({ competitions, selCompId, onChangeSelCompId, disabled
             </SelectContent>
           </Select>
         </div>
-        <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500 bg-white border border-slate-200 rounded-xl px-4 h-11">
+        <div className="hidden lg:flex items-center gap-2 text-xs text-muted-foreground bg-card border border-border rounded-xl px-4 h-11">
           <Trophy className="w-4 h-4 text-emerald-500" />
           <span>报名信息实时保存，提交前可随时调整</span>
         </div>
@@ -1221,7 +1221,7 @@ function RegFormStep1Team({ competitions, selCompId, onChangeSelCompId, disabled
               ? 'bg-red-50 border border-red-200 text-red-600'
               : deadlineInfo.level === 'warning'
                 ? 'bg-amber-50 border border-amber-200 text-amber-700'
-                : 'bg-blue-50 border border-blue-200 text-blue-700'
+                : 'bg-primary/5 border border-primary/25 text-primary'
         }`}>
           <Timer className="w-4 h-4 shrink-0" />
           <span className="font-medium">{deadlineInfo.text}</span>
@@ -1260,25 +1260,25 @@ function RegFormStep2Events({
   return (
     <div className={disabled ? 'pointer-events-none select-none opacity-60' : ''}>
       <div className="mb-4">
-        <h3 className="font-semibold text-slate-800">选择报名项目</h3>
-        <p className="text-xs text-slate-500 mt-1">先选择项目和组别，再添加参赛队员</p>
+        <h3 className="font-semibold text-foreground">选择报名项目</h3>
+        <p className="text-xs text-muted-foreground mt-1">先选择项目和组别，再添加参赛队员</p>
       </div>
-      <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-3 mb-5">
+      <div className="rounded-xl bg-muted/80 border border-border p-3 mb-5">
         <div className="flex items-center justify-between gap-3 mb-2">
-          <span className="text-xs font-medium text-slate-500">项目分类</span>
-          <span className="text-xs text-slate-400">{events.length} 个项目</span>
+          <span className="text-xs font-medium text-muted-foreground">项目分类</span>
+          <span className="text-xs text-muted-foreground">{events.length} 个项目</span>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {['全部', ...categories].map(cat => (
-            <button key={cat} onClick={() => onCategoryChange(cat)} className={`shrink-0 px-4 py-1.5 rounded-full text-sm border transition-colors ${referenceCategory === cat ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400'}`}>
+            <button key={cat} onClick={() => onCategoryChange(cat)} className={`shrink-0 px-4 py-1.5 rounded-full text-sm border transition-colors ${referenceCategory === cat ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-emerald-400'}`}>
               {cat}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-slate-200/70">
-          <span className="text-xs font-medium text-slate-500 mr-1">项目类型</span>
+        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/70">
+          <span className="text-xs font-medium text-muted-foreground mr-1">项目类型</span>
           {(['全部', '个人', '集体'] as const).map(type => (
-            <button key={type} onClick={() => onTypeChange(type)} className={`px-3 py-1 rounded-full text-xs border transition-colors ${referenceType === type ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-white text-slate-600 border-slate-200'}`}>
+            <button key={type} onClick={() => onTypeChange(type)} className={`px-3 py-1 rounded-full text-xs border transition-colors ${referenceType === type ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-card text-muted-foreground border-border'}`}>
               {type}
             </button>
           ))}
@@ -1293,30 +1293,30 @@ function RegFormStep2Events({
           const filledUnit = isTeamEvent ? '队次' : '项';
           const allFull = isEventFull(ev.id);
           return (
-            <div key={ev.id} className="group rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-emerald-200 transition-all">
+            <div key={ev.id} className="group rounded-xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-md hover:border-emerald-200 transition-all">
               <div className="p-4 lg:p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-semibold text-slate-800 text-[15px] lg:text-base truncate">{ev.name}</h4>
+                    <h4 className="font-semibold text-foreground text-[15px] lg:text-base truncate">{ev.name}</h4>
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       <Badge className="bg-amber-100 text-amber-700 border-amber-200">可报组别</Badge>
-                      <span className="text-xs text-slate-500 py-1">{ev.isIndividual === false ? `每队最多 ${ev.maxAthletes} 人` : '个人项目'}</span>
+                      <span className="text-xs text-muted-foreground py-1">{ev.isIndividual === false ? `每队最多 ${ev.maxAthletes} 人` : '个人项目'}</span>
                       {ev.isIndividual === false && getLimit('event', ev.id) !== null && (
-                        <Badge className="bg-blue-100 text-blue-700 border-blue-200">每队限报 {getLimit('event', ev.id)} 队次</Badge>
+                        <Badge className="bg-primary/10 text-primary border-primary/25">每队限报 {getLimit('event', ev.id)} 队次</Badge>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 mt-2">已填：{filled} {filledUnit}</p>
+                    <p className="text-xs text-muted-foreground mt-2">已填：{filled} {filledUnit}</p>
                   </div>
                   <Button onClick={() => onPickEvent(ev.id)} disabled={allFull} className="shrink-0 bg-emerald-400 hover:bg-emerald-500 text-white rounded-full px-5">
                     {allFull ? '已满' : '填报'}
                   </Button>
                 </div>
-                <div className="mt-3 pt-3 border-t border-slate-100 text-sm text-slate-600 leading-relaxed line-clamp-2">可报名组别：{evGroups.length ? evGroups.map(g => g.name).join('、') : '暂未配置'}</div>
+                <div className="mt-3 pt-3 border-t border-border text-sm text-muted-foreground leading-relaxed line-clamp-2">可报名组别：{evGroups.length ? evGroups.map(g => g.name).join('、') : '暂未配置'}</div>
               </div>
             </div>
           );
         })}
-        {events.length === 0 && <div className="lg:col-span-2 py-12 text-center text-slate-400">暂无符合条件的报名项目</div>}
+        {events.length === 0 && <div className="lg:col-span-2 py-12 text-center text-muted-foreground">暂无符合条件的报名项目</div>}
       </div>
     </div>
   );
@@ -1359,19 +1359,19 @@ function RegFormStep3Athletes({
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <div><h3 className="font-semibold text-slate-800">选择报名组别</h3><p className="text-xs text-slate-500 mt-1">{event.name}</p></div>
-        <button onClick={onCancel} className="text-slate-400 hover:text-slate-700">×</button>
+        <div><h3 className="font-semibold text-foreground">选择报名组别</h3><p className="text-xs text-muted-foreground mt-1">{event.name}</p></div>
+        <button onClick={onCancel} className="text-muted-foreground hover:text-foreground">×</button>
       </div>
       <div className="mb-5">
-        <div className="text-sm font-medium text-slate-700 mb-2">报名组别</div>
+        <div className="text-sm font-medium text-foreground mb-2">报名组别</div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {allGroups.map(g => {
             const info = groupLimitInfoFor(g);
             const full = isGroupFull(g);
             return (
-              <button key={g.id} disabled={full} onClick={() => onSelectGroup(g.id)} className={`px-3 py-2 rounded-full border text-sm flex flex-col items-center gap-0.5 ${selectedGroupId === g.id ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : full ? 'opacity-40 bg-slate-100' : 'border-slate-300 bg-white text-slate-700'}`}>
+              <button key={g.id} disabled={full} onClick={() => onSelectGroup(g.id)} className={`px-3 py-2 rounded-full border text-sm flex flex-col items-center gap-0.5 ${selectedGroupId === g.id ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : full ? 'opacity-40 bg-muted' : 'border-border bg-card text-foreground'}`}>
                 <span>{g.name}</span>
-                <span className={`text-[10px] font-normal ${full ? 'text-red-500' : info.max !== null ? 'text-slate-500' : 'text-slate-400'}`}>
+                <span className={`text-[10px] font-normal ${full ? 'text-red-500' : info.max !== null ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
                   {info.max === null
                     ? '不限'
                     : full
@@ -1386,7 +1386,7 @@ function RegFormStep3Athletes({
           )}
         </div>
       </div>
-      <div className="text-sm font-medium text-slate-700 mb-2">
+      <div className="text-sm font-medium text-foreground mb-2">
         {isIndividual
           ? <>选择报名队员（已选 {selectedAthleteIds.length} 人）<span className="ml-2 text-xs text-emerald-600">个人项目可一次多选，每人单独成一条报名</span></>
           : <>选择报名队员（{selectedAthleteIds.length}/{maxAthletes}）</>}
@@ -1404,8 +1404,8 @@ function RegFormStep3Athletes({
                 全选符合条件{eligibleAthletes.length > 0 ? ` (${eligibleAthletes.length})` : ''}
               </button>
             )}
-            <button onClick={onClearAthletes} className={`px-4 py-1.5 rounded-full text-xs border ${selectedAthleteIds.length === 0 ? 'bg-slate-900 text-white' : 'bg-white border-slate-300'}`}>清空选择</button>
-            <span className="text-xs text-slate-400">符合条件 {eligibleAthletes.length} 人</span>
+            <button onClick={onClearAthletes} className={`px-4 py-1.5 rounded-full text-xs border ${selectedAthleteIds.length === 0 ? 'bg-primary text-primary-foreground' : 'bg-card border-border'}`}>清空选择</button>
+            <span className="text-xs text-muted-foreground">符合条件 {eligibleAthletes.length} 人</span>
           </div>
           <div className="space-y-2 max-h-[48vh] overflow-y-auto">
             {eligibleAthletes.map(a => {
@@ -1413,12 +1413,12 @@ function RegFormStep3Athletes({
               const alreadyFilled = !checked && disabledAthleteIds.has(a.id);
               const quotaReached = !checked && !alreadyFilled && isAthleteQuotaReached(a.id);
               const locked = quotaReached || alreadyFilled;
-              return <button key={a.id} type="button" disabled={locked} onClick={() => onToggleAthlete(a.id)} className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${checked ? 'border-emerald-400 bg-emerald-50' : locked ? 'border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed' : 'border-slate-200 bg-white'}`}>
-                <span className={`w-5 h-5 rounded border flex items-center justify-center ${checked ? 'bg-emerald-500 border-emerald-500 text-white' : locked ? 'border-slate-200 bg-slate-100' : 'border-slate-300'}`}>{checked ? '✓' : ''}</span>
-                {a.avatarUrl ? <img src={a.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-sm text-slate-500">{a.name[0]}</span>}
-                <span className={`font-medium ${locked ? 'text-slate-400' : 'text-slate-800'}`}>{a.name}</span><span className="text-xs text-slate-400">{a.gender === 'male' ? '男' : '女'}</span>
-                {alreadyFilled && <span className="ml-auto text-[11px] text-slate-400 whitespace-nowrap">已填报该项目</span>}
-                {!alreadyFilled && quotaReached && <span className="ml-auto text-[11px] text-slate-400 whitespace-nowrap">{quotaTextFor(a.id)}</span>}
+              return <button key={a.id} type="button" disabled={locked} onClick={() => onToggleAthlete(a.id)} className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${checked ? 'border-emerald-400 bg-emerald-50' : locked ? 'border-border bg-muted opacity-50 cursor-not-allowed' : 'border-border bg-card'}`}>
+                <span className={`w-5 h-5 rounded border flex items-center justify-center ${checked ? 'bg-emerald-500 border-emerald-500 text-white' : locked ? 'border-border bg-muted' : 'border-border'}`}>{checked ? '✓' : ''}</span>
+                {a.avatarUrl ? <img src={a.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-sm text-muted-foreground">{a.name[0]}</span>}
+                <span className={`font-medium ${locked ? 'text-muted-foreground' : 'text-foreground'}`}>{a.name}</span><span className="text-xs text-muted-foreground">{a.gender === 'male' ? '男' : '女'}</span>
+                {alreadyFilled && <span className="ml-auto text-[11px] text-muted-foreground whitespace-nowrap">已填报该项目</span>}
+                {!alreadyFilled && quotaReached && <span className="ml-auto text-[11px] text-muted-foreground whitespace-nowrap">{quotaTextFor(a.id)}</span>}
               </button>;
             })}
             {eligibleAthletes.length === 0 && <p className="py-6 text-center text-sm text-amber-600">队伍中没有符合该组别要求的运动员</p>}
@@ -1452,27 +1452,27 @@ function RegFormStep4Review({ event, group, groupsMap, regs, groupLimit, onConti
   return (
     <div>
       <div className="mb-5">
-        <h3 className="font-semibold text-slate-800">{event.name}</h3>
-        <p className="text-xs text-slate-500 mt-1">可报组别：{(groupsMap[event.id] || []).map(g => g.name).join('、')}</p>
-        <p className="text-xs text-slate-500 mt-1">性别：{group.gender || '不限'}</p>
+        <h3 className="font-semibold text-foreground">{event.name}</h3>
+        <p className="text-xs text-muted-foreground mt-1">可报组别：{(groupsMap[event.id] || []).map(g => g.name).join('、')}</p>
+        <p className="text-xs text-muted-foreground mt-1">性别：{group.gender || '不限'}</p>
       </div>
-      <div className="rounded-xl border border-amber-100 bg-amber-50/70 px-4 py-3 mb-4 text-sm text-slate-700">
+      <div className="rounded-xl border border-amber-100 bg-amber-50/70 px-4 py-3 mb-4 text-sm text-foreground">
         <span className="font-medium">报名规则：</span> 该组别限报 {groupLimit ?? '不限'}{groupLimit !== null && ' 人'}
       </div>
-      <div className="rounded-xl bg-slate-50 p-4">
+      <div className="rounded-xl bg-muted p-4">
         <div className="flex items-center gap-2 mb-3">
           <span className="w-1 h-5 rounded-full bg-emerald-400" />
-          <h4 className="font-semibold text-slate-800">已填报</h4>
+          <h4 className="font-semibold text-foreground">已填报</h4>
         </div>
         {regs.map((reg, index) => (
-          <div key={`${reg.eventId}-${reg.groupId}-${index}`} className="rounded-xl bg-white border border-slate-100 p-4">
+          <div key={`${reg.eventId}-${reg.groupId}-${index}`} className="rounded-xl bg-card border border-border p-4">
             <div className="flex flex-wrap gap-2 mb-3">
-              <Badge variant="outline" className="border-slate-200 text-slate-600">{reg.groupName}</Badge>
+              <Badge variant="outline" className="border-border text-muted-foreground">{reg.groupName}</Badge>
               <Badge variant="outline" className="border-emerald-200 text-emerald-600">{event.isIndividual === false ? '集体' : '个人'}</Badge>
             </div>
             <div className="space-y-2">
               {reg.athletes.map(athlete => (
-                <div key={athlete.athleteId} className="flex items-center gap-2 text-sm text-slate-700">
+                <div key={athlete.athleteId} className="flex items-center gap-2 text-sm text-foreground">
                   <span className="w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-medium">{athlete.name.slice(0, 1)}</span>
                   {athlete.name}
                 </div>
@@ -1523,39 +1523,39 @@ function RegFormLockedPanel({
     <>
       {/* 页面内已填报项目抽屉 */}
       {showDrawer && (
-        <div className="fixed inset-0 z-40 bg-slate-900/35" onClick={onClosePanel}>
+        <div className="fixed inset-0 z-40 bg-primary/35" onClick={onClosePanel}>
           <div
-            className="absolute bottom-14 lg:bottom-0 inset-x-0 lg:left-64 w-auto rounded-t-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+            className="absolute bottom-14 lg:bottom-0 inset-x-0 lg:left-64 w-auto rounded-t-2xl bg-card shadow-2xl border border-border overflow-hidden"
             onClick={event => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <div>
-                <h3 className="font-semibold text-slate-800">报名项目清单（{tempRegs.length}项）</h3>
-                <p className="text-xs text-slate-500 mt-1">请确认项目、组别和运动员，确认后将提交并锁定报名</p>
+                <h3 className="font-semibold text-foreground">报名项目清单（{tempRegs.length}项）</h3>
+                <p className="text-xs text-muted-foreground mt-1">请确认项目、组别和运动员，确认后将提交并锁定报名</p>
               </div>
-              <button type="button" onClick={onClosePanel} className="p-1.5 text-slate-400 hover:text-slate-700" aria-label="关闭已填报项目">
+              <button type="button" onClick={onClosePanel} className="p-1.5 text-muted-foreground hover:text-foreground" aria-label="关闭已填报项目">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="max-h-[55vh] overflow-y-auto p-3 sm:p-4 space-y-3">
               {tempRegs.map((reg, index) => (
-                <div key={`${reg.eventId}-${reg.groupId}-${index}`} className="rounded-xl border border-slate-200 bg-white p-3 flex items-center gap-3">
+                <div key={`${reg.eventId}-${reg.groupId}-${index}`} className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
                   <div className="flex-1 min-w-0">
-                    <div className="font-medium text-slate-800 truncate">{reg.eventName}</div>
+                    <div className="font-medium text-foreground truncate">{reg.eventName}</div>
                     <div className="flex flex-wrap gap-2 mt-2">
                       <Badge variant="outline" className="border-emerald-200 text-emerald-600">{reg.groupName}</Badge>
-                      <span className="text-xs text-slate-500 py-1">{reg.athletes.length}人</span>
+                      <span className="text-xs text-muted-foreground py-1">{reg.athletes.length}人</span>
                     </div>
-                    <div className="text-xs text-slate-500 mt-2">{reg.athletes.map(a => a.name).join('、')}</div>
+                    <div className="text-xs text-muted-foreground mt-2">{reg.athletes.map(a => a.name).join('、')}</div>
                   </div>
-                  <button type="button" onClick={() => onRemoveItem(index)} className="shrink-0 text-slate-400 hover:text-red-500" aria-label={`删除${reg.eventName}填报项`}>
+                  <button type="button" onClick={() => onRemoveItem(index)} className="shrink-0 text-muted-foreground hover:text-red-500" aria-label={`删除${reg.eventName}填报项`}>
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               ))}
             </div>
-            <div className="px-5 py-4 border-t border-slate-100">
-              <Button onClick={onSubmit} disabled={submitting || tempRegs.length === 0 || (submittedLocked && !adminEditUnlocked) || deadlineBlocked} className="w-full rounded-full bg-emerald-400 hover:bg-emerald-500 text-white h-12 disabled:bg-slate-200 disabled:text-slate-500">
+            <div className="px-5 py-4 border-t border-border">
+              <Button onClick={onSubmit} disabled={submitting || tempRegs.length === 0 || (submittedLocked && !adminEditUnlocked) || deadlineBlocked} className="w-full rounded-full bg-emerald-400 hover:bg-emerald-500 text-white h-12 disabled:bg-muted disabled:text-muted-foreground">
                 {submitting ? '提交中...' : selfEditOpen ? '提交报名' : adminEditUnlocked ? '确认修改后的项目清单并提交' : deadlineBtnLabel || '确认项目清单并提交报名'}
               </Button>
             </div>
@@ -1567,21 +1567,21 @@ function RegFormLockedPanel({
       {showBottomBar && (
         <div className="fixed bottom-14 lg:bottom-0 inset-x-0 lg:left-64 z-30 pointer-events-none">
           <div className="w-full pointer-events-auto">
-            <div className="w-full min-h-16 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-6px_24px_rgba(15,23,42,0.12)] flex items-stretch">
+            <div className="w-full min-h-16 bg-card/95 backdrop-blur-md border-t border-border shadow-[0_-6px_24px_rgba(15,23,42,0.12)] flex items-stretch">
               <button
                 type="button"
                 onClick={onOpenPanel}
                 disabled={(submittedLocked && !adminEditUnlocked) || tempRegs.length === 0}
-                className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 py-3 text-left transition-colors hover:bg-slate-50 disabled:cursor-default disabled:hover:bg-transparent"
+                className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 py-3 text-left transition-colors hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent"
               >
-                <div className="font-medium text-slate-800 flex items-center gap-1.5 truncate">
+                <div className="font-medium text-foreground flex items-center gap-1.5 truncate">
                   {selfEditOpen && submittedLocked ? '已提交报名' : adminEditUnlocked ? '管理员已允许修改报名项目' : submittedLocked ? '报名已提交，界面已锁定' : `已报名项目（${tempRegs.length}项）`}
-                  {(filledPanelOpen || (!submittedLocked || adminEditUnlocked)) && (filledPanelOpen ? <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />)}
+                  {(filledPanelOpen || (!submittedLocked || adminEditUnlocked)) && (filledPanelOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" />)}
                 </div>
-                <div className="text-xs text-slate-500 mt-1 truncate">{selfEditOpen && submittedLocked ? '如需修改可自行取消报名进行修改' : adminEditUnlocked ? '请修改项目后重新提交，最终清单将覆盖原报名信息' : submittedLocked ? '报名信息已提交，当前报名界面不可再次操作' : '点击查看项目清单并提交报名'}</div>
+                <div className="text-xs text-muted-foreground mt-1 truncate">{selfEditOpen && submittedLocked ? '如需修改可自行取消报名进行修改' : adminEditUnlocked ? '请修改项目后重新提交，最终清单将覆盖原报名信息' : submittedLocked ? '报名信息已提交，当前报名界面不可再次操作' : '点击查看项目清单并提交报名'}</div>
               </button>
-              <div className="flex items-center px-3 sm:px-5 lg:px-6 border-l border-slate-100">
-                <Button type="button" onClick={onOpenPanel} disabled={(submittedLocked && !adminEditUnlocked) || submitting || tempRegs.length === 0 || deadlineBlocked} className={`rounded-full px-5 sm:px-8 h-11 whitespace-nowrap ${(submittedLocked && !adminEditUnlocked) || deadlineBlocked ? 'bg-slate-200 text-slate-600 hover:bg-slate-200' : 'bg-emerald-400 hover:bg-emerald-500 text-white'}`}>
+              <div className="flex items-center px-3 sm:px-5 lg:px-6 border-l border-border">
+                <Button type="button" onClick={onOpenPanel} disabled={(submittedLocked && !adminEditUnlocked) || submitting || tempRegs.length === 0 || deadlineBlocked} className={`rounded-full px-5 sm:px-8 h-11 whitespace-nowrap ${(submittedLocked && !adminEditUnlocked) || deadlineBlocked ? 'bg-muted text-muted-foreground hover:bg-muted' : 'bg-emerald-400 hover:bg-emerald-500 text-white'}`}>
                   {adminEditUnlocked ? '查看修改后的项目清单' : submittedLocked ? '报名已提交' : deadlineBtnLabel || '查看项目清单并提交报名'}
                 </Button>
               </div>

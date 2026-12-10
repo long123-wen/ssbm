@@ -23,8 +23,8 @@ export default function AdminApp() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-blue-400 animate-spin" aria-label="正在验证管理员会话" />
+      <div className="min-h-screen bg-primary flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" aria-label="正在验证管理员会话" />
       </div>
     );
   }

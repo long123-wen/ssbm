@@ -131,12 +131,12 @@ export default function AdminAccounts() {
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Shield className="w-5 h-5 text-blue-600" />
+              <Shield className="w-5 h-5 text-primary" />
               授权管理员
             </CardTitle>
             <CardDescription>管理系统后台的授权管理员账号</CardDescription>
           </div>
-          <Button onClick={openAdd} size="sm" className="bg-blue-600 hover:bg-blue-500">
+          <Button onClick={openAdd} size="sm" className="bg-primary hover:bg-primary">
             <UserPlus className="w-4 h-4 mr-1.5" />
             添加管理员
           </Button>
@@ -151,12 +151,12 @@ export default function AdminAccounts() {
           )}
 
           {loading ? (
-            <div className="text-center py-12 text-slate-500">
-              <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <div className="text-center py-12 text-muted-foreground">
+              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
               加载管理员列表...
             </div>
           ) : admins.length === 0 ? (
-            <div className="text-center py-12 text-slate-400">
+            <div className="text-center py-12 text-muted-foreground">
               <Shield className="w-10 h-10 mx-auto mb-2 opacity-30" />
               暂无管理员账号，点击上方按钮添加
             </div>
@@ -164,20 +164,20 @@ export default function AdminAccounts() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200">
-                    <th className="text-left py-3 px-3 font-medium text-slate-500">用户名</th>
-                    <th className="text-left py-3 px-3 font-medium text-slate-500">显示名称</th>
-                    <th className="text-left py-3 px-3 font-medium text-slate-500">角色</th>
-                    <th className="text-left py-3 px-3 font-medium text-slate-500">状态</th>
-                    <th className="text-left py-3 px-3 font-medium text-slate-500">创建时间</th>
-                    <th className="text-right py-3 px-3 font-medium text-slate-500">操作</th>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-3 px-3 font-medium text-muted-foreground">用户名</th>
+                    <th className="text-left py-3 px-3 font-medium text-muted-foreground">显示名称</th>
+                    <th className="text-left py-3 px-3 font-medium text-muted-foreground">角色</th>
+                    <th className="text-left py-3 px-3 font-medium text-muted-foreground">状态</th>
+                    <th className="text-left py-3 px-3 font-medium text-muted-foreground">创建时间</th>
+                    <th className="text-right py-3 px-3 font-medium text-muted-foreground">操作</th>
                   </tr>
                 </thead>
                 <tbody>
                   {admins.map(admin => (
-                    <tr key={admin.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
-                      <td className="py-3 px-3 font-medium text-slate-800">{admin.username}</td>
-                      <td className="py-3 px-3 text-slate-600">{admin.displayName}</td>
+                    <tr key={admin.id} className="border-b border-border hover:bg-muted transition-colors">
+                      <td className="py-3 px-3 font-medium text-foreground">{admin.username}</td>
+                      <td className="py-3 px-3 text-muted-foreground">{admin.displayName}</td>
                       <td className="py-3 px-3">
                         <Badge variant={admin.role === 'admin' ? 'default' : 'secondary'} className="text-xs">
                           {admin.role === 'admin' ? '超级管理员' : '赛事管理员'}
@@ -192,25 +192,25 @@ export default function AdminAccounts() {
                           } ${
                             admin.isActive
                               ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                              : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                              : 'bg-muted text-muted-foreground hover:bg-muted'
                           }`}
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full ${admin.isActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                          <span className={`w-1.5 h-1.5 rounded-full ${admin.isActive ? 'bg-emerald-500' : 'bg-muted'}`} />
                           {admin.isActive ? '启用' : '禁用'}
                         </button>
                       </td>
-                      <td className="py-3 px-3 text-slate-400 text-xs">
+                      <td className="py-3 px-3 text-muted-foreground text-xs">
                         {new Date(admin.createdAt).toLocaleDateString('zh-CN')}
                       </td>
                       <td className="py-3 px-3 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" onClick={() => openEdit(admin)}
-                            className="h-8 px-2 text-slate-500 hover:text-blue-600">
+                            className="h-8 px-2 text-muted-foreground hover:text-primary">
                             <Pencil className="w-3.5 h-3.5" />
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(admin)}
                             disabled={isSelf(admin)}
-                            className={`h-8 px-2 ${isSelf(admin) ? 'text-slate-300 cursor-not-allowed' : 'text-slate-500 hover:text-red-600'}`}>
+                            className={`h-8 px-2 ${isSelf(admin) ? 'text-muted-foreground cursor-not-allowed' : 'text-muted-foreground hover:text-red-600'}`}>
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
                         </div>
@@ -286,7 +286,7 @@ export default function AdminAccounts() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>取消</Button>
-            <Button onClick={handleSave} disabled={saving} className="bg-blue-600 hover:bg-blue-500">
+            <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary">
               {saving ? '保存中...' : '确认保存'}
             </Button>
           </DialogFooter>
@@ -302,7 +302,7 @@ export default function AdminAccounts() {
               确认删除
             </DialogTitle>
             <DialogDescription>
-              确定要删除管理员 <span className="font-medium text-slate-800">{deleteTarget?.displayName}</span>（{deleteTarget?.username}）吗？此操作不可撤销。
+              确定要删除管理员 <span className="font-medium text-foreground">{deleteTarget?.displayName}</span>（{deleteTarget?.username}）吗？此操作不可撤销。
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

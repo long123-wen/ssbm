@@ -41,7 +41,7 @@ export default function ClubRegister({ onRegister, onToLogin }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-muted to-primary/5 flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
 
         <Card className="shadow-lg border-0">
@@ -54,13 +54,13 @@ export default function ClubRegister({ onRegister, onToLogin }: Props) {
           </CardHeader>
           <CardContent className="pt-4">
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="bg-blue-50 rounded-lg p-3 text-sm text-blue-700">
+              <div className="bg-primary/5 rounded-lg p-3 text-sm text-primary">
                 带 <span className="text-red-500">*</span> 为必填项
               </div>
               <div>
                 <Label className="text-sm">参赛单位名称 <span className="text-red-500">*</span></Label>
                 <Input className="mt-1" placeholder="完整名称，将作为登录账号" value={form.clubName} onChange={f('clubName')} required />
-                <p className="mt-1 text-xs text-slate-500">登录时使用「参赛单位名称 + 密码」</p>
+                <p className="mt-1 text-xs text-muted-foreground">登录时使用「参赛单位名称 + 密码」</p>
               </div>
               <div>
                 <Label className="text-sm">联系人姓名 <span className="text-red-500">*</span></Label>
@@ -86,8 +86,8 @@ export default function ClubRegister({ onRegister, onToLogin }: Props) {
               </Button>
             </form>
             <div className="mt-4 text-center">
-              <span className="text-sm text-slate-500">已有账号？</span>
-              <button onClick={onToLogin} className="text-sm text-blue-600 hover:text-blue-700 font-medium ml-1">
+              <span className="text-sm text-muted-foreground">已有账号？</span>
+              <button onClick={onToLogin} className="text-sm text-primary hover:text-primary font-medium ml-1">
                 立即登录
               </button>
             </div>

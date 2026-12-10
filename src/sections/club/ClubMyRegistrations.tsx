@@ -172,8 +172,8 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
     <div className="p-4 sm:p-6">
       <div className="flex items-center justify-between mb-4 sm:mb-6 gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-800">我的报名</h2>
-          <p className="text-slate-500 text-xs sm:text-sm mt-0.5">按项目和运动员查看已提交项目清单，支持导出</p>
+          <h2 className="text-lg sm:text-xl font-bold text-foreground">我的报名</h2>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">按项目和运动员查看已提交项目清单，支持导出</p>
         </div>
         <Button variant="outline" size="sm" onClick={handleExport} disabled={!filtered.length} className="gap-1.5 shrink-0">
           <Download className="w-4 h-4" /><span className="hidden sm:inline">导出报名表</span><span className="sm:hidden">导出</span>
@@ -183,19 +183,19 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
       {/* 赛事与查看方式 */}
       <div className="mb-3 sm:mb-4 space-y-3">
         <Select value={selCompId} onValueChange={setSelCompId}>
-          <SelectTrigger className="w-full sm:w-72 bg-white"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-72 bg-card"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">全部赛事</SelectItem>
             {competitions.filter(c => c.id).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="报名清单查看方式">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1" role="tablist" aria-label="报名清单查看方式">
           <button
             type="button"
             role="tab"
             aria-selected={viewMode === 'event'}
             onClick={() => setViewMode('event')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors active:scale-[0.98] ${viewMode === 'event' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors active:scale-[0.98] ${viewMode === 'event' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
           >
             <ListTree className="h-4 w-4" />按项目查看
           </button>
@@ -204,7 +204,7 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
             role="tab"
             aria-selected={viewMode === 'athlete'}
             onClick={() => setViewMode('athlete')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors active:scale-[0.98] ${viewMode === 'athlete' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors active:scale-[0.98] ${viewMode === 'athlete' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
           >
             <Users className="h-4 w-4" />按运动员查看
           </button>
@@ -212,50 +212,50 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
       </div>
 
       {filtered.length === 0 ? (
-        <div className="text-center py-20 text-slate-400 bg-white rounded-xl border border-dashed">
+        <div className="text-center py-20 text-muted-foreground bg-card rounded-xl border border-dashed">
           <FileText className="w-12 h-12 mx-auto mb-3 opacity-25" />
           <p>暂无报名记录</p>
         </div>
       ) : viewMode === 'event' ? (
         <div className="space-y-3">
           {eventGroups.map(eventGroup => (
-            <section key={eventGroup.eventId} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="border-b border-slate-100 bg-slate-50 px-3 py-2.5 sm:px-4">
-                <h3 className="font-semibold leading-5 text-slate-800 break-words">{eventGroup.eventName}</h3>
-                <p className="mt-0.5 text-xs text-slate-500">已提交 {eventGroup.entries.length} 个报名项</p>
+            <section key={eventGroup.eventId} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+              <div className="border-b border-border bg-muted px-3 py-2.5 sm:px-4">
+                <h3 className="font-semibold leading-5 text-foreground break-words">{eventGroup.eventName}</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">已提交 {eventGroup.entries.length} 个报名项</p>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-border">
                 {eventGroup.entries.map(r => (
                   <div key={r.id} className="px-3 py-2.5 sm:px-4 sm:py-3">
                     <div className="grid gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium leading-5 text-slate-700 break-words">{r.groupName}</p>
-                        <p className="mt-0.5 text-sm leading-5 text-slate-500 break-words">运动员：{r.athletes.map(a => a.name).join(' / ')}</p>
+                        <p className="text-sm font-medium leading-5 text-foreground break-words">{r.groupName}</p>
+                        <p className="mt-0.5 text-sm leading-5 text-muted-foreground break-words">运动员：{r.athletes.map(a => a.name).join(' / ')}</p>
                       </div>
-                      <span className="text-xs leading-5 text-slate-400 sm:pt-0.5">{new Date(r.createdAt).toLocaleDateString()}</span>
+                      <span className="text-xs leading-5 text-muted-foreground sm:pt-0.5">{new Date(r.createdAt).toLocaleDateString()}</span>
                     </div>
                     {(r.status === 'rejected' && r.rejectReason) || r.coachName || r.startOrder ? (
                       <div className="mt-1 flex items-center gap-2 text-xs min-w-0">
                         {r.status === 'rejected' && r.rejectReason && (
                           <span className="inline-flex items-center gap-1 min-w-0 text-red-600 truncate"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />{r.rejectReason}</span>
                         )}
-                        {r.coachName && <span className="text-slate-500 break-words">教练：{r.coachName}</span>}
-                        {r.startOrder && <span className="text-blue-700 shrink-0">序号 #{r.startOrder}{r.bibNumber ? ` · ${r.bibNumber}` : ''}</span>}
+                        {r.coachName && <span className="text-muted-foreground break-words">教练：{r.coachName}</span>}
+                        {r.startOrder && <span className="text-primary shrink-0">序号 #{r.startOrder}{r.bibNumber ? ` · ${r.bibNumber}` : ''}</span>}
                       </div>
                     ) : null}
                     {r.status === 'rejected' && (
                       <div className="mt-2">
-                        <Button size="sm" variant="outline" className="h-7 text-xs text-blue-600 border-blue-300 hover:bg-blue-50 gap-1" onClick={() => handleResubmit(r.id)}>
+                        <Button size="sm" variant="outline" className="h-7 text-xs text-primary border-primary/40 hover:bg-primary/5 gap-1" onClick={() => handleResubmit(r.id)}>
                           <CheckCircle className="w-3.5 h-3.5" />重新提交
                         </Button>
                       </div>
                     )}
                     {r.status === 'pending' && (
                       <div className="mt-2 flex items-center gap-1">
-                        <Button size="sm" variant="outline" className="h-7 text-xs text-blue-600 border-blue-300 hover:bg-blue-50 gap-1" onClick={() => openEdit(r)}>
+                        <Button size="sm" variant="outline" className="h-7 text-xs text-primary border-primary/40 hover:bg-primary/5 gap-1" onClick={() => openEdit(r)}>
                           <Edit3 className="w-3.5 h-3.5" />修改
                         </Button>
-                        <button onClick={() => handleDelete(r.id)} className="p-1 text-slate-400 hover:text-red-500 shrink-0" title="撤销报名">
+                        <button onClick={() => handleDelete(r.id)} className="p-1 text-muted-foreground hover:text-red-500 shrink-0" title="撤销报名">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -269,24 +269,24 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
       ) : (
         <div className="space-y-3">
           {athleteGroups.map(group => (
-            <Card key={group.athleteId} className="bg-white border-0 shadow-sm overflow-hidden">
+            <Card key={group.athleteId} className="bg-card border-0 shadow-sm overflow-hidden">
               <CardContent className="p-4">
-                <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-800 truncate">{group.name}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">已提交 {group.entries.length} 个项目</p>
+                    <p className="font-semibold text-foreground truncate">{group.name}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">已提交 {group.entries.length} 个项目</p>
                   </div>
-                  <div className="h-9 w-9 shrink-0 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center font-semibold">
+                  <div className="h-9 w-9 shrink-0 rounded-full bg-primary/5 text-primary flex items-center justify-center font-semibold">
                     {group.name.slice(0, 1)}
                   </div>
                 </div>
                 <div className="pt-2.5 space-y-2">
                   {group.entries.map(({ registration, eventName, groupName }) => (
                     <div key={`${registration.id}:${group.athleteId}`} className="flex items-start gap-2 text-sm">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-slate-700">{eventName}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">{groupName}{registration.coachName ? ` · 教练：${registration.coachName}` : ''}</p>
+                        <p className="font-medium text-foreground">{eventName}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{groupName}{registration.coachName ? ` · 教练：${registration.coachName}` : ''}</p>
                       </div>
                     </div>
                   ))}
@@ -305,20 +305,20 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
           </DialogHeader>
           {editTarget && (
             <div className="flex-1 min-h-0 overflow-y-auto space-y-4 py-2 text-sm pr-1">
-              <div className="flex items-center gap-2 text-sm text-slate-600 bg-slate-50 rounded-lg px-3 py-2">
-                <span className="font-medium text-slate-800">{editTarget.eventName}</span>
-                <span className="text-slate-400">— 分组：{editTarget.groupName}</span>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted rounded-lg px-3 py-2">
+                <span className="font-medium text-foreground">{editTarget.eventName}</span>
+                <span className="text-muted-foreground">— 分组：{editTarget.groupName}</span>
               </div>
-              <p className="text-xs text-slate-500">待审核报名仅可修改运动员和教练；项目、分组及审核状态由服务端状态机维护。</p>
+              <p className="text-xs text-muted-foreground">待审核报名仅可修改运动员和教练；项目、分组及审核状态由服务端状态机维护。</p>
 
               {/* 选择运动员 */}
               <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2 block">
+                <Label className="text-sm font-medium text-foreground mb-2 block">
                   修改参赛运动员
-                  <span className="text-slate-400 font-normal ml-2">已选 {editAthleteIds.length}/{getMaxAthletes(editTarget)}</span>
+                  <span className="text-muted-foreground font-normal ml-2">已选 {editAthleteIds.length}/{getMaxAthletes(editTarget)}</span>
                 </Label>
                 {editAthletes.length === 0 ? (
-                  <div className="text-sm text-slate-400 py-3 text-center border border-dashed rounded-lg">暂无运动员数据</div>
+                  <div className="text-sm text-muted-foreground py-3 text-center border border-dashed rounded-lg">暂无运动员数据</div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {editAthletes.map(a => {
@@ -331,13 +331,13 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
                           disabled={disabled}
                           onClick={() => toggleEditAthlete(a.id, maxCount)}
                           className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm border transition-all ${
-                            disabled ? 'opacity-40 cursor-not-allowed bg-slate-50 border-slate-200 text-slate-500' :
-                            selected ? 'bg-blue-600 text-white border-blue-600' :
-                            'bg-white border-slate-200 hover:border-blue-300 text-slate-700'
+                            disabled ? 'opacity-40 cursor-not-allowed bg-muted border-border text-muted-foreground' :
+                            selected ? 'bg-primary text-primary-foreground border-primary' :
+                            'bg-card border-border hover:border-primary/40 text-foreground'
                           }`}
                         >
                           <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                            selected ? 'bg-white/30 text-white' : a.gender === 'male' ? 'bg-blue-100 text-blue-600' : 'bg-pink-100 text-pink-600'
+                            selected ? 'bg-primary-foreground/25 text-primary-foreground' : a.gender === 'male' ? 'bg-primary/10 text-primary' : 'bg-pink-100 text-pink-600'
                           }`}>{a.name[0]}</div>
                           {a.name}
                         </button>
@@ -350,9 +350,9 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
               {/* 选择教练 */}
               {editCoaches.length > 0 && (
                 <div>
-                  <Label className="text-sm font-medium text-slate-700 mb-2 block">修改带队教练（可选）</Label>
+                  <Label className="text-sm font-medium text-foreground mb-2 block">修改带队教练（可选）</Label>
                   <Select value={editCoachId} onValueChange={setEditCoachId}>
-                    <SelectTrigger className="w-56 bg-white">
+                    <SelectTrigger className="w-56 bg-card">
                       <SelectValue placeholder="选择教练员" />
                     </SelectTrigger>
                     <SelectContent>
@@ -365,7 +365,7 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
 
               <DialogFooter>
                 <Button variant="outline" onClick={() => setEditTarget(null)}>取消</Button>
-                <Button onClick={submitEdit} disabled={!editAthleteIds.length} className="bg-blue-600 hover:bg-blue-700 text-white gap-1">
+                <Button onClick={submitEdit} disabled={!editAthleteIds.length} className="bg-primary hover:bg-primary text-white gap-1">
                   <CheckCircle className="w-4 h-4" />提交审核
                 </Button>
               </DialogFooter>

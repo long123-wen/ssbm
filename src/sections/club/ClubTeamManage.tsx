@@ -382,30 +382,30 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
   return (
     <div className="p-4 sm:p-6">
       <div className="mb-4 sm:mb-6">
-        <h2 className="text-lg sm:text-xl font-bold text-slate-800">团队管理</h2>
-        <p className="text-slate-500 text-xs sm:text-sm mt-0.5">管理领队、教练员和运动员信息</p>
+        <h2 className="text-lg sm:text-xl font-bold text-foreground">团队管理</h2>
+        <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">管理领队、教练员和运动员信息</p>
       </div>
 
       {/* Summary cards */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-6">
         {summaryCards.map(s => (
-          <Card key={s.label} className="bg-white border-0 shadow-sm">
+          <Card key={s.label} className="bg-card border-0 shadow-sm">
             <CardContent className="p-2.5 sm:p-4 flex flex-col sm:flex-row items-center sm:gap-3 gap-1 text-center sm:text-left">
               <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-${s.color}-50 flex items-center justify-center text-${s.color}-600 shrink-0`}>
                 {s.icon}
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-bold text-slate-800">{s.count}</div>
-                <div className="text-xs sm:text-sm text-slate-500">{s.label}</div>
+                <div className="text-xl sm:text-2xl font-bold text-foreground">{s.count}</div>
+                <div className="text-xs sm:text-sm text-muted-foreground">{s.label}</div>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <Tabs defaultValue="athletes" className="bg-white rounded-xl shadow-sm">
-        <div className="px-3 sm:px-5 pt-3 sm:pt-4 border-b border-slate-100">
-          <TabsList className="bg-slate-100 w-full sm:w-auto">
+      <Tabs defaultValue="athletes" className="bg-card rounded-xl shadow-sm">
+        <div className="px-3 sm:px-5 pt-3 sm:pt-4 border-b border-border">
+          <TabsList className="bg-muted w-full sm:w-auto">
             <TabsTrigger value="athletes" className="flex-1 sm:flex-none">运动员</TabsTrigger>
             <TabsTrigger value="coaches" className="flex-1 sm:flex-none">教练员</TabsTrigger>
             <TabsTrigger value="leaders" className="flex-1 sm:flex-none">领队</TabsTrigger>
@@ -458,7 +458,7 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setLDialog(false)}>取消</Button>
-            <Button onClick={saveLeader} className="bg-blue-600 hover:bg-blue-700 text-white">保存</Button>
+            <Button onClick={saveLeader} className="bg-primary hover:bg-primary text-white">保存</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -487,13 +487,13 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
             <div className="flex flex-col items-center gap-2">
               <div className="relative group">
                 {avatarPreview ? (
-                  <img src={avatarPreview} alt="运动员照片" className="w-24 h-24 rounded-full object-cover border-2 border-slate-200 shadow-sm" />
+                  <img src={avatarPreview} alt="运动员照片" className="w-24 h-24 rounded-full object-cover border-2 border-border shadow-sm" />
                 ) : (
-                  <div className="w-24 h-24 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center">
-                    <ImageIcon className="w-8 h-8 text-slate-300" />
+                  <div className="w-24 h-24 rounded-full bg-muted border-2 border-dashed border-border flex items-center justify-center">
+                    <ImageIcon className="w-8 h-8 text-muted-foreground" />
                   </div>
                 )}
-                <label className="absolute bottom-0 right-0 w-7 h-7 bg-blue-600 rounded-full flex items-center justify-center cursor-pointer shadow hover:bg-blue-700 transition-colors">
+                <label className="absolute bottom-0 right-0 w-7 h-7 bg-primary rounded-full flex items-center justify-center cursor-pointer shadow hover:bg-primary transition-colors">
                   <Camera className="w-3.5 h-3.5 text-white" />
                   <input type="file" accept="image/jpeg,image/png" className="hidden" onChange={handleAvatarChange} />
                 </label>
@@ -503,7 +503,7 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
                   </button>
                 )}
               </div>
-              <p className="text-xs text-slate-500">免冠照片 <span className="text-red-500">*</span>（JPG/PNG）</p>
+              <p className="text-xs text-muted-foreground">免冠照片 <span className="text-red-500">*</span>（JPG/PNG）</p>
             </div>
 
             {/* 身份证照片上传（必填，敏感信息） */}
@@ -511,9 +511,9 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
               <div className="flex items-center gap-3">
                 <div className="relative shrink-0">
                   {idCardPreview ? (
-                    <img src={idCardPreview} alt="身份证照片" className="w-16 h-12 rounded object-cover border border-amber-300 bg-white" />
+                    <img src={idCardPreview} alt="身份证照片" className="w-16 h-12 rounded object-cover border border-amber-300 bg-card" />
                   ) : (
-                    <div className="w-16 h-12 rounded border-2 border-dashed border-amber-300 bg-white flex items-center justify-center">
+                    <div className="w-16 h-12 rounded border-2 border-dashed border-amber-300 bg-card flex items-center justify-center">
                       <ImageIcon className="w-5 h-5 text-amber-300" />
                     </div>
                   )}
@@ -526,7 +526,7 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
                 <div className="flex-1 min-w-0">
                   <Label className="text-amber-900">身份证照片 <span className="text-red-500">*</span></Label>
                   <p className="text-[11px] text-amber-700/80 mt-0.5">上传身份证人像面，需清晰可辨（JPG/PNG）</p>
-                  <label className="inline-flex items-center gap-1 mt-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer">
+                  <label className="inline-flex items-center gap-1 mt-1.5 text-xs font-medium text-primary hover:text-primary cursor-pointer">
                     <Camera className="w-3.5 h-3.5" />
                     {idCardPreview ? '重新上传' : '点击上传'}
                     <input type="file" accept="image/jpeg,image/png" className="hidden" onChange={handleIdCardPhotoChange} />
@@ -582,14 +582,14 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
                   身份证号格式正确
                 </p>
               )}
-              <p className="text-xs text-slate-400 mt-0.5">输入后自动校验，可自动填充出生日期和性别</p>
+              <p className="text-xs text-muted-foreground mt-0.5">输入后自动校验，可自动填充出生日期和性别</p>
             </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setADialog(false)}>取消</Button>
             <Button
               onClick={saveAthlete}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="bg-primary hover:bg-primary text-white"
               disabled={avatarUploading || idCardPhotoUploading || (idCardTouched && !!idCardError)}
             >
               {avatarUploading || idCardPhotoUploading ? '上传中...' : '保存'}
@@ -679,46 +679,46 @@ function AthletesTab({ athletes, onAdd, onBatch, onInherit, inheriting, onEdit, 
   return (
     <TabsContent value="athletes" className="p-3 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 sm:mb-4 gap-2">
-        <span className="text-sm text-slate-600">共 {athletes.length} 名运动员</span>
+        <span className="text-sm text-muted-foreground">共 {athletes.length} 名运动员</span>
         <div className="flex gap-2 flex-wrap">
           <Button size="sm" onClick={onInherit} disabled={inheriting} variant="outline" className="gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
             <UserCheck className="w-3.5 h-3.5" />{inheriting ? '导入中...' : '从往期导入'}
           </Button>
-          <Button size="sm" onClick={onBatch} variant="outline" className="gap-1.5 border-blue-200 text-blue-700 hover:bg-blue-50">
+          <Button size="sm" onClick={onBatch} variant="outline" className="gap-1.5 border-primary/25 text-primary hover:bg-primary/5">
             <Upload className="w-3.5 h-3.5" />批量上传
           </Button>
-          <Button size="sm" onClick={onAdd} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+          <Button size="sm" onClick={onAdd} className="bg-primary hover:bg-primary text-white gap-1.5">
             <Plus className="w-3.5 h-3.5" />添加
           </Button>
         </div>
       </div>
       {athletes.length === 0 ? (
-        <div className="text-center py-10 text-slate-400 text-sm border border-dashed border-slate-200 rounded-lg">
+        <div className="text-center py-10 text-muted-foreground text-sm border border-dashed border-border rounded-lg">
           暂无运动员，点击右上角添加
         </div>
       ) : (
         <div className="space-y-2">
           {athletes.map(a => (
-            <div key={a.id} className="flex items-center gap-3 px-4 py-3 bg-slate-50 rounded-lg">
+            <div key={a.id} className="flex items-center gap-3 px-4 py-3 bg-muted rounded-lg">
               {a.avatarUrl ? (
                 <img src={a.avatarUrl} alt={a.name} className="w-8 h-8 rounded-full object-cover border-2 border-white shadow-sm" />
               ) : (
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${a.gender === 'male' ? 'bg-blue-500' : 'bg-pink-500'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${a.gender === 'male' ? 'bg-primary' : 'bg-pink-500'}`}>
                   {a.name[0]}
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-slate-800 text-sm">{a.name}</div>
-                <div className="text-xs text-slate-500">
+                <div className="font-medium text-foreground text-sm">{a.name}</div>
+                <div className="text-xs text-muted-foreground">
                   {a.gender === 'male' ? '男' : '女'} · {a.birthDate}
                   {a.idCard && ` · 证件：${a.idCard.slice(0, 6)}****`}
                 </div>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => onEdit(a)} className="p-1.5 text-slate-400 hover:text-slate-600">
+                <button onClick={() => onEdit(a)} className="p-1.5 text-muted-foreground hover:text-muted-foreground">
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
-                <button onClick={() => onDelete(a.id)} className="p-1.5 text-slate-400 hover:text-red-500">
+                <button onClick={() => onDelete(a.id)} className="p-1.5 text-muted-foreground hover:text-red-500">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -742,29 +742,29 @@ function CoachesTab({ coaches, onAdd, onEdit, onDelete }: CoachesTabProps) {
   return (
     <TabsContent value="coaches" className="p-3 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 sm:mb-4 gap-2">
-        <span className="text-sm text-slate-600">共 {coaches.length} 名教练员</span>
+        <span className="text-sm text-muted-foreground">共 {coaches.length} 名教练员</span>
         <Button size="sm" onClick={onAdd} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5">
           <Plus className="w-3.5 h-3.5" />添加
         </Button>
       </div>
       {coaches.length === 0 ? (
-        <div className="text-center py-10 text-slate-400 text-sm border border-dashed border-slate-200 rounded-lg">
+        <div className="text-center py-10 text-muted-foreground text-sm border border-dashed border-border rounded-lg">
           暂无教练员，点击右上角添加
         </div>
       ) : (
         <div className="space-y-2">
           {coaches.map(c => (
-            <div key={c.id} className="flex items-center gap-3 px-4 py-3 bg-slate-50 rounded-lg">
+            <div key={c.id} className="flex items-center gap-3 px-4 py-3 bg-muted rounded-lg">
               <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-bold">
                 {c.name[0]}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-slate-800 text-sm">{c.name}</div>
-                <div className="text-xs text-slate-500">{c.phone}</div>
+                <div className="font-medium text-foreground text-sm">{c.name}</div>
+                <div className="text-xs text-muted-foreground">{c.phone}</div>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => onEdit(c)} className="p-1.5 text-slate-400 hover:text-slate-600"><Edit2 className="w-3.5 h-3.5" /></button>
-                <button onClick={() => onDelete(c.id)} className="p-1.5 text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => onEdit(c)} className="p-1.5 text-muted-foreground hover:text-muted-foreground"><Edit2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => onDelete(c.id)} className="p-1.5 text-muted-foreground hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}
@@ -786,24 +786,24 @@ function LeadersTab({ leaders, onAdd, onEdit, onDelete }: LeadersTabProps) {
   return (
     <TabsContent value="leaders" className="p-3 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 sm:mb-4 gap-2">
-        <span className="text-sm text-slate-600">共 {leaders.length} 名领队</span>
+        <span className="text-sm text-muted-foreground">共 {leaders.length} 名领队</span>
         <Button size="sm" onClick={onAdd} className="bg-violet-600 hover:bg-violet-700 text-white gap-1.5">
           <Plus className="w-3.5 h-3.5" />添加
         </Button>
       </div>
       {leaders.length === 0 ? (
-        <div className="text-center py-10 text-slate-400 text-sm border border-dashed border-slate-200 rounded-lg">
+        <div className="text-center py-10 text-muted-foreground text-sm border border-dashed border-border rounded-lg">
           暂无领队信息，点击右上角添加
         </div>
       ) : (
         <div className="space-y-2">
           {leaders.map(l => (
-            <div key={l.id} className="flex items-center gap-3 px-4 py-3 bg-slate-50 rounded-lg">
+            <div key={l.id} className="flex items-center gap-3 px-4 py-3 bg-muted rounded-lg">
               <div className="w-8 h-8 rounded-full bg-violet-500 flex items-center justify-center text-white text-xs font-bold">{l.name[0]}</div>
-              <div className="flex-1"><div className="font-medium text-slate-800 text-sm">{l.name}</div><div className="text-xs text-slate-500">{l.phone} · {l.position || '无职位'}</div></div>
+              <div className="flex-1"><div className="font-medium text-foreground text-sm">{l.name}</div><div className="text-xs text-muted-foreground">{l.phone} · {l.position || '无职位'}</div></div>
               <div className="flex gap-1">
-                <button onClick={() => onEdit(l)} className="p-1.5 text-slate-400 hover:text-slate-600"><Edit2 className="w-3.5 h-3.5" /></button>
-                <button onClick={() => onDelete(l.id)} className="p-1.5 text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => onEdit(l)} className="p-1.5 text-muted-foreground hover:text-muted-foreground"><Edit2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => onDelete(l.id)} className="p-1.5 text-muted-foreground hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}

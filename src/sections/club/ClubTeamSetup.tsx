@@ -129,21 +129,21 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-br from-muted bg-card to-primary/30 flex flex-col">
       {/* Header */}
-      <header className="h-14 bg-white/80 backdrop-blur-sm border-b border-slate-200/80 flex items-center px-4 lg:px-6 gap-3 shrink-0">
+      <header className="h-14 bg-card/80 backdrop-blur-sm border-b border-border flex items-center px-4 lg:px-6 gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary flex items-center justify-center shadow-lg shadow-primary/20">
             <Trophy className="w-4 h-4 text-white" />
           </div>
           <div>
-            <h1 className="font-semibold text-sm text-slate-800">队伍创建</h1>
-            <p className="text-[11px] text-slate-400">{club.clubName}</p>
+            <h1 className="font-semibold text-sm text-foreground">队伍创建</h1>
+            <p className="text-[11px] text-muted-foreground">{club.clubName}</p>
           </div>
         </div>
         <div className="flex-1" />
         <ThemeToggle />
-        <Badge variant="outline" className="text-[11px] text-slate-600 border-slate-300 bg-white font-medium hidden sm:inline-flex">
+        <Badge variant="outline" className="text-[11px] text-muted-foreground border-border bg-card font-medium hidden sm:inline-flex">
           {club.clubName}
         </Badge>
       </header>
@@ -162,34 +162,34 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
                 <div className="flex flex-col items-center">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                     s.done ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' :
-                    s.active ? 'bg-blue-600 text-white shadow-sm shadow-blue-200' :
-                    'bg-slate-100 text-slate-400'
+                    s.active ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20' :
+                    'bg-muted text-muted-foreground'
                   }`}>
                     {s.done ? <CheckCircle2 className="w-4 h-4" /> : s.num}
                   </div>
                   <span className={`text-[11px] mt-1 font-medium whitespace-nowrap ${
-                    s.active ? 'text-blue-600' : s.done ? 'text-emerald-600' : 'text-slate-400'
+                    s.active ? 'text-primary' : s.done ? 'text-emerald-600' : 'text-muted-foreground'
                   }`}>{s.label}</span>
                 </div>
                 {i < arr.length - 1 && (
-                  <div className={`w-8 lg:w-12 h-0.5 mb-5 ${s.done ? 'bg-emerald-400' : 'bg-slate-200'}`} />
+                  <div className={`w-8 lg:w-12 h-0.5 mb-5 ${s.done ? 'bg-emerald-400' : 'bg-muted'}`} />
                 )}
               </div>
             ))}
           </div>
 
           {/* Card */}
-          <Card className="bg-white border-0 shadow-sm overflow-hidden">
+          <Card className="bg-card border-0 shadow-sm overflow-hidden">
             <CardContent className="p-6 lg:p-8">
               {/* Welcome text */}
               <div className="text-center mb-8">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 mb-4 shadow-lg shadow-blue-500/20">
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary mb-4 shadow-lg shadow-primary/20">
                   <Flag className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-xl font-bold text-slate-800 mb-1">
+                <h2 className="text-xl font-bold text-foreground mb-1">
                   {isEditing ? '编辑队伍资料' : '创建参赛队伍'}
                 </h2>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                   为「{competition.name}」设置队伍信息
                 </p>
               </div>
@@ -203,14 +203,14 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
                     <img
                       src={logoPreview}
                       alt="队徽预览"
-                      className="w-24 h-24 rounded-2xl object-cover border-2 border-slate-200 shadow-sm"
+                      className="w-24 h-24 rounded-2xl object-cover border-2 border-border shadow-sm"
                     />
                   ) : (
-                    <div className="w-24 h-24 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 flex items-center justify-center group-hover:border-blue-400 group-hover:bg-blue-50/50 transition-colors">
-                      <Shield className="w-10 h-10 text-slate-300 group-hover:text-blue-400 transition-colors" />
+                    <div className="w-24 h-24 rounded-2xl bg-muted border-2 border-dashed border-border flex items-center justify-center group-hover:border-primary group-hover:bg-primary/5 transition-colors">
+                      <Shield className="w-10 h-10 text-muted-foreground group-hover:text-primary transition-colors" />
                     </div>
                   )}
-                  <label className="absolute bottom-0 right-0 w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center cursor-pointer shadow hover:bg-blue-700 transition-colors">
+                  <label className="absolute bottom-0 right-0 w-7 h-7 bg-primary rounded-lg flex items-center justify-center cursor-pointer shadow hover:bg-primary transition-colors">
                     <Camera className="w-3.5 h-3.5 text-white" />
                     <input
                       type="file"
@@ -229,18 +229,18 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
                   )}
                 </div>
                 <div className="text-center">
-                  <p className="text-xs text-slate-500">上传队徽（可选）</p>
-                  <p className="text-[11px] text-slate-400">JPG/PNG/SVG，不超过 1MB</p>
+                  <p className="text-xs text-muted-foreground">上传队徽（可选）</p>
+                  <p className="text-[11px] text-muted-foreground">JPG/PNG/SVG，不超过 1MB</p>
                 </div>
               </div>
 
               {/* Team name */}
               <div className="mb-5">
-                <Label className="text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-1">
+                <Label className="text-sm font-medium text-foreground mb-1.5 flex items-center gap-1">
                   队伍名称 <span className="text-red-400">*</span>
                 </Label>
                 <div className="relative">
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                     <Flag className="w-4 h-4" />
                   </div>
                   <Input
@@ -251,7 +251,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
                     maxLength={30}
                   />
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   {teamName.length}/30 字符
                   {teamName.trim() === '' && ' — 默认使用俱乐部名称'}
                 </p>
@@ -259,11 +259,11 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
 
               {/* Slogan */}
               <div className="mb-6">
-                <Label className="text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-1">
-                  队伍口号 <span className="text-slate-400 font-normal text-xs">（可选）</span>
+                <Label className="text-sm font-medium text-foreground mb-1.5 flex items-center gap-1">
+                  队伍口号 <span className="text-muted-foreground font-normal text-xs">（可选）</span>
                 </Label>
                 <div className="relative">
-                  <div className="absolute left-3 top-3 text-slate-400">
+                  <div className="absolute left-3 top-3 text-muted-foreground">
                     <Quote className="w-4 h-4" />
                   </div>
                   <Input
@@ -274,7 +274,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
                     maxLength={50}
                   />
                 </div>
-                <p className="text-xs text-slate-400 mt-1">{slogan.length}/50 字符</p>
+                <p className="text-xs text-muted-foreground mt-1">{slogan.length}/50 字符</p>
               </div>
 
               {/* Action buttons */}
@@ -289,7 +289,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
                 <Button
                   onClick={handleSave}
                   disabled={saving || logoUploading || !teamName.trim()}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white gap-1.5 shadow-sm shadow-blue-200"
+                  className="flex-1 bg-primary hover:bg-primary text-white gap-1.5 shadow-sm shadow-foreground/5"
                 >
                   {saving || logoUploading ? (
                     <><Loader2 className="w-4 h-4 animate-spin" />保存中...</>
@@ -300,7 +300,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
               </div>
 
               {isEditing && (
-                <p className="text-xs text-slate-400 text-center mt-3">
+                <p className="text-xs text-muted-foreground text-center mt-3">
                   正在编辑「{externalProfile?.teamName}」的队伍资料
                 </p>
               )}
@@ -308,14 +308,14 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
           </Card>
 
           {/* Quick tip */}
-          <div className="mt-5 bg-blue-50 border border-blue-100 rounded-xl p-4">
+          <div className="mt-5 bg-primary/5 border border-primary/20 rounded-xl p-4">
             <div className="flex gap-3">
-              <div className="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center shrink-0 mt-0.5">
-                <Shield className="w-3.5 h-3.5 text-blue-600" />
+              <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                <Shield className="w-3.5 h-3.5 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium text-blue-800 mb-0.5">温馨提示</p>
-                <ul className="text-xs text-blue-600 space-y-1">
+                <p className="text-sm font-medium text-primary mb-0.5">温馨提示</p>
+                <ul className="text-xs text-primary space-y-1">
                   <li>队伍名称将显示在出场顺序和比赛公告中</li>
                   <li>队徽将在出场顺序和成绩公告中展示</li>
                   <li>您可以为每个赛事创建多支参赛队伍</li>

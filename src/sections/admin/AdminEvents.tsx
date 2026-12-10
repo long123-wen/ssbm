@@ -381,8 +381,8 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">项目 & 分组管理</h2>
-          <p className="text-slate-400 text-sm mt-0.5">从竞赛预设中勾选项目与分组，快速配置</p>
+          <h2 className="text-xl font-bold text-foreground">项目 & 分组管理</h2>
+          <p className="text-muted-foreground text-sm mt-0.5">从竞赛预设中勾选项目与分组，快速配置</p>
         </div>
       </div>
 
@@ -391,19 +391,19 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-sm font-semibold text-slate-700">竞赛项目</span>
-              <span className="text-xs text-slate-400 ml-2">{events.length} 项</span>
-              <p className="text-xs text-slate-400 mt-0.5">拖拽卡片或用 ↑ ↓ 调整项目顺序（即出场顺序）；改后请到「出场顺序」页重新生成</p>
+              <span className="text-sm font-semibold text-foreground">竞赛项目</span>
+              <span className="text-xs text-muted-foreground ml-2">{events.length} 项</span>
+              <p className="text-xs text-muted-foreground mt-0.5">拖拽卡片或用 ↑ ↓ 调整项目顺序（即出场顺序）；改后请到「出场顺序」页重新生成</p>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" onClick={openEvPresetDialog} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+              <Button size="sm" onClick={openEvPresetDialog} className="bg-primary hover:bg-primary text-white gap-1.5">
                 <Plus className="w-3.5 h-3.5" />从预设添加项目
               </Button>
             </div>
           </div>
 
           {events.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 bg-white rounded-xl border border-dashed border-slate-200">
+            <div className="text-center py-12 text-muted-foreground bg-card rounded-xl border border-dashed border-border">
               暂无项目，点击「从预设添加项目」开始配置
             </div>
           ) : (
@@ -544,24 +544,24 @@ function EventListCard({
       onDragLeave={onDragLeave}
       onDrop={(e) => { e.preventDefault(); onDrop(); }}
       onDragEnd={onDragEnd}
-      className={`bg-white border-0 shadow-sm transition-opacity ${dragging ? 'opacity-40' : ''} ${isDropTarget ? 'ring-2 ring-blue-400' : ''}`}
+      className={`bg-card border-0 shadow-sm transition-opacity ${dragging ? 'opacity-40' : ''} ${isDropTarget ? 'ring-2 ring-primary' : ''}`}
     >
       <CardHeader className="py-0">
         <div className="flex items-center gap-3 py-3.5">
           <div className="flex items-center gap-1 shrink-0">
-            <span title="拖拽调整顺序"><GripVertical className="w-4 h-4 text-slate-300 cursor-grab active:cursor-grabbing" /></span>
-            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-sm">
+            <span title="拖拽调整顺序"><GripVertical className="w-4 h-4 text-muted-foreground cursor-grab active:cursor-grabbing" /></span>
+            <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-bold text-sm">
               {event.orderIndex + 1}
             </div>
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-slate-800">{event.name}</span>
-              <Badge variant="outline" className="text-xs text-slate-500">{event.code}</Badge>
-              <Badge className="text-xs bg-blue-50 text-blue-600 border-0">{event.category}</Badge>
-              {event.description && <span className="text-xs text-slate-400">({event.description})</span>}
+              <span className="font-semibold text-foreground">{event.name}</span>
+              <Badge variant="outline" className="text-xs text-muted-foreground">{event.code}</Badge>
+              <Badge className="text-xs bg-primary/5 text-primary border-0">{event.category}</Badge>
+              {event.description && <span className="text-xs text-muted-foreground">({event.description})</span>}
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">
+            <div className="text-xs text-muted-foreground mt-0.5">
               {groups.length} 个分组
             </div>
           </div>
@@ -572,7 +572,7 @@ function EventListCard({
                 onClick={() => onMove(index, -1)}
                 disabled={index === 0 || moving}
                 title="上移（提前出场）"
-                className="w-7 h-6 flex items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-500"
+                className="w-7 h-6 flex items-center justify-center rounded border border-border text-muted-foreground hover:bg-primary/5 hover:text-primary hover:border-primary/40 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
               >
                 <ArrowUp className="w-3.5 h-3.5" />
               </button>
@@ -581,15 +581,15 @@ function EventListCard({
                 onClick={() => onMove(index, 1)}
                 disabled={index === total - 1 || moving}
                 title="下移（延后出场）"
-                className="w-7 h-6 flex items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-500"
+                className="w-7 h-6 flex items-center justify-center rounded border border-border text-muted-foreground hover:bg-primary/5 hover:text-primary hover:border-primary/40 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
               >
                 <ArrowDown className="w-3.5 h-3.5" />
               </button>
             </div>
-            <Button size="sm" variant="ghost" onClick={onAddGroups} className="text-xs gap-1 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+            <Button size="sm" variant="ghost" onClick={onAddGroups} className="text-xs gap-1 text-primary hover:text-primary hover:bg-primary/5">
               <Plus className="w-3.5 h-3.5" />预设分组
             </Button>
-            <Button size="sm" variant="ghost" onClick={onEditEvent} className="text-slate-500 hover:text-slate-700">
+            <Button size="sm" variant="ghost" onClick={onEditEvent} className="text-muted-foreground hover:text-foreground">
               <Edit2 className="w-3.5 h-3.5" />
             </Button>
             <Button size="sm" variant="ghost" onClick={onDeleteEvent} className="text-red-400 hover:text-red-600 hover:bg-red-50">
@@ -606,7 +606,7 @@ function EventListCard({
         <CardContent className="pt-0 pb-3 px-4">
           <Separator className="mb-3" />
           {groups.length === 0 ? (
-            <div className="text-center py-4 text-slate-400 text-sm">
+            <div className="text-center py-4 text-muted-foreground text-sm">
               暂无分组，点击「预设分组」快速添加
             </div>
           ) : (
@@ -631,16 +631,16 @@ function GroupGridCard({ groups, onEditGroup, onDeleteGroup }: GroupGridCardProp
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
       {groups.map(g => (
-        <div key={g.id} className="flex items-center gap-2 bg-slate-50 rounded-lg px-3 py-2.5">
-          <div className={`w-2 h-2 rounded-full shrink-0 ${g.gender === 'male' ? 'bg-blue-400' : g.gender === 'female' ? 'bg-pink-400' : g.type === 'age' ? 'bg-amber-400' : 'bg-purple-400'}`} />
+        <div key={g.id} className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2.5">
+          <div className={`w-2 h-2 rounded-full shrink-0 ${g.gender === 'male' ? 'bg-primary' : g.gender === 'female' ? 'bg-pink-400' : g.type === 'age' ? 'bg-amber-400' : 'bg-purple-400'}`} />
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-slate-700 truncate">{g.name}</div>
+            <div className="text-sm font-medium text-foreground truncate">{g.name}</div>
           </div>
           <div className="flex gap-1">
-            <button onClick={() => onEditGroup(g)} className="p-1 text-slate-400 hover:text-slate-600">
+            <button onClick={() => onEditGroup(g)} className="p-1 text-muted-foreground hover:text-muted-foreground">
               <Edit2 className="w-3 h-3" />
             </button>
-            <button onClick={() => onDeleteGroup(g.id)} className="p-1 text-slate-400 hover:text-red-500">
+            <button onClick={() => onDeleteGroup(g.id)} className="p-1 text-muted-foreground hover:text-red-500">
               <Trash2 className="w-3 h-3" />
             </button>
           </div>
@@ -691,10 +691,10 @@ function EventPresetDialog({
         <DialogHeader>
           <DialogTitle>{editTarget ? '编辑项目' : '从预设选择竞赛项目'}</DialogTitle>
           {!editTarget && (
-            <p className="text-sm text-slate-500 mt-1">
-              勾选需要添加的项目，已选中 <span className="font-semibold text-blue-600">{selectedCount}</span> 项
+            <p className="text-sm text-muted-foreground mt-1">
+              勾选需要添加的项目，已选中 <span className="font-semibold text-primary">{selectedCount}</span> 项
               {alreadyAddedCount > 0 && (
-                <span className="text-slate-400 ml-1">（已添加 <span className="font-semibold">{alreadyAddedCount}</span> 项）</span>
+                <span className="text-muted-foreground ml-1">（已添加 <span className="font-semibold">{alreadyAddedCount}</span> 项）</span>
               )}
             </p>
           )}
@@ -712,12 +712,12 @@ function EventPresetDialog({
               <div>
                 <Label>最少参赛人数</Label>
                 <Input className="mt-1" type="number" min={0} value={editForm.minAthletes} onChange={e => onEditFormChange(p => ({ ...p, minAthletes: Math.max(0, +e.target.value || 0) }))} />
-                <p className="text-[11px] text-slate-400 mt-1">0 = 不限制（如集体套路要求 6-12 人则填 6）</p>
+                <p className="text-[11px] text-muted-foreground mt-1">0 = 不限制（如集体套路要求 6-12 人则填 6）</p>
               </div>
               <div>
                 <Label>最多参赛人数</Label>
                 <Input className="mt-1" type="number" min={1} value={editForm.maxAthletes} onChange={e => onEditFormChange(p => ({ ...p, maxAthletes: Math.max(1, +e.target.value || 1) }))} />
-                <p className="text-[11px] text-slate-400 mt-1">每队最多可报人数</p>
+                <p className="text-[11px] text-muted-foreground mt-1">每队最多可报人数</p>
               </div>
             </div>
           </div>
@@ -734,16 +734,16 @@ function EventPresetDialog({
                 const isExpanded = expandedCategories[catKey] !== false;
 
                 return (
-                  <div key={category} className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div key={category} className="border border-border rounded-xl overflow-hidden">
                     <button
                       type="button"
-                      className="w-full flex items-center gap-2 px-4 py-3 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
+                      className="w-full flex items-center gap-2 px-4 py-3 bg-muted hover:bg-muted transition-colors text-left"
                       onClick={() => onToggleCategory(catKey)}
                     >
-                      {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-500" /> : <ChevronRight className="w-4 h-4 text-slate-500" />}
-                      <span className="font-semibold text-slate-800">{category}</span>
-                      <Badge className="text-xs bg-blue-50 text-blue-600 border-0 ml-auto">{catSelected}/{catAvailable.length}</Badge>
-                      {catAdded > 0 && <Badge className="text-xs bg-slate-100 text-slate-400 border-0">已添加 {catAdded}</Badge>}
+                      {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                      <span className="font-semibold text-foreground">{category}</span>
+                      <Badge className="text-xs bg-primary/5 text-primary border-0 ml-auto">{catSelected}/{catAvailable.length}</Badge>
+                      {catAdded > 0 && <Badge className="text-xs bg-muted text-muted-foreground border-0">已添加 {catAdded}</Badge>}
                     </button>
 
                     {isExpanded && (
@@ -754,18 +754,18 @@ function EventPresetDialog({
                           return (
                             <div key={subName}>
                               <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium text-slate-600">{subName}</span>
+                                <span className="text-sm font-medium text-muted-foreground">{subName}</span>
                                 <div className="flex items-center gap-1.5">
                                   {subAvailable.length > 0 && (
                                     <button
                                       type="button"
-                                      className="text-xs text-blue-600 hover:text-blue-700"
+                                      className="text-xs text-primary hover:text-primary"
                                       onClick={() => onSelectAllInCategory(category, subName, subAvailable)}
                                     >
                                       {subAvailable.every(ev => selPresets[ev.id]) ? '取消全选' : '全选'}
                                     </button>
                                   )}
-                                  {subAdded > 0 && <span className="text-xs text-slate-400">已添加 {subAdded}</span>}
+                                  {subAdded > 0 && <span className="text-xs text-muted-foreground">已添加 {subAdded}</span>}
                                 </div>
                               </div>
                               <div className="grid grid-cols-2 gap-1.5">
@@ -775,8 +775,8 @@ function EventPresetDialog({
                                     <label
                                       key={ev.id}
                                       className={`flex items-start gap-2 px-2.5 py-2 rounded-lg transition-colors
-                                        ${isAdded ? 'bg-slate-50 border border-slate-200 cursor-not-allowed opacity-60' :
-                                          selPresets[ev.id] ? 'bg-blue-50 border border-blue-200 cursor-pointer' : 'hover:bg-slate-50 border border-transparent cursor-pointer'}`}
+                                        ${isAdded ? 'bg-muted border border-border cursor-not-allowed opacity-60' :
+                                          selPresets[ev.id] ? 'bg-primary/5 border border-primary/25 cursor-pointer' : 'hover:bg-muted border border-transparent cursor-pointer'}`}
                                     >
                                       <Checkbox
                                         checked={isAdded ? true : (selPresets[ev.id] || false)}
@@ -786,14 +786,14 @@ function EventPresetDialog({
                                       />
                                       <div className="min-w-0">
                                         <div className="flex items-center gap-1.5">
-                                          <span className="text-sm text-slate-700 truncate">{ev.name}</span>
+                                          <span className="text-sm text-foreground truncate">{ev.name}</span>
                                           {isAdded && <Badge className="text-[10px] bg-green-50 text-green-600 border-green-200 shrink-0">已添加</Badge>}
                                         </div>
                                         <div className="flex items-center gap-1.5 mt-0.5">
-                                          <code className="text-[10px] bg-slate-100 px-1 rounded text-slate-500">{ev.code}</code>
-                                          <span className="text-[10px] text-slate-400">{ev.minAthletes ? `${ev.minAthletes}-${ev.maxAthletes}人` : `${ev.maxAthletes}人`}</span>
+                                          <code className="text-[10px] bg-muted px-1 rounded text-muted-foreground">{ev.code}</code>
+                                          <span className="text-[10px] text-muted-foreground">{ev.minAthletes ? `${ev.minAthletes}-${ev.maxAthletes}人` : `${ev.maxAthletes}人`}</span>
                                           {ev.note && <span className="text-[10px] text-amber-500">{ev.note}</span>}
-                                          {ev.description && <span className="text-[10px] text-slate-400">({ev.description})</span>}
+                                          {ev.description && <span className="text-[10px] text-muted-foreground">({ev.description})</span>}
                                         </div>
                                       </div>
                                     </label>
@@ -815,9 +815,9 @@ function EventPresetDialog({
         <DialogFooter className="mt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
           {editTarget ? (
-            <Button onClick={onSaveEdit} className="bg-blue-600 hover:bg-blue-700 text-white">保存修改</Button>
+            <Button onClick={onSaveEdit} className="bg-primary hover:bg-primary text-white">保存修改</Button>
           ) : (
-            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-primary hover:bg-primary text-white">
               {saving ? '添加中...' : `添加选中项目（${selectedCount}）`}
             </Button>
           )}
@@ -869,10 +869,10 @@ function GroupPresetDialog({
         <DialogHeader className="shrink-0">
           <DialogTitle>{editTarget ? '编辑分组' : '从预设选择分组'}</DialogTitle>
           {!editTarget && (
-            <p className="text-sm text-slate-500 mt-1">
-              勾选需要的分组，已选中 <span className="font-semibold text-blue-600">{selectedCount}</span> 组
+            <p className="text-sm text-muted-foreground mt-1">
+              勾选需要的分组，已选中 <span className="font-semibold text-primary">{selectedCount}</span> 组
               {alreadyAddedCount > 0 && (
-                <span className="text-slate-400 ml-1">（已添加 <span className="font-semibold">{alreadyAddedCount}</span> 组）</span>
+                <span className="text-muted-foreground ml-1">（已添加 <span className="font-semibold">{alreadyAddedCount}</span> 组）</span>
               )}
             </p>
           )}
@@ -883,15 +883,15 @@ function GroupPresetDialog({
           <div className="space-y-3 py-2">
             <div><Label>分组名称 *</Label><Input className="mt-1" value={editForm.name} onChange={e => onEditFormChange(p => ({ ...p, name: e.target.value }))} /></div>
             <div><Label>出场顺序</Label><Input className="mt-1" type="number" min={0} value={editForm.orderIndex} onChange={e => onEditFormChange(p => ({ ...p, orderIndex: +e.target.value }))} /></div>
-            <p className="text-xs text-slate-400">限报规则在「限报配置」页单独设置</p>
+            <p className="text-xs text-muted-foreground">限报规则在「限报配置」页单独设置</p>
           </div>
         ) : (
           /* ---- 预设勾选模式 ---- */
           <>
             {/* 命名体系切换（同一场比赛只能用一套） */}
-            <div className="shrink-0 mb-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+            <div className="shrink-0 mb-2.5 rounded-lg border border-border bg-muted px-3 py-2">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-slate-500">命名体系</span>
+                <span className="text-xs text-muted-foreground">命名体系</span>
                 {([['zh', '中文命名'], ['u', 'U 系列命名'], ['student', '学生组'], ['student_citizen', '学生市民组命名']] as const).map(([sys, label]) => {
                   const disabled = lockedNamingSystem !== null && lockedNamingSystem !== sys;
                   const active = activeNamingSystem === sys;
@@ -902,7 +902,7 @@ function GroupPresetDialog({
                       disabled={disabled}
                       onClick={() => onChangeNamingSystem(sys)}
                       className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                        active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300 hover:border-blue-400'
+                        active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary'
                       } ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
                       title={disabled ? '本场比赛已使用另一套命名体系，不能混用' : undefined}
                     >
@@ -911,15 +911,15 @@ function GroupPresetDialog({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-slate-400 mt-1.5">
+              <p className="text-[11px] text-muted-foreground mt-1.5">
                 {lockedNamingSystem
                   ? `本场赛事已使用「${namingSystemLabel(lockedNamingSystem)}」，不能混用另一套。如需切换，请先删除现有年龄分组。`
                   : '同一场比赛只能使用一套命名体系，选定后不可混用。'}
               </p>
             </div>
 
-            <p className="text-xs text-slate-400 mb-2 shrink-0">
-              已选中 <span className="font-semibold text-blue-600">{selectedCount}</span> 组，共 {availableGroups.length} 组可选
+            <p className="text-xs text-muted-foreground mb-2 shrink-0">
+              已选中 <span className="font-semibold text-primary">{selectedCount}</span> 组，共 {availableGroups.length} 组可选
               {alreadyAddedCount > 0 && <span className="ml-1">（已添加 <span className="font-semibold">{alreadyAddedCount}</span> 组）</span>}
             </p>
 
@@ -939,30 +939,30 @@ function GroupPresetDialog({
                   const isExpanded = expandedCategories[cat.key] !== false;
 
                   return (
-                    <div key={cat.key} className="border border-slate-200 rounded-xl overflow-hidden">
+                    <div key={cat.key} className="border border-border rounded-xl overflow-hidden">
                       <button
                         type="button"
-                        className="w-full flex items-center gap-2 px-4 py-3 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
+                        className="w-full flex items-center gap-2 px-4 py-3 bg-muted hover:bg-muted transition-colors text-left"
                         onClick={() => onToggleCategory(cat.key)}
                       >
-                        {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" /> : <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />}
+                        {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />}
                         <div className={`w-2 h-2 rounded-full shrink-0 ${
-                          cat.key === 'male' ? 'bg-blue-400' :
+                          cat.key === 'male' ? 'bg-primary' :
                           cat.key === 'female' ? 'bg-pink-400' :
                           cat.key === 'mixed' ? 'bg-amber-400' :
                           cat.key === 'no_gender' ? 'bg-sky-400' :
-                          cat.key === 'none' ? 'bg-slate-400' :
+                          cat.key === 'none' ? 'bg-muted' :
                           'bg-purple-400'
                         }`} />
-                        <span className="font-semibold text-slate-800">{cat.label}</span>
-                        {cat.subtitle && <span className="text-xs text-slate-400 ml-0.5">{cat.subtitle}</span>}
-                        <Badge className="text-xs bg-blue-50 text-blue-600 border-0 ml-auto">{sel}/{avail.length}</Badge>
-                        {added > 0 && <Badge className="text-xs bg-slate-100 text-slate-400 border-0 ml-0.5">已添加 {added}</Badge>}
+                        <span className="font-semibold text-foreground">{cat.label}</span>
+                        {cat.subtitle && <span className="text-xs text-muted-foreground ml-0.5">{cat.subtitle}</span>}
+                        <Badge className="text-xs bg-primary/5 text-primary border-0 ml-auto">{sel}/{avail.length}</Badge>
+                        {added > 0 && <Badge className="text-xs bg-muted text-muted-foreground border-0 ml-0.5">已添加 {added}</Badge>}
                       </button>
 
-                      <div className="flex justify-end px-4 py-1.5 border-b border-slate-100">
+                      <div className="flex justify-end px-4 py-1.5 border-b border-border">
                         {avail.length > 0 ? (
-                          <button type="button" className="text-xs text-blue-600 hover:text-blue-700" onClick={() => onSelectAllInCategory(cat.key as 'male' | 'female' | 'mixed' | 'standalone' | 'no_gender' | 'none')}>
+                          <button type="button" className="text-xs text-primary hover:text-primary" onClick={() => onSelectAllInCategory(cat.key as 'male' | 'female' | 'mixed' | 'standalone' | 'no_gender' | 'none')}>
                             {avail.every(g => selPresets[g.id]) ? '取消全选' : '全选'}
                           </button>
                         ) : (
@@ -979,8 +979,8 @@ function GroupPresetDialog({
                                 <label
                                   key={g.id}
                                   className={`flex items-center gap-2 px-2.5 py-2 rounded-lg transition-colors
-                                    ${isAdded ? 'bg-slate-50 border border-slate-200 cursor-not-allowed opacity-60' :
-                                      selPresets[g.id] ? 'bg-blue-50 border border-blue-200 cursor-pointer' : 'hover:bg-slate-50 border border-transparent cursor-pointer'}`}
+                                    ${isAdded ? 'bg-muted border border-border cursor-not-allowed opacity-60' :
+                                      selPresets[g.id] ? 'bg-primary/5 border border-primary/25 cursor-pointer' : 'hover:bg-muted border border-transparent cursor-pointer'}`}
                                 >
                                   <Checkbox
                                     checked={isAdded ? true : (selPresets[g.id] || false)}
@@ -989,10 +989,10 @@ function GroupPresetDialog({
                                     className="shrink-0"
                                   />
                                   <div className="flex-1 min-w-0 flex items-center gap-1.5">
-                                    <span className="text-sm text-slate-700 truncate">{g.name}</span>
+                                    <span className="text-sm text-foreground truncate">{g.name}</span>
                                     {isAdded && <Badge className="text-[10px] bg-green-50 text-green-600 border-green-200 shrink-0">已添加</Badge>}
                                   </div>
-                                  <span className="text-xs text-slate-400 shrink-0">{g.description}</span>
+                                  <span className="text-xs text-muted-foreground shrink-0">{g.description}</span>
                                 </label>
                               );
                             })}
@@ -1010,9 +1010,9 @@ function GroupPresetDialog({
         <DialogFooter className="shrink-0 mt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
           {editTarget ? (
-            <Button onClick={onSaveEdit} className="bg-blue-600 hover:bg-blue-700 text-white">保存修改</Button>
+            <Button onClick={onSaveEdit} className="bg-primary hover:bg-primary text-white">保存修改</Button>
           ) : (
-            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-primary hover:bg-primary text-white">
               {saving ? '添加中...' : `添加选中分组（${selectedCount}）`}
             </Button>
           )}

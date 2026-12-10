@@ -87,15 +87,15 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-400"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />加载中...</div>;
+    return <div className="p-8 text-center text-muted-foreground"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />加载中...</div>;
   }
 
   return (
     <div className="p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">责任书签署</h2>
-          <p className="text-slate-400 text-sm mt-0.5">
+          <h2 className="text-xl font-bold text-foreground">责任书签署</h2>
+          <p className="text-muted-foreground text-sm mt-0.5">
             {competitionName ? `${getAgreementTitle(competitionName)} · ` : ''}已签署 {signedCount} / {teams.length} 支队伍 · 责任书版本 {AGREEMENT_VERSION}
           </p>
         </div>
@@ -106,21 +106,21 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
       </div>
 
       {/* 赛事级开关：控制该赛事是否需要线上签署责任书 */}
-      <Card className={liabilityRequired ? 'border-emerald-200' : 'border-slate-200'}>
+      <Card className={liabilityRequired ? 'border-emerald-200' : 'border-border'}>
         <CardContent className="p-4 flex flex-wrap items-center gap-3">
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${liabilityRequired ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${liabilityRequired ? 'bg-emerald-50 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
             {liabilityRequired ? <ShieldCheck className="w-5 h-5" /> : <ShieldOff className="w-5 h-5" />}
           </div>
           <div className="flex-1 min-w-[200px]">
-            <div className="font-medium text-slate-800 text-sm">线上签署责任书</div>
-            <div className="text-xs text-slate-400 mt-0.5">
+            <div className="font-medium text-foreground text-sm">线上签署责任书</div>
+            <div className="text-xs text-muted-foreground mt-0.5">
               {liabilityRequired
                 ? '已开启：队伍报名前须先签署《自愿参赛安全承诺责任书》，否则无法提交。'
                 : '已关闭：本赛事报名不再要求签署责任书，队伍可直接报名。'}
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`text-xs ${liabilityRequired ? 'text-emerald-600' : 'text-slate-400'}`}>{liabilityRequired ? '开启' : '关闭'}</span>
+            <span className={`text-xs ${liabilityRequired ? 'text-emerald-600' : 'text-muted-foreground'}`}>{liabilityRequired ? '开启' : '关闭'}</span>
             <Switch checked={liabilityRequired} onCheckedChange={handleToggle} disabled={savingToggle} aria-label="线上签署责任书开关" />
           </div>
         </CardContent>
@@ -129,19 +129,19 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
       <Input placeholder="搜索队伍 / 单位 / 签署人" value={search} onChange={e => setSearch(e.target.value)} className="max-w-sm" />
 
       {rows.length === 0 ? (
-        <Card><CardContent className="p-10 text-center text-slate-400">暂无队伍数据</CardContent></Card>
+        <Card><CardContent className="p-10 text-center text-muted-foreground">暂无队伍数据</CardContent></Card>
       ) : (
         <div className="space-y-2">
           {rows.map(({ team, agreement }) => (
-            <Card key={team.id} className="bg-white border-0 shadow-sm">
+            <Card key={team.id} className="bg-card border-0 shadow-sm">
               <CardContent className="p-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <div className="flex-1 min-w-[200px]">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-800">{team.name}</span>
-                    <span className="text-xs text-slate-400">{clubs.get(team.clubId) || ''}</span>
+                    <span className="font-medium text-foreground">{team.name}</span>
+                    <span className="text-xs text-muted-foreground">{clubs.get(team.clubId) || ''}</span>
                   </div>
                   {agreement && (
-                    <div className="text-xs text-slate-500 mt-1">
+                    <div className="text-xs text-muted-foreground mt-1">
                       签署人：{agreement.signerName} · {agreement.signerRole} · {new Date(agreement.signedAt).toLocaleString('zh-CN')}
                     </div>
                   )}
@@ -156,7 +156,7 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
           ))}
         </div>
       )}
-      <p className="text-xs text-slate-400 flex items-center gap-1">
+      <p className="text-xs text-muted-foreground flex items-center gap-1">
         <FileCheck2 className="w-3.5 h-3.5" />
         {liabilityRequired
           ? '签署记录用于赛事备查；队伍签署一次即全队生效。关闭上方开关后，本赛事报名不再要求签署。'

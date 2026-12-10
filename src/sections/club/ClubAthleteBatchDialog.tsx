@@ -247,13 +247,13 @@ export default function ClubAthleteBatchDialog({
             <div className="space-y-4 py-2">
               <div
                 onClick={() => excelInputRef.current?.click()}
-                className="cursor-pointer rounded-xl border-2 border-dashed border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition-colors py-10 px-6 text-center"
+                className="cursor-pointer rounded-xl border-2 border-dashed border-border hover:border-primary/40 hover:bg-primary/5 transition-colors py-10 px-6 text-center"
               >
-                <div className="mx-auto w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mb-3">
-                  <FileSpreadsheet className="w-7 h-7 text-blue-500" />
+                <div className="mx-auto w-14 h-14 rounded-2xl bg-primary/5 flex items-center justify-center mb-3">
+                  <FileSpreadsheet className="w-7 h-7 text-primary" />
                 </div>
-                <p className="text-sm font-medium text-slate-700">点击选择 Excel 名单文件</p>
-                <p className="text-xs text-slate-400 mt-1">支持 .xlsx / .xls，列顺序不限，自动识别表头</p>
+                <p className="text-sm font-medium text-foreground">点击选择 Excel 名单文件</p>
+                <p className="text-xs text-muted-foreground mt-1">支持 .xlsx / .xls，列顺序不限，自动识别表头</p>
                 <input
                   ref={excelInputRef} type="file" accept=".xlsx,.xls" className="hidden"
                   onChange={e => { const f = e.target.files?.[0]; if (f) handleExcel(f); e.target.value = ''; }}
@@ -279,16 +279,16 @@ export default function ClubAthleteBatchDialog({
           {stage === 'preview' && (
             <div className="flex-1 min-h-0 flex flex-col gap-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="gap-1 bg-slate-50">
+                <Badge variant="outline" className="gap-1 bg-muted">
                   <FileSpreadsheet className="w-3 h-3" />{excelName}
                 </Badge>
                 <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200">可导入 {validRows.length} 人</Badge>
                 {errorRows.length > 0 && (
                   <Badge className="bg-red-50 text-red-700 border-red-200">有问题 {errorRows.length} 人</Badge>
                 )}
-                {withAvatar > 0 && <Badge className="bg-blue-50 text-blue-700 border-blue-200">免冠照 {withAvatar}</Badge>}
+                {withAvatar > 0 && <Badge className="bg-primary/5 text-primary border-primary/25">免冠照 {withAvatar}</Badge>}
                 {withIdCard > 0 && <Badge className="bg-violet-50 text-violet-700 border-violet-200">身份证照 {withIdCard}</Badge>}
-                {parseHint && <span className="text-xs text-slate-400">{parseHint}</span>}
+                {parseHint && <span className="text-xs text-muted-foreground">{parseHint}</span>}
               </div>
 
               <div className="flex items-center gap-2">
@@ -307,7 +307,7 @@ export default function ClubAthleteBatchDialog({
               {photoNote && (
                 <div className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed ${
                   withAvatar + withIdCard > 0
-                    ? 'border-blue-200 bg-blue-50/60 text-blue-800'
+                    ? 'border-primary/25 bg-primary/5 text-primary'
                     : 'border-amber-200 bg-amber-50/70 text-amber-800'
                 }`}>
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
@@ -315,31 +315,31 @@ export default function ClubAthleteBatchDialog({
                 </div>
               )}
 
-              <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-slate-200">
+              <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-border">
                 <table className="w-full text-xs min-w-[720px]">
-                  <thead className="bg-slate-50 sticky top-0 z-10">
+                  <thead className="bg-muted sticky top-0 z-10">
                     <tr>
                       {['姓名', '性别', '出生日期', '身份证号', '免冠照', '身份证照', '状态'].map(h => (
-                        <th key={h} className="px-3 py-2 text-left font-medium text-slate-500 whitespace-nowrap">{h}</th>
+                        <th key={h} className="px-3 py-2 text-left font-medium text-muted-foreground whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {rows.map(r => (
                       <tr key={r.rowIndex} className={r.errors.length ? 'bg-red-50/50' : ''}>
-                        <td className="px-3 py-2 text-slate-700 font-medium whitespace-nowrap">{r.name || '—'}</td>
-                        <td className="px-3 py-2 text-slate-600">{r.gender === 'male' ? '男' : '女'}</td>
-                        <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{r.birthDate || '—'}</td>
-                        <td className="px-3 py-2 text-slate-500 font-mono whitespace-nowrap">{r.idCard ? `${r.idCard.slice(0, 6)}********${r.idCard.slice(-4)}` : '—'}</td>
+                        <td className="px-3 py-2 text-foreground font-medium whitespace-nowrap">{r.name || '—'}</td>
+                        <td className="px-3 py-2 text-muted-foreground">{r.gender === 'male' ? '男' : '女'}</td>
+                        <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{r.birthDate || '—'}</td>
+                        <td className="px-3 py-2 text-muted-foreground font-mono whitespace-nowrap">{r.idCard ? `${r.idCard.slice(0, 6)}********${r.idCard.slice(-4)}` : '—'}</td>
                         <td className="px-3 py-2">
                           {r.avatarDataUrl
-                            ? <img src={r.avatarDataUrl} alt="" className="w-8 h-8 rounded object-cover border border-slate-200" />
-                            : <span className="text-slate-300">无</span>}
+                            ? <img src={r.avatarDataUrl} alt="" className="w-8 h-8 rounded object-cover border border-border" />
+                            : <span className="text-muted-foreground">无</span>}
                         </td>
                         <td className="px-3 py-2">
                           {r.idCardDataUrl
-                            ? <img src={r.idCardDataUrl} alt="" className="w-8 h-8 rounded object-cover border border-slate-200" />
-                            : <span className="text-slate-300">无</span>}
+                            ? <img src={r.idCardDataUrl} alt="" className="w-8 h-8 rounded object-cover border border-border" />
+                            : <span className="text-muted-foreground">无</span>}
                         </td>
                         <td className="px-3 py-2">
                           {r.errors.length === 0
@@ -358,14 +358,14 @@ export default function ClubAthleteBatchDialog({
           {stage === 'uploading' && (
             <div className="py-10 space-y-4">
               <div className="flex justify-center">
-                <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
+                <Loader2 className="w-10 h-10 text-primary animate-spin" />
               </div>
               <div className="text-center">
-                <p className="text-sm font-medium text-slate-700">{progressText || '正在导入...'}</p>
-                <p className="text-xs text-slate-400 mt-1">请勿关闭窗口</p>
+                <p className="text-sm font-medium text-foreground">{progressText || '正在导入...'}</p>
+                <p className="text-xs text-muted-foreground mt-1">请勿关闭窗口</p>
               </div>
               <Progress value={progress} className="w-full" />
-              <p className="text-center text-xs text-slate-400">共 {validRows.length} 名运动员</p>
+              <p className="text-center text-xs text-muted-foreground">共 {validRows.length} 名运动员</p>
             </div>
           )}
 
@@ -373,7 +373,7 @@ export default function ClubAthleteBatchDialog({
             {stage === 'preview' && (
               <>
                 <Button variant="outline" onClick={() => { reset(); setStage('pick'); }} disabled={busy}>重新选择文件</Button>
-                <Button onClick={handleImport} disabled={busy || !validRows.length} className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white">
+                <Button onClick={handleImport} disabled={busy || !validRows.length} className="gap-1.5 bg-primary hover:bg-primary text-white">
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                   确认导入 {validRows.length} 人
                 </Button>

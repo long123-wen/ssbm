@@ -32,15 +32,15 @@ export function CenterAlert({
               : <XCircle className="h-8 w-8 text-red-500" />}
           </div>
           <DialogHeader className="space-y-1.5">
-            <DialogTitle className="text-center text-base text-slate-900">{title}</DialogTitle>
-            <DialogDescription className="text-center text-sm leading-relaxed text-slate-600">
+            <DialogTitle className="text-center text-base text-foreground">{title}</DialogTitle>
+            <DialogDescription className="text-center text-sm leading-relaxed text-muted-foreground">
               {message}
             </DialogDescription>
           </DialogHeader>
           <button
             onClick={onClose}
             className={`mt-2 w-full rounded-xl py-2.5 text-sm font-medium text-white transition-colors ${
-              isSuccess ? 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800' : 'bg-slate-900 hover:bg-slate-800 active:bg-slate-950'
+              isSuccess ? 'bg-primary hover:bg-primary/90 active:bg-primary/80' : 'bg-primary hover:bg-primary/90 active:bg-primary/80'
             }`}
           >
             {isSuccess ? '知道了' : '我知道了'}

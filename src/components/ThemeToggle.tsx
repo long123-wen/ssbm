@@ -36,7 +36,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={() => setDark(!dark)}
-      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
+      className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-primary transition-colors"
       title={dark ? '切换亮色模式' : '切换暗色模式'}
     >
       {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}

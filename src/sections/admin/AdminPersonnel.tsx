@@ -372,7 +372,7 @@ export default function AdminPersonnel({ competitionId }: Props) {
 
   // ===== 渲染 =====
   if (loading) {
-    return <div className="p-6 flex items-center justify-center h-64"><div className="text-slate-400">加载中...</div></div>;
+    return <div className="p-6 flex items-center justify-center h-64"><div className="text-muted-foreground">加载中...</div></div>;
   }
 
   const stats = {
@@ -387,13 +387,13 @@ export default function AdminPersonnel({ competitionId }: Props) {
     <div className="p-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">注册账号及队伍管理</h2>
-          <p className="text-slate-400 text-sm mt-0.5">管理所有注册账号及其创建的队伍、教练员、运动员和领队</p>
+          <h2 className="text-xl font-bold text-foreground">注册账号及队伍管理</h2>
+          <p className="text-muted-foreground text-sm mt-0.5">管理所有注册账号及其创建的队伍、教练员、运动员和领队</p>
         </div>
         <Button
           size="sm"
           onClick={() => setBatchRenameOpen(true)}
-          className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white h-9"
+          className="gap-1.5 bg-primary hover:bg-primary text-white h-9"
         >
           <PencilLine className="w-3.5 h-3.5" />批量修改队伍名称
         </Button>
@@ -408,14 +408,14 @@ export default function AdminPersonnel({ competitionId }: Props) {
           { label: '教练员', count: stats.coaches, icon: <GraduationCap className="w-5 h-5" />, color: 'emerald' },
           { label: '领队', count: stats.leaders, icon: <UserCheck className="w-5 h-5" />, color: 'violet' },
         ].map(s => {
-          const bgMap: Record<string, string> = { blue: 'bg-blue-50 text-blue-600', emerald: 'bg-emerald-50 text-emerald-600', violet: 'bg-violet-50 text-violet-600', amber: 'bg-amber-50 text-amber-600' };
+          const bgMap: Record<string, string> = { blue: 'bg-primary/5 text-primary', emerald: 'bg-emerald-50 text-emerald-600', violet: 'bg-violet-50 text-violet-600', amber: 'bg-amber-50 text-amber-600' };
           return (
-            <Card key={s.label} className="bg-white border-0 shadow-sm">
+            <Card key={s.label} className="bg-card border-0 shadow-sm">
               <CardContent className="p-4 flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${bgMap[s.color]}`}>{s.icon}</div>
                 <div>
-                  <div className="text-2xl font-bold text-slate-800">{s.count}</div>
-                  <div className="text-sm text-slate-500">{s.label}</div>
+                  <div className="text-2xl font-bold text-foreground">{s.count}</div>
+                  <div className="text-sm text-muted-foreground">{s.label}</div>
                 </div>
               </CardContent>
             </Card>
@@ -426,7 +426,7 @@ export default function AdminPersonnel({ competitionId }: Props) {
       {/* 搜索 */}
       <div className="mb-4">
         <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input className="pl-9" placeholder="搜索账号、单位名称、联系人..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
       </div>
@@ -434,7 +434,7 @@ export default function AdminPersonnel({ competitionId }: Props) {
       {/* 注册账号列表 */}
       <div className="space-y-3">
         {filteredClubs.length === 0 ? (
-          <div className="text-center py-16 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">{search ? '未找到匹配的账号' : '暂无注册账号'}</div>
+          <div className="text-center py-16 text-muted-foreground text-sm border border-dashed border-border rounded-xl">{search ? '未找到匹配的账号' : '暂无注册账号'}</div>
         ) : (
           filteredClubs.map(club => {
             const clubStats = getClubStats(club.id);
@@ -442,18 +442,18 @@ export default function AdminPersonnel({ competitionId }: Props) {
             const isExpanded = expandedClubId === club.id;
 
             return (
-              <div key={club.id} className="bg-white rounded-xl shadow-sm border-0 overflow-hidden">
+              <div key={club.id} className="bg-card rounded-xl shadow-sm border-0 overflow-hidden">
                 {/* 账号卡片头部 */}
-                <div className="flex items-center gap-4 p-4 cursor-pointer hover:bg-slate-50/50 transition-colors" onClick={() => setExpandedClubId(isExpanded ? null : club.id)}>
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                    {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-500" /> : <ChevronRight className="w-4 h-4 text-slate-500" />}
+                <div className="flex items-center gap-4 p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setExpandedClubId(isExpanded ? null : club.id)}>
+                  <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                    {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
-                    <Building2 className="w-5 h-5 text-blue-600" />
+                  <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center shrink-0">
+                    <Building2 className="w-5 h-5 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-slate-800 text-sm">{club.clubName}</div>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-slate-400">
+                    <div className="font-semibold text-foreground text-sm">{club.clubName}</div>
+                    <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1"><UsersRound className="w-3 h-3" />{club.username}</span>
                       <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{club.phone}</span>
                       {club.province && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{club.province}{club.city ? ` ${club.city}` : ''}</span>}
@@ -462,23 +462,23 @@ export default function AdminPersonnel({ competitionId }: Props) {
                   <div className="flex items-center gap-4 shrink-0">
                     <div className="text-center hidden sm:block">
                       <div className="font-bold text-sm text-amber-600">{clubStats.teams}</div>
-                      <div className="text-[10px] text-slate-400">队伍</div>
+                      <div className="text-[10px] text-muted-foreground">队伍</div>
                     </div>
                     <div className="text-center hidden sm:block">
-                      <div className="font-bold text-sm text-blue-600">{clubStats.athletes}</div>
-                      <div className="text-[10px] text-slate-400">运动员</div>
+                      <div className="font-bold text-sm text-primary">{clubStats.athletes}</div>
+                      <div className="text-[10px] text-muted-foreground">运动员</div>
                     </div>
                     <div className="text-center hidden sm:block">
                       <div className="font-bold text-sm text-emerald-600">{clubStats.coaches}</div>
-                      <div className="text-[10px] text-slate-400">教练</div>
+                      <div className="text-[10px] text-muted-foreground">教练</div>
                     </div>
                     <div className="text-center hidden sm:block">
                       <div className="font-bold text-sm text-violet-600">{clubStats.leaders}</div>
-                      <div className="text-[10px] text-slate-400">领队</div>
+                      <div className="text-[10px] text-muted-foreground">领队</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-blue-600 hover:bg-blue-50" onClick={() => openEditClub(club)}>
+                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-primary hover:bg-primary/5" onClick={() => openEditClub(club)}>
                       <Edit2 className="w-3 h-3" />编辑
                     </Button>
                     <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-red-600 hover:bg-red-50" onClick={() => { setDeletingClub(club); setDeletingConfirmText(''); setDeletingStep('confirm'); }}>
@@ -489,9 +489,9 @@ export default function AdminPersonnel({ competitionId }: Props) {
 
                 {/* 展开内容 */}
                 {isExpanded && (
-                  <div className="border-t border-slate-100 bg-slate-50/30">
+                  <div className="border-t border-border bg-muted/30">
                     {clubTeams.length === 0 && clubStats.athletes + clubStats.coaches + clubStats.leaders === 0 ? (
-                      <div className="px-16 py-8 text-center text-sm text-slate-400">该账号下暂无队伍和人员数据</div>
+                      <div className="px-16 py-8 text-center text-sm text-muted-foreground">该账号下暂无队伍和人员数据</div>
                     ) : (
                       <div className="px-4 py-3 space-y-2">
                         {clubTeams.map(team => {
@@ -499,29 +499,29 @@ export default function AdminPersonnel({ competitionId }: Props) {
                           const members = getTeamMembers(club.id, team.id);
 
                           return (
-                            <div key={team.id} className="bg-white rounded-lg border border-slate-100 overflow-hidden">
-                              <div className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-slate-50 transition-colors" onClick={() => setExpandedTeamId(isTeamExpanded ? null : team.id)}>
-                                {isTeamExpanded ? <ChevronDown className="w-3.5 h-3.5 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400" />}
+                            <div key={team.id} className="bg-card rounded-lg border border-border overflow-hidden">
+                              <div className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted transition-colors" onClick={() => setExpandedTeamId(isTeamExpanded ? null : team.id)}>
+                                {isTeamExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
                                 <div className="w-7 h-7 rounded-lg bg-amber-50 flex items-center justify-center">
                                   <Building2 className="w-3.5 h-3.5 text-amber-600" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <span className="text-sm font-medium text-slate-700">{team.teamName}</span>
+                                  <span className="text-sm font-medium text-foreground">{team.teamName}</span>
                                 </div>
                                 <div className="flex items-center gap-3 text-xs">
-                                  <Badge className="bg-blue-50 text-blue-600 border-0">{members.athletes.length} 人</Badge>
+                                  <Badge className="bg-primary/5 text-primary border-0">{members.athletes.length} 人</Badge>
                                   <Badge className="bg-emerald-50 text-emerald-600 border-0">{members.coaches.length} 教</Badge>
                                   <Badge className="bg-violet-50 text-violet-600 border-0">{members.leaders.length} 领</Badge>
                                 </div>
                               </div>
 
                               {isTeamExpanded && (
-                                <div className="border-t border-slate-100 px-3 py-2">
+                                <div className="border-t border-border px-3 py-2">
                                   {/* 运动员 */}
                                   <div className="mb-3">
-                                    <div className="text-xs font-medium text-slate-500 mb-1.5 flex items-center gap-1"><User className="w-3 h-3 text-blue-500" />运动员 ({members.athletes.length})</div>
+                                    <div className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1"><User className="w-3 h-3 text-primary" />运动员 ({members.athletes.length})</div>
                                     {members.athletes.length === 0 ? (
-                                      <div className="text-xs text-slate-300 py-2 pl-1">暂无</div>
+                                      <div className="text-xs text-muted-foreground py-2 pl-1">暂无</div>
                                     ) : (
                                       <div className="space-y-1">
                                         {members.athletes.map(a => (
@@ -533,9 +533,9 @@ export default function AdminPersonnel({ competitionId }: Props) {
 
                                   {/* 教练员 */}
                                   <div className="mb-3">
-                                    <div className="text-xs font-medium text-slate-500 mb-1.5 flex items-center gap-1"><GraduationCap className="w-3 h-3 text-emerald-500" />教练员 ({members.coaches.length})</div>
+                                    <div className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1"><GraduationCap className="w-3 h-3 text-emerald-500" />教练员 ({members.coaches.length})</div>
                                     {members.coaches.length === 0 ? (
-                                      <div className="text-xs text-slate-300 py-2 pl-1">暂无</div>
+                                      <div className="text-xs text-muted-foreground py-2 pl-1">暂无</div>
                                     ) : (
                                       <div className="space-y-1">
                                         {members.coaches.map(c => (
@@ -547,9 +547,9 @@ export default function AdminPersonnel({ competitionId }: Props) {
 
                                   {/* 领队 */}
                                   <div>
-                                    <div className="text-xs font-medium text-slate-500 mb-1.5 flex items-center gap-1"><UserCheck className="w-3 h-3 text-violet-500" />领队 ({members.leaders.length})</div>
+                                    <div className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1"><UserCheck className="w-3 h-3 text-violet-500" />领队 ({members.leaders.length})</div>
                                     {members.leaders.length === 0 ? (
-                                      <div className="text-xs text-slate-300 py-2 pl-1">暂无</div>
+                                      <div className="text-xs text-muted-foreground py-2 pl-1">暂无</div>
                                     ) : (
                                       <div className="space-y-1">
                                         {members.leaders.map(l => (
@@ -601,7 +601,7 @@ export default function AdminPersonnel({ competitionId }: Props) {
       <Dialog open={!!deleteTarget} onOpenChange={v => { if (!v) setDeleteTarget(null); }}>
         <DialogContent className="max-w-xs">
           <DialogHeader><DialogTitle className="text-sm">确认删除</DialogTitle></DialogHeader>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             确定要删除{deleteTarget?.type === 'athlete' ? '运动员' : deleteTarget?.type === 'coach' ? '教练员' : '领队'}
             「{deleteTarget?.name}」吗？此操作不可撤销。
           </p>
@@ -644,26 +644,26 @@ function PersonRow({ item, type, onEdit, onDelete }: {
 }) {
   const [idPhotoOpen, setIdPhotoOpen] = useState(false);
   const colorMap: Record<string, { bg: string; avatar: string; text: string; edit: string; del: string }> = {
-    athlete: { bg: 'bg-blue-50/50', avatar: 'bg-blue-500', text: 'text-blue-600', edit: 'hover:bg-blue-100', del: 'hover:bg-red-100' },
+    athlete: { bg: 'bg-primary/5', avatar: 'bg-primary', text: 'text-primary', edit: 'hover:bg-primary/10', del: 'hover:bg-red-100' },
     coach: { bg: 'bg-emerald-50/50', avatar: 'bg-emerald-500', text: 'text-emerald-600', edit: 'hover:bg-emerald-100', del: 'hover:bg-red-100' },
     leader: { bg: 'bg-violet-50/50', avatar: 'bg-violet-500', text: 'text-violet-600', edit: 'hover:bg-violet-100', del: 'hover:bg-red-100' },
   };
   const c = colorMap[type] || colorMap.athlete;
   const extra = type === 'athlete'
-    ? <span className="text-[10px] text-slate-400">{(item as Athlete).gender === 'male' ? '男' : '女'} · {(item as Athlete).birthDate}</span>
+    ? <span className="text-[10px] text-muted-foreground">{(item as Athlete).gender === 'male' ? '男' : '女'} · {(item as Athlete).birthDate}</span>
     : type === 'leader'
-      ? <span className="text-[10px] text-slate-400">{(item as TeamLeader).position} · {(item as TeamLeader).phone}</span>
-      : <span className="text-[10px] text-slate-400">{(item as Coach).phone}</span>;
+      ? <span className="text-[10px] text-muted-foreground">{(item as TeamLeader).position} · {(item as TeamLeader).phone}</span>
+      : <span className="text-[10px] text-muted-foreground">{(item as Coach).phone}</span>;
 
   return (
     <div className={`flex items-center gap-2 py-1.5 px-2 rounded-md ${c.bg} group`}>
       {type === 'athlete' && (item as Athlete).avatarUrl ? (
-        <img src={(item as Athlete).avatarUrl!} alt={item.name} className="w-6 h-6 rounded-full object-cover border border-slate-200" />
+        <img src={(item as Athlete).avatarUrl!} alt={item.name} className="w-6 h-6 rounded-full object-cover border border-border" />
       ) : (
         <div className={`w-6 h-6 rounded-full ${c.avatar} flex items-center justify-center text-white text-[10px] font-bold`}>{item.name[0]}</div>
       )}
       <div className="flex-1 min-w-0">
-        <span className="text-xs font-medium text-slate-700">{item.name}</span>
+        <span className="text-xs font-medium text-foreground">{item.name}</span>
         <span className="ml-2">{extra}</span>
       </div>
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -683,8 +683,8 @@ function PersonRow({ item, type, onEdit, onDelete }: {
             <DialogTitle>身份证照片 · {item.name}</DialogTitle>
             <DialogDescription>敏感信息，仅限管理后台查看，请勿外传</DialogDescription>
           </DialogHeader>
-          <div className="flex justify-center bg-slate-50 rounded-lg p-3 overflow-auto">
-            <img src={(item as Athlete).idCardPhoto} alt={`${item.name} 身份证照片`} className="max-w-full h-auto rounded border border-slate-200" />
+          <div className="flex justify-center bg-muted rounded-lg p-3 overflow-auto">
+            <img src={(item as Athlete).idCardPhoto} alt={`${item.name} 身份证照片`} className="max-w-full h-auto rounded border border-border" />
           </div>
         </DialogContent>
       </Dialog>
@@ -704,21 +704,21 @@ function UnassignedSection({ clubId, athletes, coaches, leaders, onEdit, onDelet
   if (!hasAny) return null;
 
   return (
-    <div className="bg-white rounded-lg border border-dashed border-slate-200 overflow-hidden">
+    <div className="bg-card rounded-lg border border-dashed border-border overflow-hidden">
       <div className="flex items-center gap-3 px-3 py-2.5">
-        <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center">
-          <AlertTriangle className="w-3.5 h-3.5 text-slate-400" />
+        <div className="w-7 h-7 rounded-lg bg-muted flex items-center justify-center">
+          <AlertTriangle className="w-3.5 h-3.5 text-muted-foreground" />
         </div>
         <div className="flex-1 min-w-0">
-          <span className="text-sm font-medium text-slate-500">未分配队伍的人员</span>
+          <span className="text-sm font-medium text-muted-foreground">未分配队伍的人员</span>
         </div>
         <div className="flex items-center gap-3 text-xs">
-          {unassignedAthletes.length > 0 && <Badge className="bg-blue-50 text-blue-500 border-0">{unassignedAthletes.length} 人</Badge>}
+          {unassignedAthletes.length > 0 && <Badge className="bg-primary/5 text-primary border-0">{unassignedAthletes.length} 人</Badge>}
           {unassignedCoaches.length > 0 && <Badge className="bg-emerald-50 text-emerald-500 border-0">{unassignedCoaches.length} 教</Badge>}
           {unassignedLeaders.length > 0 && <Badge className="bg-violet-50 text-violet-500 border-0">{unassignedLeaders.length} 领</Badge>}
         </div>
       </div>
-      <div className="border-t border-slate-100 px-3 py-2 space-y-1">
+      <div className="border-t border-border px-3 py-2 space-y-1">
         {unassignedAthletes.map(a => (
           <PersonRow key={a.id} item={a} type="athlete" onEdit={() => onEdit('athlete', a)} onDelete={() => onDelete({ type: 'athlete', id: a.id, name: a.name })} />
         ))}
@@ -751,8 +751,8 @@ function EditClubDialog({ club, form, setForm, onClose, onSave }: {
             </div>
             <div>
               <Label>登录用户名</Label>
-              <Input className="mt-1 bg-slate-50" value={club.username} disabled />
-              <p className="text-[10px] text-slate-400 mt-0.5">用户名不可修改</p>
+              <Input className="mt-1 bg-muted" value={club.username} disabled />
+              <p className="text-[10px] text-muted-foreground mt-0.5">用户名不可修改</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -782,7 +782,7 @@ function EditClubDialog({ club, form, setForm, onClose, onSave }: {
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>取消</Button>
-          <Button onClick={onSave} className="bg-blue-600 hover:bg-blue-700 text-white">保存</Button>
+          <Button onClick={onSave} className="bg-primary hover:bg-primary text-white">保存</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -809,9 +809,9 @@ function DeleteClubDialog({ club, confirmText, setConfirmText, step, onClose, on
               <p className="text-sm font-medium text-red-700">即将注销以下账号及其所有关联数据：</p>
               <p className="text-sm font-bold text-red-800 mt-1">{club.clubName}</p>
             </div>
-            <div className="text-sm text-slate-600 space-y-1">
+            <div className="text-sm text-muted-foreground space-y-1">
               <p>该账号下将一并清除：</p>
-              <ul className="ml-4 list-disc space-y-0.5 text-slate-500">
+              <ul className="ml-4 list-disc space-y-0.5 text-muted-foreground">
                 <li>所有创建的队伍</li>
                 <li>所有运动员数据</li>
                 <li>所有教练员数据</li>
@@ -823,7 +823,7 @@ function DeleteClubDialog({ club, confirmText, setConfirmText, step, onClose, on
               <div className="p-3 bg-amber-50 rounded-lg border border-amber-100">
                 <p className="text-xs text-amber-700">当前关联 {stats.teams} 个队伍、{stats.athletes} 名运动员、{stats.coaches} 名教练、{stats.leaders} 名领队</p>
                 <div className="mt-2">
-                  <Label className="text-xs text-slate-600">请输入 <strong>"确认注销"</strong> 以继续</Label>
+                  <Label className="text-xs text-muted-foreground">请输入 <strong>"确认注销"</strong> 以继续</Label>
                   <Input className="mt-1" placeholder="确认注销" value={confirmText} onChange={e => setConfirmText(e.target.value)} />
                 </div>
               </div>
@@ -832,8 +832,8 @@ function DeleteClubDialog({ club, confirmText, setConfirmText, step, onClose, on
         )}
         {club && step === 'progress' && (
           <div className="py-8 text-center">
-            <div className="animate-spin w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full mx-auto mb-3"></div>
-            <p className="text-sm text-slate-600">正在注销账号并清除关联数据...</p>
+            <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-3"></div>
+            <p className="text-sm text-muted-foreground">正在注销账号并清除关联数据...</p>
           </div>
         )}
         {step === 'confirm' && (
@@ -865,13 +865,13 @@ function EditPersonDialog({ type, data, setData, avatarPreview, avatarFile, avat
             <div className="flex flex-col items-center gap-2">
               <div className="relative group">
                 {avatarPreview ? (
-                  <img src={avatarPreview} alt="运动员照片" className="w-24 h-24 rounded-full object-cover border-2 border-slate-200 shadow-sm" />
+                  <img src={avatarPreview} alt="运动员照片" className="w-24 h-24 rounded-full object-cover border-2 border-border shadow-sm" />
                 ) : (
-                  <div className="w-24 h-24 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center">
-                    <ImageIcon className="w-8 h-8 text-slate-300" />
+                  <div className="w-24 h-24 rounded-full bg-muted border-2 border-dashed border-border flex items-center justify-center">
+                    <ImageIcon className="w-8 h-8 text-muted-foreground" />
                   </div>
                 )}
-                <label className="absolute bottom-0 right-0 w-7 h-7 bg-blue-600 rounded-full flex items-center justify-center cursor-pointer shadow hover:bg-blue-700 transition-colors">
+                <label className="absolute bottom-0 right-0 w-7 h-7 bg-primary rounded-full flex items-center justify-center cursor-pointer shadow hover:bg-primary transition-colors">
                   <Camera className="w-3.5 h-3.5 text-white" />
                   <input type="file" accept="image/jpeg,image/png" className="hidden" onChange={onAvatarChange} />
                 </label>
@@ -881,7 +881,7 @@ function EditPersonDialog({ type, data, setData, avatarPreview, avatarFile, avat
                   </button>
                 )}
               </div>
-              <p className="text-xs text-slate-400">免冠照片（JPG/PNG，≤2MB）</p>
+              <p className="text-xs text-muted-foreground">免冠照片（JPG/PNG，≤2MB）</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -927,7 +927,7 @@ function EditPersonDialog({ type, data, setData, avatarPreview, avatarFile, avat
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>取消</Button>
-          <Button onClick={onSave} disabled={avatarUploading} className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Button onClick={onSave} disabled={avatarUploading} className="bg-primary hover:bg-primary text-white">
             {avatarUploading ? '上传中...' : '保存'}
           </Button>
         </DialogFooter>

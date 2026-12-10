@@ -149,10 +149,10 @@ export default function ClubApp() {
   };
 
   if (loading || compCheckLoading) return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+    <div className="min-h-screen bg-muted flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
-        <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-        <span className="text-sm text-slate-400">加载中...</span>
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        <span className="text-sm text-muted-foreground">加载中...</span>
       </div>
     </div>
   );
@@ -178,10 +178,10 @@ export default function ClubApp() {
   // Team profiles loading
   if (teamCheckLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-muted flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 text-orange-500 animate-spin" />
-          <span className="text-sm text-slate-400">检查队伍资料...</span>
+          <span className="text-sm text-muted-foreground">检查队伍资料...</span>
         </div>
       </div>
     );

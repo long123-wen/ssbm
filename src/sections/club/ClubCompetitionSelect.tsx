@@ -26,9 +26,9 @@ export function clearStoredCompetitionId() {
 
 const statusLabel: Record<string, { label: string; cls: string }> = {
   open: { label: '报名中', cls: 'bg-green-100 text-green-700 border-green-200' },
-  draft: { label: '筹备中', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  draft: { label: '筹备中', cls: 'bg-muted text-muted-foreground border-border' },
   closed: { label: '已截止', cls: 'bg-red-100 text-red-600 border-red-200' },
-  completed: { label: '已结束', cls: 'bg-blue-100 text-blue-600 border-blue-200' },
+  completed: { label: '已结束', cls: 'bg-primary/10 text-primary border-primary/25' },
 };
 
 interface Props {
@@ -61,42 +61,42 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
   const otherComps = filtered.filter(c => !isCompetitionRegOpen(c));
 
   if (loading) return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+    <div className="min-h-screen bg-muted flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
-        <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-        <span className="text-sm text-slate-400">加载赛事列表...</span>
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        <span className="text-sm text-muted-foreground">加载赛事列表...</span>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-muted flex flex-col">
       {/* Header */}
-      <header className="h-14 bg-white/80 backdrop-blur-sm border-b border-slate-200/80 flex items-center px-4 lg:px-6 gap-3 shrink-0">
+      <header className="h-14 bg-card/80 backdrop-blur-sm border-b border-border flex items-center px-4 lg:px-6 gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary flex items-center justify-center shadow-lg shadow-primary/20">
             <Trophy className="w-4 h-4 text-white" />
           </div>
           <div>
-            <h1 className="font-semibold text-sm text-slate-800">选择赛事</h1>
-            <p className="text-[11px] text-slate-400">{club.clubName}</p>
+            <h1 className="font-semibold text-sm text-foreground">选择赛事</h1>
+            <p className="text-[11px] text-muted-foreground">{club.clubName}</p>
           </div>
         </div>
         <div className="flex-1" />
         <ThemeToggle />
-        <Badge variant="outline" className="text-[11px] text-slate-600 border-slate-300 bg-white font-medium hidden sm:inline-flex">
+        <Badge variant="outline" className="text-[11px] text-muted-foreground border-border bg-card font-medium hidden sm:inline-flex">
           {club.clubName}
         </Badge>
         <button
           onClick={() => setShowChangePassword(true)}
-          className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-colors"
+          className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
           title="修改密码"
         >
           <KeyRound className="w-4 h-4" />
         </button>
         <button
           onClick={onLogout}
-          className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+          className="p-2 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors"
           title="退出登录"
         >
           <LogOut className="w-4 h-4" />
@@ -107,27 +107,27 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
       <main className="flex-1 overflow-auto p-4 lg:p-8 max-w-4xl mx-auto w-full">
         {/* Welcome banner */}
         <div className="mb-6 lg:mb-8">
-          <h2 className="text-xl lg:text-2xl font-bold text-slate-800 mb-1">欢迎，{club.contactName}</h2>
-          <p className="text-sm text-slate-500">请选择一个赛事以继续报名和管理</p>
+          <h2 className="text-xl lg:text-2xl font-bold text-foreground mb-1">欢迎，{club.contactName}</h2>
+          <p className="text-sm text-muted-foreground">请选择一个赛事以继续报名和管理</p>
         </div>
 
         {/* Search */}
         {competitions.length > 6 && (
           <div className="relative mb-6">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="搜索赛事名称或地点..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pl-10 bg-white"
+              className="pl-10 bg-card"
             />
           </div>
         )}
 
         {filtered.length === 0 && (
           <div className="text-center py-16">
-            <Trophy className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-            <p className="text-slate-400 text-sm">
+            <Trophy className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+            <p className="text-muted-foreground text-sm">
               {search ? '没有匹配的赛事' : '暂无可选赛事'}
             </p>
             {search && (
@@ -143,7 +143,7 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
           <div className="mb-8">
             <div className="flex items-center gap-2 mb-3">
               <div className="w-2 h-2 rounded-full bg-green-500" />
-              <h3 className="text-sm font-semibold text-slate-600">可报名赛事</h3>
+              <h3 className="text-sm font-semibold text-muted-foreground">可报名赛事</h3>
               <Badge variant="secondary" className="text-[11px]">{openComps.length}</Badge>
             </div>
             <div className="grid gap-3">
@@ -158,8 +158,8 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
         {otherComps.length > 0 && (
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-2 h-2 rounded-full bg-slate-400" />
-              <h3 className="text-sm font-semibold text-slate-600">其他赛事</h3>
+              <div className="w-2 h-2 rounded-full bg-muted" />
+              <h3 className="text-sm font-semibold text-muted-foreground">其他赛事</h3>
               <Badge variant="secondary" className="text-[11px]">{otherComps.length}</Badge>
             </div>
             <div className="grid gap-3">
@@ -188,7 +188,7 @@ function CompetitionCard({ competition: c, onSelect }: { competition: Competitio
     <Card
       className={`
         p-4 lg:p-5 cursor-pointer transition-all duration-200 group
-        hover:shadow-md hover:border-blue-200
+        hover:shadow-md hover:border-primary/30
         ${isOpen ? 'border-green-200 bg-gradient-to-r from-white to-green-50/30' : ''}
       `}
       onClick={onSelect}
@@ -196,7 +196,7 @@ function CompetitionCard({ competition: c, onSelect }: { competition: Competitio
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
-            <h4 className="font-semibold text-sm lg:text-base text-slate-800 group-hover:text-blue-600 transition-colors truncate">
+            <h4 className="font-semibold text-sm lg:text-base text-foreground group-hover:text-primary transition-colors truncate">
               {c.name}
             </h4>
             <Badge className={`text-[11px] px-1.5 py-0 border ${st.cls}`}>
@@ -204,7 +204,7 @@ function CompetitionCard({ competition: c, onSelect }: { competition: Competitio
             </Badge>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {c.venue && (
               <span className="flex items-center gap-1">
                 <MapPin className="w-3 h-3" />
@@ -224,12 +224,12 @@ function CompetitionCard({ competition: c, onSelect }: { competition: Competitio
           </div>
 
           {/* Competition ID */}
-          <p className="text-[11px] text-slate-400 mt-1.5 font-mono">
+          <p className="text-[11px] text-muted-foreground mt-1.5 font-mono">
             ID: {c.id}
           </p>
 
           {c.subtitle && (
-            <p className="text-xs text-slate-400 mt-1 line-clamp-1">{c.subtitle}</p>
+            <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{c.subtitle}</p>
           )}
         </div>
 
@@ -238,7 +238,7 @@ function CompetitionCard({ competition: c, onSelect }: { competition: Competitio
             w-8 h-8 rounded-full flex items-center justify-center transition-all
             ${isOpen
               ? 'bg-green-100 text-green-600 group-hover:bg-green-200 group-hover:scale-110'
-              : 'bg-slate-100 text-slate-400 group-hover:bg-blue-50 group-hover:text-blue-500'
+              : 'bg-muted text-muted-foreground group-hover:bg-primary/5 group-hover:text-primary'
             }
           `}>
             <ChevronRight className="w-4 h-4" />

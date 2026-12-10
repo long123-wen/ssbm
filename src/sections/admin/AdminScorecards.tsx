@@ -56,29 +56,29 @@ export default function AdminScorecards({ competitionId }: { competitionId: stri
     <div className="p-4 sm:p-6 max-w-4xl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-800">计分表数据</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">导入已发布的出场顺序，供用户自助查询和生成打印版计分表。</p>
+          <h2 className="text-lg sm:text-xl font-bold text-foreground">计分表数据</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">导入已发布的出场顺序，供用户自助查询和生成打印版计分表。</p>
         </div>
-        <Button onClick={handleImport} disabled={importing || loading || unpublishing} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white">
+        <Button onClick={handleImport} disabled={importing || loading || unpublishing} className="gap-2 bg-primary hover:bg-primary text-white">
           {importing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
           {importing ? '导入中...' : '导入当前出场顺序'}
         </Button>
       </div>
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-blue-600" />当前计分表数据版本</CardTitle></CardHeader>
+      <Card className="border-border shadow-sm">
+        <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-primary" />当前计分表数据版本</CardTitle></CardHeader>
         <CardContent>
-          {loading ? <div className="py-8 text-center text-sm text-slate-400">正在读取...</div> : current ? (
+          {loading ? <div className="py-8 text-center text-sm text-muted-foreground">正在读取...</div> : current ? (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="rounded-lg bg-slate-50 p-3"><div className="text-xs text-slate-500">出场顺序版本</div><div className="text-xl font-bold text-slate-800 mt-1">第 {String(current.source_order_book_version || '-')} 版</div></div>
-                <div className="rounded-lg bg-slate-50 p-3"><div className="text-xs text-slate-500">计分表记录</div><div className="text-xl font-bold text-slate-800 mt-1">{String(current.entry_count || 0)} 条</div></div>
-                <div className="rounded-lg bg-slate-50 p-3"><div className="text-xs text-slate-500">导入时间</div><div className="text-sm font-semibold text-slate-700 mt-2">{current.imported_at ? new Date(String(current.imported_at)).toLocaleString() : '-'}</div></div>
+                <div className="rounded-lg bg-muted p-3"><div className="text-xs text-muted-foreground">出场顺序版本</div><div className="text-xl font-bold text-foreground mt-1">第 {String(current.source_order_book_version || '-')} 版</div></div>
+                <div className="rounded-lg bg-muted p-3"><div className="text-xs text-muted-foreground">计分表记录</div><div className="text-xl font-bold text-foreground mt-1">{String(current.entry_count || 0)} 条</div></div>
+                <div className="rounded-lg bg-muted p-3"><div className="text-xs text-muted-foreground">导入时间</div><div className="text-sm font-semibold text-foreground mt-2">{current.imported_at ? new Date(String(current.imported_at)).toLocaleString() : '-'}</div></div>
                 <div className="rounded-lg bg-emerald-50 p-3"><div className="text-xs text-emerald-600">状态</div><div className="text-sm font-semibold text-emerald-700 mt-2 flex items-center gap-1"><CheckCircle2 className="w-4 h-4" />已发布</div></div>
               </div>
-              <div className="mt-4 pt-4 border-t border-slate-100 flex justify-end">
+              <div className="mt-4 pt-4 border-t border-border flex justify-end">
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={unpublishing} className="gap-2 text-slate-600 hover:text-red-600 hover:border-red-300">
+                    <Button variant="outline" size="sm" disabled={unpublishing} className="gap-2 text-muted-foreground hover:text-red-600 hover:border-red-300">
                       <Power className="w-4 h-4" />取消发布
                     </Button>
                   </AlertDialogTrigger>
@@ -100,7 +100,7 @@ export default function AdminScorecards({ competitionId }: { competitionId: stri
                 </AlertDialog>
               </div>
             </>
-          ) : <div className="py-10 text-center text-sm text-slate-400">尚未导入出场顺序，请先在“出场顺序”页面生成并发布，然后点击上方按钮。</div>}
+          ) : <div className="py-10 text-center text-sm text-muted-foreground">尚未导入出场顺序，请先在“出场顺序”页面生成并发布，然后点击上方按钮。</div>}
         </CardContent>
       </Card>
     </div>

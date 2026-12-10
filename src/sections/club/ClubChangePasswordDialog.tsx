@@ -105,7 +105,7 @@ export default function ClubChangePasswordDialog({ open, onOpenChange, onChanged
               <button
                 type="button"
                 onClick={() => setShowCurrent(v => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground transition-colors"
                 aria-label={showCurrent ? '隐藏密码' : '显示密码'}
                 tabIndex={-1}
               >
@@ -131,7 +131,7 @@ export default function ClubChangePasswordDialog({ open, onOpenChange, onChanged
               <button
                 type="button"
                 onClick={() => setShowNew(v => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground transition-colors"
                 aria-label={showNew ? '隐藏密码' : '显示密码'}
                 tabIndex={-1}
               >
@@ -158,7 +158,7 @@ export default function ClubChangePasswordDialog({ open, onOpenChange, onChanged
               <button
                 type="button"
                 onClick={() => setShowConfirm(v => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground transition-colors"
                 aria-label={showConfirm ? '隐藏密码' : '显示密码'}
                 tabIndex={-1}
               >

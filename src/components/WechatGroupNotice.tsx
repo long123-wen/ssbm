@@ -30,11 +30,11 @@ export function WechatGroupDialog({ open, onOpenChange }: DialogProps) {
           </DialogTitle>
         </DialogHeader>
         <div className="flex flex-col items-center gap-3 py-1">
-          <div className="w-56 h-56 rounded-xl border border-slate-200 bg-white p-2 flex items-center justify-center">
+          <div className="w-56 h-56 rounded-xl border border-border bg-card p-2 flex items-center justify-center">
             <img src={src} alt="微信群二维码" className="w-full h-full object-contain" />
           </div>
-          <p className="text-sm font-medium text-slate-800">{title}</p>
-          <p className="text-xs text-slate-500 text-center leading-relaxed">
+          <p className="text-sm font-medium text-foreground">{title}</p>
+          <p className="text-xs text-muted-foreground text-center leading-relaxed">
             请用微信「扫一扫」识别二维码。二维码如有有效期，以图片提示为准；失效后请联系管理员更换。
           </p>
         </div>
@@ -66,7 +66,7 @@ export function WechatGroupBanner() {
         onClick={() => setOpen(true)}
         className="w-full text-left mx-4 sm:mx-6 mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 sm:p-4 flex items-center gap-3 hover:bg-emerald-50 hover:border-emerald-300 transition-colors"
       >
-        <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl border border-emerald-200 bg-white p-1 flex items-center justify-center">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl border border-emerald-200 bg-card p-1 flex items-center justify-center">
           <img src={src} alt="微信群二维码" className="w-full h-full object-contain" />
         </div>
         <div className="min-w-0 flex-1">

@@ -390,7 +390,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         if (isEventFirst) {
           if (sgIdx === 0 && idx === 0) {
             cells.push(
-              <td key="event" className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium"
+              <td key="event" className="px-3 py-2 text-foreground text-sm text-center align-middle font-medium"
                 rowSpan={group.totalRows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
                 {group.title}
               </td>,
@@ -398,7 +398,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
           }
           if (blockCursor === 0) {
             cells.push(
-              <td key="age" className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium"
+              <td key="age" className="px-3 py-2 text-foreground text-sm text-center align-middle font-medium"
                 rowSpan={block.rows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
                 {sg.ageGroup}
               </td>,
@@ -407,7 +407,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         } else {
           if (blockCursor === 0) {
             cells.push(
-              <td key="event" className="px-3 py-2 text-slate-700 text-sm text-center align-middle font-medium"
+              <td key="event" className="px-3 py-2 text-foreground text-sm text-center align-middle font-medium"
                 rowSpan={block.rows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
                 {sg.eventName}
               </td>,
@@ -415,7 +415,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
           }
           if (sgIdx === 0 && idx === 0) {
             cells.push(
-              <td key="age" className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
+              <td key="age" className="px-3 py-2 text-foreground text-sm text-center align-middle"
                 rowSpan={group.totalRows} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
                 {group.title}
               </td>,
@@ -424,7 +424,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         }
         if (idx === 0) {
           cells.push(
-            <td key="gender" className="px-3 py-2 text-slate-700 text-sm text-center align-middle"
+            <td key="gender" className="px-3 py-2 text-foreground text-sm text-center align-middle"
               rowSpan={sgRowCount} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
               {sg.gender}
             </td>,
@@ -432,15 +432,15 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         }
         cells.push(
           <td key="session" className="px-3 py-2 text-center" style={{ border: '1px solid #000000' }}>
-            <span className="inline-flex items-center justify-center bg-blue-50 text-blue-700 border border-blue-200 font-mono text-xs px-2 leading-none h-[22px] rounded">
+            <span className="inline-flex items-center justify-center bg-primary/5 text-primary border border-primary/25 font-mono text-xs px-2 leading-none h-[22px] rounded">
               {e.sessionLabel}
             </span>
           </td>,
-          <td key="unit" className="px-3 py-2 text-slate-800 text-sm" style={{ border: '1px solid #000000' }}>{getUnitName(e)}</td>,
-          <td key="athletes" className="px-3 py-2 text-slate-700 text-sm" style={{ border: '1px solid #000000' }}>{e.athletes.join('、')}</td>,
+          <td key="unit" className="px-3 py-2 text-foreground text-sm" style={{ border: '1px solid #000000' }}>{getUnitName(e)}</td>,
+          <td key="athletes" className="px-3 py-2 text-foreground text-sm" style={{ border: '1px solid #000000' }}>{e.athletes.join('、')}</td>,
         );
         rows.push(
-          <tr key={e.id} className="hover:bg-slate-50" style={{ borderCollapse: 'collapse' }}>
+          <tr key={e.id} className="hover:bg-muted" style={{ borderCollapse: 'collapse' }}>
             {cells}
           </tr>,
         );
@@ -468,38 +468,38 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
     <div className="p-4 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-800">出场顺序表</h2>
-          <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
+          <h2 className="text-lg sm:text-xl font-bold text-foreground">出场顺序表</h2>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">
             场地分配算法：{config ? config.sortDimensions.map(d => DIM_LABELS[d] || d).join(' → ') : '项目 → 年龄分组 → 性别分组 → 场次-场地编号'}
-            <span className="text-blue-500"> · 可在「编排设置」中调节</span>
+            <span className="text-primary"> · 可在「编排设置」中调节</span>
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
           {generated && (
             <>
-              <Button variant="outline" onClick={handleExportExcel} className="gap-1.5 text-slate-600">
+              <Button variant="outline" onClick={handleExportExcel} className="gap-1.5 text-muted-foreground">
                 <Download className="w-4 h-4" />Excel
               </Button>
-              <Button variant="outline" onClick={() => setShowExcelPreview(true)} className="gap-1.5 text-slate-600">
+              <Button variant="outline" onClick={() => setShowExcelPreview(true)} className="gap-1.5 text-muted-foreground">
                 <Eye className="w-4 h-4" />Excel预览
               </Button>
-              <Button variant="outline" onClick={() => handleExportPdf(true)} className="gap-1.5 text-slate-600">
+              <Button variant="outline" onClick={() => handleExportPdf(true)} className="gap-1.5 text-muted-foreground">
                 <Eye className="w-4 h-4" />PDF预览
               </Button>
-              <Button variant="outline" onClick={() => handleExportPdf(false)} disabled={exportingPdf} className="gap-1.5 text-slate-600">
+              <Button variant="outline" onClick={() => handleExportPdf(false)} disabled={exportingPdf} className="gap-1.5 text-muted-foreground">
                 <Printer className="w-4 h-4" />{exportingPdf ? '导出中...' : 'PDF导出'}
               </Button>
             </>
           )}
           {generated && (
-            <Button variant="outline" onClick={openAdjust} className="gap-1.5 text-slate-600 border-amber-300 text-amber-700 hover:bg-amber-50">
+            <Button variant="outline" onClick={openAdjust} className="gap-1.5 text-muted-foreground border-amber-300 text-amber-700 hover:bg-amber-50">
               <GripVertical className="w-4 h-4" />人工调整
             </Button>
           )}
-          <Button variant="outline" onClick={() => setShowConfig(true)} className="gap-1.5 text-slate-600">
+          <Button variant="outline" onClick={() => setShowConfig(true)} className="gap-1.5 text-muted-foreground">
             <Settings2 className="w-4 h-4" />编排设置
           </Button>
-          <Button onClick={handleGenerate} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+          <Button onClick={handleGenerate} className="bg-primary hover:bg-primary text-white gap-1.5">
             <FileText className="w-4 h-4" />{generated ? '重新生成' : '生成出场顺序表'}
           </Button>
         </div>
@@ -508,8 +508,8 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
       {/* 场地数配置 & 统计 */}
       <div className="mb-5 flex flex-wrap items-end gap-4">
         <div className="flex items-center gap-2">
-          <Label className="text-sm text-slate-600 whitespace-nowrap">
-            <MapPin className="w-3.5 h-3.5 inline mr-1 text-slate-400" />
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">
+            <MapPin className="w-3.5 h-3.5 inline mr-1 text-muted-foreground" />
             比赛场地数：
           </Label>
           <Input
@@ -522,60 +522,60 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
           />
         </div>
         {competitionId && (
-          <span className="text-sm text-slate-500">
-            已确认报名：<strong className="text-slate-700">{confirmedCount}</strong> 条
+          <span className="text-sm text-muted-foreground">
+            已确认报名：<strong className="text-foreground">{confirmedCount}</strong> 条
           </span>
         )}
         {generated && (
           <>
-            <span className="text-sm text-slate-400">|</span>
-            <span className="text-sm text-slate-500">
-              共 <strong className="text-slate-700">{totalSessions}</strong> 个场次
-              · <strong className="text-slate-700">{eventCount}</strong> 个项目
-              · <strong className="text-slate-700">{entries.length}</strong> 条记录
+            <span className="text-sm text-muted-foreground">|</span>
+            <span className="text-sm text-muted-foreground">
+              共 <strong className="text-foreground">{totalSessions}</strong> 个场次
+              · <strong className="text-foreground">{eventCount}</strong> 个项目
+              · <strong className="text-foreground">{entries.length}</strong> 条记录
             </span>
           </>
         )}
       </div>
 
       {!generated ? (
-        <div className="text-center py-24 text-slate-400 bg-white rounded-xl border border-dashed border-slate-200">
+        <div className="text-center py-24 text-muted-foreground bg-card rounded-xl border border-dashed border-border">
           <FileText className="w-14 h-14 mx-auto mb-4 opacity-25" />
           <p className="text-base">点击「生成出场顺序表」自动编排</p>
-          <p className="text-sm mt-2 text-slate-400">
+          <p className="text-sm mt-2 text-muted-foreground">
             编排规则：{config ? config.sortDimensions.map(d => DIM_LABELS[d] || d).join(' → ') : '项目顺序 → 年龄分组 → 性别分组'} → {venueCount}场地分配
           </p>
         </div>
       ) : (
         <>
           {/* 在线预览 */}
-          <div ref={printRef} className="bg-white rounded-xl shadow-sm overflow-hidden" id="orderbook-preview">
-            <div className="px-5 py-4 border-b border-slate-200">
-              <h3 className="text-lg font-bold text-slate-800 text-center">
+          <div ref={printRef} className="bg-card rounded-xl shadow-sm overflow-hidden" id="orderbook-preview">
+            <div className="px-5 py-4 border-b border-border">
+              <h3 className="text-lg font-bold text-foreground text-center">
                 {comp?.name} — 出场顺序表
               </h3>
-              <p className="text-sm text-slate-500 text-center mt-1">
+              <p className="text-sm text-muted-foreground text-center mt-1">
                 {venueCount} 个比赛场地 · 共 {totalSessions} 场次
               </p>
             </div>
             <div className="space-y-0">
               {tableData.map(group => (
-                <div key={group.title} className="border-b border-slate-200 last:border-0">
+                <div key={group.title} className="border-b border-border last:border-0">
                   {/* 分组标题跟随第一排序维度：规则1显示年龄组，规则2显示比赛项目名 */}
-                  <div className="px-5 py-2.5 bg-blue-600 text-white flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-blue-200" />
+                  <div className="px-5 py-2.5 bg-primary text-white flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-primary" />
                     <span className="font-semibold text-sm">{group.title}</span>
-                    <Badge className="bg-white/20 text-white border-0 text-xs ml-auto">
+                    <Badge className="bg-card/20 text-white border-0 text-xs ml-auto">
                       {group.totalRows} 条
                     </Badge>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm border-collapse" style={{ borderCollapse: 'collapse' }}>
-                      <thead className="bg-slate-50" style={{ borderCollapse: 'collapse' }}>
+                      <thead className="bg-muted" style={{ borderCollapse: 'collapse' }}>
                         <tr>
                           {tableHeaders.map((label, idx) => (
                             <th key={label}
-                              className={`text-center px-3 py-2 text-slate-600 font-medium text-xs ${headerWidths[idx]}`}
+                              className={`text-center px-3 py-2 text-muted-foreground font-medium text-xs ${headerWidths[idx]}`}
                               style={{ border: '1px solid #000000' }}>
                               {label}
                             </th>
@@ -597,15 +597,15 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         <DialogContent className="w-[calc(100vw-2rem)] max-w-4xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Printer className="w-5 h-5 text-blue-600" />
+              <Printer className="w-5 h-5 text-primary" />
               PDF 预览 — {comp?.name} 出场顺序表
             </DialogTitle>
           </DialogHeader>
           <div className="flex-1 min-h-0">
             {pdfPreviewUrl ? (
-              <iframe src={pdfPreviewUrl} className="w-full h-[75vh] border border-slate-200 rounded-lg" />
+              <iframe src={pdfPreviewUrl} className="w-full h-[75vh] border border-border rounded-lg" />
             ) : (
-              <div className="text-center py-20 text-slate-400">正在生成预览...</div>
+              <div className="text-center py-20 text-muted-foreground">正在生成预览...</div>
             )}
           </div>
         </DialogContent>
@@ -622,10 +622,10 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
           </DialogHeader>
           <div className="flex-1 overflow-auto min-h-0">
             <table className="w-full text-sm border-collapse" style={{ borderCollapse: 'collapse' }}>
-              <thead className="bg-slate-50 sticky top-0 z-10">
+              <thead className="bg-muted sticky top-0 z-10">
                 <tr>
                   {tableHeaders.map(label => (
-                    <th key={label} className="text-center px-3 py-2.5 text-slate-700 font-semibold text-xs"
+                    <th key={label} className="text-center px-3 py-2.5 text-foreground font-semibold text-xs"
                       style={{ border: '1px solid #000000' }}>
                       {label}
                     </th>
@@ -645,59 +645,59 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
         <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl max-h-[88vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Settings2 className="w-5 h-5 text-blue-600" />
+              <Settings2 className="w-5 h-5 text-primary" />
               编排设置 — 调节场地分配算法
             </DialogTitle>
           </DialogHeader>
           <div className="flex-1 overflow-auto min-h-0 space-y-5 px-1">
             {/* 快捷预设规则 */}
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 space-y-2">
+            <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-blue-700">快捷预设规则</span>
-                <span className="text-xs text-slate-400">点选后仍可微调下方顺序，记得保存</span>
+                <span className="text-sm font-semibold text-primary">快捷预设规则</span>
+                <span className="text-xs text-muted-foreground">点选后仍可微调下方顺序，记得保存</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button type="button" onClick={() => {
                   setConfig(c => c ? { ...c, sortDimensions: ['age', 'event', 'gender'], genderOrder: ['male', 'female', 'mixed'] } : c);
                   toast.success('已应用规则1：年龄组（U6→U9→…）→ 项目顺序 → 性别（男→女→混合）');
-                }} className="text-left rounded-lg border border-blue-300 bg-white px-3 py-2 hover:bg-blue-100 transition-colors">
-                  <div className="text-xs font-semibold text-blue-700">规则1 · 年龄优先</div>
-                  <div className="text-xs text-slate-600 mt-0.5">年龄组（U6→U9→…）→ 组内所有项目 → 性别（男→女→混合）</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">先排完 U6 的所有项目，再排 U9，依此类推</div>
+                }} className="text-left rounded-lg border border-primary/40 bg-card px-3 py-2 hover:bg-primary/10 transition-colors">
+                  <div className="text-xs font-semibold text-primary">规则1 · 年龄优先</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">年龄组（U6→U9→…）→ 组内所有项目 → 性别（男→女→混合）</div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">先排完 U6 的所有项目，再排 U9，依此类推</div>
                 </button>
                 <button type="button" onClick={() => {
                   setConfig(c => c ? { ...c, sortDimensions: ['event', 'age', 'gender'], genderOrder: ['male', 'female', 'mixed'] } : c);
                   toast.success('已应用规则2：项目顺序 → 年龄组（U6→U18）→ 性别（男→女→混合）');
-                }} className="text-left rounded-lg border border-blue-300 bg-white px-3 py-2 hover:bg-blue-100 transition-colors">
-                  <div className="text-xs font-semibold text-blue-700">规则2 · 项目优先</div>
-                  <div className="text-xs text-slate-600 mt-0.5">项目顺序 → 年龄组（小到大 U6→U18）→ 性别（男→女→混合）</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">先按项目排，同一项目内年龄从小到大</div>
+                }} className="text-left rounded-lg border border-primary/40 bg-card px-3 py-2 hover:bg-primary/10 transition-colors">
+                  <div className="text-xs font-semibold text-primary">规则2 · 项目优先</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">项目顺序 → 年龄组（小到大 U6→U18）→ 性别（男→女→混合）</div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">先按项目排，同一项目内年龄从小到大</div>
                 </button>
               </div>
             </div>
 
             {/* 场地数 */}
             <div className="flex items-center gap-3">
-              <Label className="text-sm text-slate-600 whitespace-nowrap">比赛场地数：</Label>
+              <Label className="text-sm text-muted-foreground whitespace-nowrap">比赛场地数：</Label>
               <Input type="number" min={1} max={100} value={venueCount}
                 onChange={e => setVenueCount(Math.max(1, Math.min(100, +e.target.value || 1)))}
                 className="w-20 h-8 text-sm" />
-              <span className="text-xs text-slate-400">计数赛按此数量轮询分配场地</span>
+              <span className="text-xs text-muted-foreground">计数赛按此数量轮询分配场地</span>
             </div>
 
             {/* 排序维度顺序 */}
             <div>
-              <h4 className="text-sm font-semibold text-slate-700 mb-2">① 排序维度优先级（从上到下依次生效）</h4>
+              <h4 className="text-sm font-semibold text-foreground mb-2">① 排序维度优先级（从上到下依次生效）</h4>
               <div className="space-y-1.5">
                 {(config?.sortDimensions || []).map((d, i) => (
-                  <div key={d} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                    <span className="text-xs font-mono text-slate-400 w-5">{i + 1}</span>
-                    <GripVertical className="w-4 h-4 text-slate-300" />
-                    <span className="text-sm text-slate-700 flex-1">{DIM_LABELS[d] || d}</span>
+                  <div key={d} className="flex items-center gap-2 bg-muted border border-border rounded-lg px-3 py-2">
+                    <span className="text-xs font-mono text-muted-foreground w-5">{i + 1}</span>
+                    <GripVertical className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm text-foreground flex-1">{DIM_LABELS[d] || d}</span>
                     <button type="button" onClick={() => setConfig(c => c ? { ...c, sortDimensions: moveItem(c.sortDimensions, i, -1) } : c)}
-                      disabled={i === 0} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4 text-slate-500" /></button>
+                      disabled={i === 0} className="p-1 rounded hover:bg-muted disabled:opacity-30"><ArrowUp className="w-4 h-4 text-muted-foreground" /></button>
                     <button type="button" onClick={() => setConfig(c => c ? { ...c, sortDimensions: moveItem(c.sortDimensions, i, 1) } : c)}
-                      disabled={i === (config?.sortDimensions.length || 0) - 1} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4 text-slate-500" /></button>
+                      disabled={i === (config?.sortDimensions.length || 0) - 1} className="p-1 rounded hover:bg-muted disabled:opacity-30"><ArrowDown className="w-4 h-4 text-muted-foreground" /></button>
                   </div>
                 ))}
               </div>
@@ -705,17 +705,17 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
 
             {/* 性别顺序 */}
             <div>
-              <h4 className="text-sm font-semibold text-slate-700 mb-2">② 性别出场顺序</h4>
+              <h4 className="text-sm font-semibold text-foreground mb-2">② 性别出场顺序</h4>
               <div className="space-y-1.5">
                 {(config?.genderOrder || []).map((g, i) => (
-                  <div key={g} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                    <span className="text-xs font-mono text-slate-400 w-5">{i + 1}</span>
-                    <GripVertical className="w-4 h-4 text-slate-300" />
-                    <span className="text-sm text-slate-700 flex-1">{GENDER_LABELS[g] || g}</span>
+                  <div key={g} className="flex items-center gap-2 bg-muted border border-border rounded-lg px-3 py-2">
+                    <span className="text-xs font-mono text-muted-foreground w-5">{i + 1}</span>
+                    <GripVertical className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm text-foreground flex-1">{GENDER_LABELS[g] || g}</span>
                     <button type="button" onClick={() => setConfig(c => c ? { ...c, genderOrder: moveItem(c.genderOrder, i, -1) } : c)}
-                      disabled={i === 0} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4 text-slate-500" /></button>
+                      disabled={i === 0} className="p-1 rounded hover:bg-muted disabled:opacity-30"><ArrowUp className="w-4 h-4 text-muted-foreground" /></button>
                     <button type="button" onClick={() => setConfig(c => c ? { ...c, genderOrder: moveItem(c.genderOrder, i, 1) } : c)}
-                      disabled={i === (config?.genderOrder.length || 0) - 1} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4 text-slate-500" /></button>
+                      disabled={i === (config?.genderOrder.length || 0) - 1} className="p-1 rounded hover:bg-muted disabled:opacity-30"><ArrowDown className="w-4 h-4 text-muted-foreground" /></button>
                   </div>
                 ))}
               </div>
@@ -723,35 +723,35 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
 
             {/* 项目顺序 */}
             <div>
-              <h4 className="text-sm font-semibold text-slate-700 mb-2">③ 项目出场顺序</h4>
-              <p className="text-xs text-slate-400 mb-2">「项目顺序」在上方维度优先级中的位置决定其生效层级，排第几位就在第几层生效。</p>
+              <h4 className="text-sm font-semibold text-foreground mb-2">③ 项目出场顺序</h4>
+              <p className="text-xs text-muted-foreground mb-2">「项目顺序」在上方维度优先级中的位置决定其生效层级，排第几位就在第几层生效。</p>
               <div className="space-y-1.5 max-h-56 overflow-auto">
                 {(config?.eventOrder || []).map((eid, i) => (
-                  <div key={eid} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                    <span className="text-xs font-mono text-slate-400 w-5">{i + 1}</span>
-                    <GripVertical className="w-4 h-4 text-slate-300" />
-                    <span className="text-sm text-slate-700 flex-1 truncate">{projectList.find(p => p.id === eid)?.name || eid}</span>
+                  <div key={eid} className="flex items-center gap-2 bg-muted border border-border rounded-lg px-3 py-2">
+                    <span className="text-xs font-mono text-muted-foreground w-5">{i + 1}</span>
+                    <GripVertical className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm text-foreground flex-1 truncate">{projectList.find(p => p.id === eid)?.name || eid}</span>
                     <button type="button" onClick={() => setConfig(c => c ? { ...c, eventOrder: moveItem(c.eventOrder, i, -1) } : c)}
-                      disabled={i === 0} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4 text-slate-500" /></button>
+                      disabled={i === 0} className="p-1 rounded hover:bg-muted disabled:opacity-30"><ArrowUp className="w-4 h-4 text-muted-foreground" /></button>
                     <button type="button" onClick={() => setConfig(c => c ? { ...c, eventOrder: moveItem(c.eventOrder, i, 1) } : c)}
-                      disabled={i === (config?.eventOrder.length || 0) - 1} className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4 text-slate-500" /></button>
+                      disabled={i === (config?.eventOrder.length || 0) - 1} className="p-1 rounded hover:bg-muted disabled:opacity-30"><ArrowDown className="w-4 h-4 text-muted-foreground" /></button>
                   </div>
                 ))}
-                {!config?.eventOrder.length && <p className="text-xs text-slate-400 py-2">当前使用系统默认项目顺序（生成出场顺序表后自动载入）</p>}
+                {!config?.eventOrder.length && <p className="text-xs text-muted-foreground py-2">当前使用系统默认项目顺序（生成出场顺序表后自动载入）</p>}
               </div>
             </div>
 
             {/* ④ 每个项目使用的场地数 */}
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <h4 className="text-sm font-semibold text-slate-700">④ 各项目场地数</h4>
+                <h4 className="text-sm font-semibold text-foreground">④ 各项目场地数</h4>
                 <button type="button"
                   onClick={() => setConfig(c => c ? { ...c, eventVenues: {} } : c)}
-                  className="text-xs text-blue-600 hover:text-blue-800 hover:underline">
+                  className="text-xs text-primary hover:text-primary hover:underline">
                   全部恢复默认
                 </button>
               </div>
-              <p className="text-xs text-slate-400 mb-2">
+              <p className="text-xs text-muted-foreground mb-2">
                 每个项目都可自由指定并行场地数（1-100）。计数赛默认用上方全局「比赛场地数」；
                 花样赛 / 规定赛 / 民族跳绳操默认 1 场地（一场次一人/一组）。改动后点「保存配置」并「重新生成」生效。
               </p>
@@ -761,8 +761,8 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                   const override = config?.eventVenues?.[p.id];
                   const defaultValue = isCount ? venueCount : 1;
                   return (
-                    <div key={p.id} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                      <span className="text-sm text-slate-700 flex-1 truncate" title={p.name}>{p.name}</span>
+                    <div key={p.id} className="flex items-center gap-2 bg-muted border border-border rounded-lg px-3 py-2">
+                      <span className="text-sm text-foreground flex-1 truncate" title={p.name}>{p.name}</span>
                       {!isCount && <Badge className="bg-purple-50 text-purple-600 border-purple-200 text-[10px]">{p.category || '非计数赛'}</Badge>}
                       <Input type="number" min={1} max={100}
                         value={override ?? defaultValue}
@@ -774,7 +774,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                     </div>
                   );
                 })}
-                {!projectList.length && <p className="text-xs text-slate-400 py-2">当前赛事暂无项目</p>}
+                {!projectList.length && <p className="text-xs text-muted-foreground py-2">当前赛事暂无项目</p>}
               </div>
             </div>
           </div>
@@ -794,7 +794,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               } catch (error: any) {
                 toast.error(`保存失败：${error?.message || '请稍后重试'}`);
               } finally { setSavingConfig(false); }
-            }} disabled={savingConfig} className="bg-blue-600 text-white gap-1.5">
+            }} disabled={savingConfig} className="bg-primary text-white gap-1.5">
               <Save className="w-4 h-4" />{savingConfig ? '保存中...' : '保存配置'}
             </Button>
           </div>
@@ -809,11 +809,11 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               <GripVertical className="w-5 h-5 text-amber-600" />
               人工调整出场顺序 — {draftAdjust.length} 条
             </DialogTitle>
-            <p className="text-xs text-slate-400">上移/下移改变出场先后；直接修改场次、场地可重新分配。保存后 Excel/PDF 导出同步更新。</p>
+            <p className="text-xs text-muted-foreground">上移/下移改变出场先后；直接修改场次、场地可重新分配。保存后 Excel/PDF 导出同步更新。</p>
           </DialogHeader>
-          <div className="flex-1 overflow-auto min-h-0 border border-slate-200 rounded-lg">
+          <div className="flex-1 overflow-auto min-h-0 border border-border rounded-lg">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 sticky top-0 z-10 text-xs text-slate-600">
+              <thead className="bg-muted sticky top-0 z-10 text-xs text-muted-foreground">
                 <tr>
                   <th className="px-2 py-2 w-10">#</th>
                   <th className="px-2 py-2 text-left">项目</th>
@@ -825,10 +825,10 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               </thead>
               <tbody>
                 {draftAdjust.map((e, i) => (
-                  <tr key={e.id} className="border-t border-slate-100 hover:bg-slate-50/60">
-                    <td className="px-2 py-1.5 text-center text-slate-400 font-mono">{i + 1}</td>
-                    <td className="px-2 py-1.5 text-slate-700 truncate max-w-[220px]" title={e.eventName}>{e.eventName}</td>
-                    <td className="px-2 py-1.5 text-slate-700 truncate max-w-[200px]">{getUnitName(e)}</td>
+                  <tr key={e.id} className="border-t border-border hover:bg-muted/60">
+                    <td className="px-2 py-1.5 text-center text-muted-foreground font-mono">{i + 1}</td>
+                    <td className="px-2 py-1.5 text-foreground truncate max-w-[220px]" title={e.eventName}>{e.eventName}</td>
+                    <td className="px-2 py-1.5 text-foreground truncate max-w-[200px]">{getUnitName(e)}</td>
                     <td className="px-2 py-1.5">
                       <Input type="number" min={1} max={10000} value={e.sessionNumber}
                         onChange={ev => setDraftAdjust(list => list.map((x, j) => j === i ? { ...x, sessionNumber: Math.max(1, +ev.target.value || 1) } : x))}
@@ -842,9 +842,9 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
                     <td className="px-2 py-1.5">
                       <div className="flex gap-0.5">
                         <button type="button" onClick={() => setDraftAdjust(list => moveItem(list, i, -1))} disabled={i === 0}
-                          className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowUp className="w-4 h-4 text-slate-500" /></button>
+                          className="p-1 rounded hover:bg-muted disabled:opacity-30"><ArrowUp className="w-4 h-4 text-muted-foreground" /></button>
                         <button type="button" onClick={() => setDraftAdjust(list => moveItem(list, i, 1))} disabled={i === draftAdjust.length - 1}
-                          className="p-1 rounded hover:bg-slate-200 disabled:opacity-30"><ArrowDown className="w-4 h-4 text-slate-500" /></button>
+                          className="p-1 rounded hover:bg-muted disabled:opacity-30"><ArrowDown className="w-4 h-4 text-muted-foreground" /></button>
                       </div>
                     </td>
                   </tr>

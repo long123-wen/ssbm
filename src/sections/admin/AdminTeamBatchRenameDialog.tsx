@@ -219,7 +219,7 @@ export default function AdminTeamBatchRenameDialog({
         <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl max-h-[92vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <PencilLine className="w-4 h-4 text-blue-600" />批量修改队伍名称
+              <PencilLine className="w-4 h-4 text-primary" />批量修改队伍名称
             </DialogTitle>
             <DialogDescription>
               队名会同步显示在「报名列表」和「出场顺序」里。可用「一键设为个人姓名」批量处理个人报名队伍，也可直接在下表逐条编辑后提交。
@@ -228,19 +228,19 @@ export default function AdminTeamBatchRenameDialog({
 
           {stage === 'loading' && (
             <div className="py-16 flex flex-col items-center gap-3">
-              <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-              <p className="text-sm text-slate-500">正在分析队伍与报名数据...</p>
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+              <p className="text-sm text-muted-foreground">正在分析队伍与报名数据...</p>
             </div>
           )}
 
           {stage === 'plan' && (
             <div className="flex-1 min-h-0 flex flex-col gap-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="gap-1 bg-slate-50">
+                <Badge variant="outline" className="gap-1 bg-muted">
                   <Users className="w-3 h-3" />共 {candidates.length} 支队伍
                 </Badge>
                 <Badge className="bg-amber-50 text-amber-700 border-amber-200">个人报名 {personalCount} 支</Badge>
-                <Badge className="bg-blue-50 text-blue-700 border-blue-200">待改名 {plan.length} 支</Badge>
+                <Badge className="bg-primary/5 text-primary border-primary/25">待改名 {plan.length} 支</Badge>
                 <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200">已选 {selected.size} 支</Badge>
               </div>
 
@@ -252,7 +252,7 @@ export default function AdminTeamBatchRenameDialog({
                   <Eraser className="w-3.5 h-3.5" />全部还原
                 </Button>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input className="pl-9 w-52" placeholder="搜索队名 / 单位名" value={keyword} onChange={e => setKeyword(e.target.value)} />
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setOnlyChanged(v => !v)} className="h-9">
@@ -260,19 +260,19 @@ export default function AdminTeamBatchRenameDialog({
                 </Button>
                 <Button variant="outline" size="sm" onClick={selectAll} className="h-9">全选</Button>
                 <Button variant="outline" size="sm" onClick={clearAll} className="h-9">清空</Button>
-                <Button variant="ghost" size="sm" onClick={load} className="h-9 gap-1.5 text-slate-500">
+                <Button variant="ghost" size="sm" onClick={load} className="h-9 gap-1.5 text-muted-foreground">
                   <RefreshCw className="w-3.5 h-3.5" />重新分析
                 </Button>
               </div>
 
               {visible.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground border border-dashed border-border rounded-xl">
                   没有需要改名的队伍 —— 队名已经是规范的了
                 </div>
               ) : (
-                <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-slate-200">
+                <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-border">
                   <table className="w-full text-xs min-w-[820px]">
-                    <thead className="bg-slate-50 sticky top-0 z-10">
+                    <thead className="bg-muted sticky top-0 z-10">
                       <tr>
                         <th className="px-3 py-2 w-10">
                           <Checkbox
@@ -280,18 +280,18 @@ export default function AdminTeamBatchRenameDialog({
                             onCheckedChange={(v) => (v ? selectAll() : clearAll())}
                           />
                         </th>
-                        <th className="px-3 py-2 text-left font-medium text-slate-500">当前队名</th>
-                        <th className="px-3 py-2 text-left font-medium text-slate-500">改为（可编辑）</th>
-                        <th className="px-3 py-2 text-left font-medium text-slate-500">报名</th>
-                        <th className="px-3 py-2 text-left font-medium text-slate-500">判定</th>
+                        <th className="px-3 py-2 text-left font-medium text-muted-foreground">当前队名</th>
+                        <th className="px-3 py-2 text-left font-medium text-muted-foreground">改为（可编辑）</th>
+                        <th className="px-3 py-2 text-left font-medium text-muted-foreground">报名</th>
+                        <th className="px-3 py-2 text-left font-medium text-muted-foreground">判定</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-border">
                       {visible.map(c => {
                         const current = names[c.teamId] ?? c.teamName;
                         const changed = current.trim() !== c.teamName.trim();
                         return (
-                          <tr key={c.teamId} className={selected.has(c.teamId) ? 'bg-blue-50/40' : ''}>
+                          <tr key={c.teamId} className={selected.has(c.teamId) ? 'bg-primary/5' : ''}>
                             <td className="px-3 py-2">
                               <Checkbox
                                 checked={selected.has(c.teamId)}
@@ -299,15 +299,15 @@ export default function AdminTeamBatchRenameDialog({
                                 onCheckedChange={() => toggle(c.teamId)}
                               />
                             </td>
-                            <td className="px-3 py-2 text-slate-700 font-medium whitespace-nowrap">{c.teamName}</td>
+                            <td className="px-3 py-2 text-foreground font-medium whitespace-nowrap">{c.teamName}</td>
                             <td className="px-3 py-2">
                               <Input
                                 value={current}
                                 onChange={(e) => setNames(prev => ({ ...prev, [c.teamId]: e.target.value }))}
-                                className={`h-8 text-xs ${changed ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'}`}
+                                className={`h-8 text-xs ${changed ? 'border-emerald-300 bg-emerald-50/40' : 'border-border'}`}
                               />
                             </td>
-                            <td className="px-3 py-2 text-slate-500 whitespace-nowrap">
+                            <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">
                               {c.athleteCount} 人 / {c.registrationCount} 项
                             </td>
                             <td className="px-3 py-2">
@@ -316,7 +316,7 @@ export default function AdminTeamBatchRenameDialog({
                                   <UserRound className="w-3.5 h-3.5 shrink-0" />{c.reason}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-slate-400 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 text-muted-foreground whitespace-nowrap">
                                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />{c.reason}
                                 </span>
                               )}
@@ -334,11 +334,11 @@ export default function AdminTeamBatchRenameDialog({
           {stage === 'saving' && (
             <div className="py-14 space-y-4">
               <div className="flex justify-center">
-                <Loader2 className="w-9 h-9 text-blue-500 animate-spin" />
+                <Loader2 className="w-9 h-9 text-primary animate-spin" />
               </div>
-              <p className="text-center text-sm font-medium text-slate-700">{progressText || '正在批量改名...'}</p>
+              <p className="text-center text-sm font-medium text-foreground">{progressText || '正在批量改名...'}</p>
               <Progress value={progress} className="w-full" />
-              <p className="text-center text-xs text-slate-400">请勿关闭窗口</p>
+              <p className="text-center text-xs text-muted-foreground">请勿关闭窗口</p>
             </div>
           )}
 
@@ -349,7 +349,7 @@ export default function AdminTeamBatchRenameDialog({
                 <Button
                   onClick={submit}
                   disabled={busy || !selectedItems.length}
-                  className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
+                  className="gap-1.5 bg-primary hover:bg-primary text-white"
                 >
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PencilLine className="w-4 h-4" />}
                   确认改名 {selectedItems.length} 支队伍

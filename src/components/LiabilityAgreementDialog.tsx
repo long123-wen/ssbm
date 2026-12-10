@@ -65,14 +65,14 @@ export default function LiabilityAgreementDialog({
       <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <FileText className="w-5 h-5 text-blue-600" />
+            <FileText className="w-5 h-5 text-primary" />
             自愿参赛安全承诺责任书
           </DialogTitle>
         </DialogHeader>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-5 text-[13px] leading-7 text-slate-700">
-          <h3 className="text-center text-base font-bold text-slate-900">{getAgreementTitle(competitionName)}</h3>
-          <h4 className="text-center text-sm font-semibold text-slate-800 mt-1 mb-4">{AGREEMENT_SUBTITLE}</h4>
+        <div className="bg-muted border border-border rounded-lg px-4 py-5 text-[13px] leading-7 text-foreground">
+          <h3 className="text-center text-base font-bold text-foreground">{getAgreementTitle(competitionName)}</h3>
+          <h4 className="text-center text-sm font-semibold text-foreground mt-1 mb-4">{AGREEMENT_SUBTITLE}</h4>
           <p className="mb-3">{getAgreementIntro(competitionName)}</p>
           {AGREEMENT_CLAUSES.map(clause => (
             <p key={clause.no} className="mb-2">{clause.no}、{clause.text}</p>
@@ -114,7 +114,7 @@ export default function LiabilityAgreementDialog({
               我已认真阅读并完全理解以上全部条款，代表本队伍自愿签署本责任书，并承担相应法律责任。
             </span>
           </label>
-          <p className="text-xs text-slate-400">本队签署一次即全队生效；签署记录将用于赛事备查。</p>
+          <p className="text-xs text-muted-foreground">本队签署一次即全队生效；签署记录将用于赛事备查。</p>
         </div>
 
         <DialogFooter>
@@ -122,7 +122,7 @@ export default function LiabilityAgreementDialog({
           <Button
             onClick={handleSign}
             disabled={submitting || !agreed || !signerName.trim()}
-            className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+            className="bg-primary hover:bg-primary text-white gap-1.5"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
             {submitting ? '签署中...' : '确认签署'}

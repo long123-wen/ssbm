@@ -46,22 +46,22 @@ function MultiSelect({ options, selected, onChange, placeholder, disabled }: {
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen(o => !o)}
-        className={`mt-1 w-full h-9 rounded-md border border-slate-200 bg-white text-sm px-2 text-left flex items-center justify-between gap-2 ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-emerald-400'}`}
+        className={`mt-1 w-full h-9 rounded-md border border-border bg-card text-sm px-2 text-left flex items-center justify-between gap-2 ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-emerald-400'}`}
       >
-        <span className={`truncate ${selected.length === 0 ? 'text-slate-400' : 'text-slate-700'}`}>{label}</span>
-        <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <span className={`truncate ${selected.length === 0 ? 'text-muted-foreground' : 'text-foreground'}`}>{label}</span>
+        <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
       </button>
       {open && (
-        <div className="absolute z-50 mt-1 w-full min-w-[260px] rounded-md border border-slate-200 bg-white shadow-lg">
-          <div className="flex items-center gap-3 px-3 py-2 border-b border-slate-100">
-            <button type="button" className="text-xs text-blue-600 hover:underline" onClick={() => onChange(options.map(o => o.value))}>全选</button>
-            <button type="button" className="text-xs text-slate-500 hover:underline" onClick={() => onChange([])}>清空</button>
-            <span className="ml-auto text-[11px] text-slate-400">{allSelected ? '已全选' : `${selected.length}/${options.length}`}</span>
+        <div className="absolute z-50 mt-1 w-full min-w-[260px] rounded-md border border-border bg-card shadow-lg">
+          <div className="flex items-center gap-3 px-3 py-2 border-b border-border">
+            <button type="button" className="text-xs text-primary hover:underline" onClick={() => onChange(options.map(o => o.value))}>全选</button>
+            <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={() => onChange([])}>清空</button>
+            <span className="ml-auto text-[11px] text-muted-foreground">{allSelected ? '已全选' : `${selected.length}/${options.length}`}</span>
           </div>
           <div className="max-h-64 overflow-y-auto py-1">
-            {options.length === 0 && <p className="px-3 py-2 text-xs text-slate-400">暂无可选项</p>}
+            {options.length === 0 && <p className="px-3 py-2 text-xs text-muted-foreground">暂无可选项</p>}
             {options.map(o => (
-              <label key={o.value} className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
+              <label key={o.value} className="flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-muted cursor-pointer">
                 <input
                   type="checkbox"
                   className="accent-emerald-500"
@@ -309,7 +309,7 @@ export default function AdminLimits({ competitionId }: Props) {
   if (loading) {
     return (
       <div className="p-6 flex items-center justify-center h-64">
-        <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -322,8 +322,8 @@ export default function AdminLimits({ competitionId }: Props) {
           <Shield className="w-4 h-4 text-orange-600" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-slate-800">限报人数配置</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-lg font-semibold text-foreground">限报人数配置</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
             每人限报项数（赛事级） + 项目×组别组合限报（一条规则对所有队伍生效，各队独立计数、互不影响）
           </p>
         </div>
@@ -336,12 +336,12 @@ export default function AdminLimits({ competitionId }: Props) {
             <div className="w-5 h-5 rounded bg-purple-100 flex items-center justify-center">
               <UserCheck className="w-3 h-3 text-purple-600" />
             </div>
-            <span className="text-sm font-semibold text-slate-700">每人限报项数</span>
-            <span className="text-xs text-slate-400">留空或填0表示不限制</span>
+            <span className="text-sm font-semibold text-foreground">每人限报项数</span>
+            <span className="text-xs text-muted-foreground">留空或填0表示不限制</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label className="text-xs text-slate-500">个人项目限报项数</Label>
+              <Label className="text-xs text-muted-foreground">个人项目限报项数</Label>
               <Input
                 className="mt-1"
                 type="number"
@@ -353,10 +353,10 @@ export default function AdminLimits({ competitionId }: Props) {
                   setPerPersonForm(p => ({ ...p, maxIndividualEvents: v === '' ? undefined : Number(v) }));
                 }}
               />
-              <p className="text-[10px] text-slate-400 mt-1">每名运动员最多报几项个人项目</p>
+              <p className="text-[10px] text-muted-foreground mt-1">每名运动员最多报几项个人项目</p>
             </div>
             <div>
-              <Label className="text-xs text-slate-500">集体项目限报项数</Label>
+              <Label className="text-xs text-muted-foreground">集体项目限报项数</Label>
               <Input
                 className="mt-1"
                 type="number"
@@ -368,7 +368,7 @@ export default function AdminLimits({ competitionId }: Props) {
                   setPerPersonForm(p => ({ ...p, maxTeamEvents: v === '' ? undefined : Number(v) }));
                 }}
               />
-              <p className="text-[10px] text-slate-400 mt-1">每名运动员最多报几项集体项目</p>
+              <p className="text-[10px] text-muted-foreground mt-1">每名运动员最多报几项集体项目</p>
             </div>
           </div>
           <div className="flex justify-end pt-2 border-t border-purple-100/50">
@@ -382,18 +382,18 @@ export default function AdminLimits({ competitionId }: Props) {
 
       {/* === 项目×组别 组合限报（全局规则，多选批量） === */}
       <div>
-        <h3 className="text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
-          <Layers className="w-4 h-4 text-blue-500" /> 项目 × 组别 组合限报
+        <h3 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
+          <Layers className="w-4 h-4 text-primary" /> 项目 × 组别 组合限报
         </h3>
-        <p className="text-xs text-slate-400 mb-3">
+        <p className="text-xs text-muted-foreground mb-3">
           项目和组别均可多选、全选；批量生成规则。个人项目按所选组别人数限报，集体项目可按组别或整项目限报队次；留空组别则按整项目生成。一条规则对所有队伍生效，各队独立计数、互不影响。
         </p>
 
-        <Card className="border-blue-200">
+        <Card className="border-primary/25">
           <CardContent className="p-4 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <Label className="text-xs text-slate-500">项目（可多选/全选） <span className="text-red-500">*</span></Label>
+                <Label className="text-xs text-muted-foreground">项目（可多选/全选） <span className="text-red-500">*</span></Label>
                 <MultiSelect
                   options={eventOptions}
                   selected={selEvents}
@@ -402,11 +402,11 @@ export default function AdminLimits({ competitionId }: Props) {
                 />
               </div>
               <div>
-                <Label className="text-xs text-slate-500">
-                  组别（可多选/全选，可留空）{hasGroupedEvent && <span className="text-slate-400 text-[10px]">·留空按整项目</span>}
+                <Label className="text-xs text-muted-foreground">
+                  组别（可多选/全选，可留空）{hasGroupedEvent && <span className="text-muted-foreground text-[10px]">·留空按整项目</span>}
                 </Label>
                 {!hasGroupedEvent ? (
-                  <div className="mt-1 h-9 flex items-center px-2 text-sm text-slate-400 bg-slate-50 rounded-md border border-slate-200">
+                  <div className="mt-1 h-9 flex items-center px-2 text-sm text-muted-foreground bg-muted rounded-md border border-border">
                     {selEvents.length === 0 ? '先选择项目' : '所选项目均无组别，将按整项目限报'}
                   </div>
                 ) : (
@@ -424,22 +424,22 @@ export default function AdminLimits({ competitionId }: Props) {
                 )}
               </div>
               <div>
-                <Label className="text-xs text-slate-500">每队上限（人/队次） <span className="text-red-500">*</span></Label>
+                <Label className="text-xs text-muted-foreground">每队上限（人/队次） <span className="text-red-500">*</span></Label>
                 <Input
                   type="number" min={1} placeholder="不限"
                   className="mt-1 h-9 w-full"
                   value={limitValue}
                   onChange={e => setLimitValue(e.target.value)}
                 />
-                <p className="text-[10px] text-slate-400 mt-1">个人项目=人，集体项目=队次</p>
+                <p className="text-[10px] text-muted-foreground mt-1">个人项目=人，集体项目=队次</p>
               </div>
             </div>
 
             {/* 规则预览 */}
-            <div className="rounded-md bg-slate-50 border border-slate-200 p-3">
+            <div className="rounded-md bg-muted border border-border p-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-600">将生成 <strong className="text-blue-600">{previewRules.length}</strong> 条限报规则</span>
-                {editingId && <button type="button" className="text-xs text-slate-500 hover:underline" onClick={resetForm}>取消编辑</button>}
+                <span className="text-xs font-medium text-muted-foreground">将生成 <strong className="text-primary">{previewRules.length}</strong> 条限报规则</span>
+                {editingId && <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={resetForm}>取消编辑</button>}
               </div>
               {previewRules.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
@@ -449,17 +449,17 @@ export default function AdminLimits({ competitionId }: Props) {
                   {previewRules.length > 30 && <Badge variant="outline" className="text-[11px]">…另有 {previewRules.length - 30} 条</Badge>}
                 </div>
               ) : (
-                <p className="mt-1 text-[11px] text-slate-400">选择项目及其组别后显示将生成的规则；未选组别的项目按整项目生成</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">选择项目及其组别后显示将生成的规则；未选组别的项目按整项目生成</p>
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-              <span className="text-xs text-slate-400">
+            <div className="flex items-center justify-between border-t border-border pt-3">
+              <span className="text-xs text-muted-foreground">
                 {selEvents.length > 0
                   ? <>已选项目 {selEvents.length} 个，组别 {selGroups.length} 个</>
                   : '项目和组别均支持多选与全选'}
               </span>
-              <Button size="sm" onClick={saveCombo} disabled={savingCombo} className="gap-1.5 bg-blue-600 hover:bg-blue-700">
+              <Button size="sm" onClick={saveCombo} disabled={savingCombo} className="gap-1.5 bg-primary hover:bg-primary">
                 {savingCombo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                 {editingId ? '更新限报' : '批量添加限报'}
               </Button>
@@ -470,9 +470,9 @@ export default function AdminLimits({ competitionId }: Props) {
         {/* 已配置列表 */}
         <div className="mt-4">
           <div className="flex items-center justify-between mb-2">
-            <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
-              <input type="checkbox" className="accent-blue-600 w-3.5 h-3.5" checked={allChecked} onChange={toggleAll} disabled={limits.length === 0} />
-              全选 <span className="text-slate-400">（共 {limits.length} 条规则）</span>
+            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+              <input type="checkbox" className="accent-primary w-3.5 h-3.5" checked={allChecked} onChange={toggleAll} disabled={limits.length === 0} />
+              全选 <span className="text-muted-foreground">（共 {limits.length} 条规则）</span>
             </label>
             {checkedIds.length > 0 && (
               <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={removeBatch} disabled={savingCombo}>
@@ -481,7 +481,7 @@ export default function AdminLimits({ competitionId }: Props) {
             )}
           </div>
           {limits.length === 0 ? (
-            <p className="text-sm text-slate-400 py-6 text-center border border-dashed border-slate-200 rounded-lg">
+            <p className="text-sm text-muted-foreground py-6 text-center border border-dashed border-border rounded-lg">
               暂无限报规则，按上方表单添加
             </p>
           ) : (
@@ -494,20 +494,20 @@ export default function AdminLimits({ competitionId }: Props) {
                 const full = top >= l.maxRegistrations;
                 const checked = checkedIds.includes(l.id);
                 return (
-                  <Card key={l.id} className={`${full ? 'border-red-200 bg-red-50/30' : ''} ${checked ? 'ring-1 ring-blue-300' : ''}`}>
+                  <Card key={l.id} className={`${full ? 'border-red-200 bg-red-50/30' : ''} ${checked ? 'ring-1 ring-primary/40' : ''}`}>
                     <CardContent className="p-3 flex items-center gap-3 flex-wrap">
-                      <input type="checkbox" className="accent-blue-600 w-3.5 h-3.5 shrink-0" checked={checked} onChange={() => toggleOne(l.id)} aria-label="选择该规则" />
+                      <input type="checkbox" className="accent-primary w-3.5 h-3.5 shrink-0" checked={checked} onChange={() => toggleOne(l.id)} aria-label="选择该规则" />
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <Badge variant="outline" className="text-[11px] shrink-0 gap-1">
                           <Users className="w-3 h-3" />所有队伍
                         </Badge>
                         <Flag className="w-4 h-4 text-green-500 shrink-0" />
-                        <span className="text-sm text-slate-700 truncate max-w-[200px]" title={ev?.name}>{ev?.name || l.eventId}</span>
-                        {l.groupId && <span className="text-slate-300">/</span>}
+                        <span className="text-sm text-foreground truncate max-w-[200px]" title={ev?.name}>{ev?.name || l.eventId}</span>
+                        {l.groupId && <span className="text-muted-foreground">/</span>}
                         {l.groupId && (
-                          <span className="text-xs text-slate-500" title={grp?.name}>{grp?.name || l.groupId}</span>
+                          <span className="text-xs text-muted-foreground" title={grp?.name}>{grp?.name || l.groupId}</span>
                         )}
-                        {!l.groupId && teamEvent && <span className="text-[10px] text-slate-400">（整项目）</span>}
+                        {!l.groupId && teamEvent && <span className="text-[10px] text-muted-foreground">（整项目）</span>}
                       </div>
                       <Badge variant={full ? 'destructive' : 'outline'} className="text-[11px] shrink-0">
                         各队最高 {top} / 上限 {l.maxRegistrations} {teamEvent ? '队次' : '人'}
@@ -529,9 +529,9 @@ export default function AdminLimits({ competitionId }: Props) {
         </div>
 
         {/* 提示信息 */}
-        <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg mt-4">
-          <AlertTriangle className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
-          <div className="text-xs text-blue-700 space-y-1">
+        <div className="flex items-start gap-2 p-3 bg-primary/5 border border-primary/25 rounded-lg mt-4">
+          <AlertTriangle className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+          <div className="text-xs text-primary space-y-1">
             <p><strong>限报校验规则：</strong></p>
             <ul className="list-disc pl-4 space-y-0.5">
               <li>每人限报项数：限制每名运动员可报个人/集体项目的最大项数（顶部紫色卡片）</li>
