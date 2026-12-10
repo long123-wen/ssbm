@@ -9,6 +9,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import ClubChangePasswordDialog from './ClubChangePasswordDialog';
 import type { Competition, ClubAccount } from '@/types';
 import { isCompetitionRegOpen, getCompetitionDisplayStatus } from '@/lib/deadline';
+import BrandLogo from '@/components/BrandLogo';
 
 const STORAGE_KEY = 'club_selected_competition_id';
 
@@ -74,9 +75,7 @@ export default function ClubCompetitionSelect({ club, onSelect, onLogout }: Prop
       {/* Header */}
       <header className="h-14 bg-card/80 backdrop-blur-sm border-b border-border flex items-center px-4 lg:px-6 gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-primary/20">
-            <Trophy className="w-4 h-4 text-white" />
-          </div>
+          <BrandLogo size={32} radius={12} className="shadow-lg shadow-primary/20" />
           <div>
             <h1 className="font-semibold text-sm text-foreground">选择赛事</h1>
             <p className="text-[11px] text-muted-foreground">{club.clubName}</p>

@@ -1,7 +1,8 @@
-import { Trophy, Users, Settings, ArrowRight, Shield, Cloud, Zap, Award } from 'lucide-react';
+import { Users, Settings, ArrowRight, Shield, Cloud, Zap, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import BrandLogo from '@/components/BrandLogo';
 
 interface Props {
   onAdminClick: () => void;
@@ -17,9 +18,7 @@ export default function LandingPage({ onAdminClick, onClubClick }: Props) {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
           <nav className="flex items-center justify-between mb-12 sm:mb-20">
             <div className="flex items-center gap-2 sm:gap-3">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
-                <Trophy className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-white" />
-              </div>
+              <BrandLogo size={40} radius={12} className="shrink-0" />
               <div>
                 <div className="font-bold text-base sm:text-lg leading-tight">跳绳赛事管理系统</div>
                 <div className="text-xs text-blue-300 hidden sm:block">Jump Rope Competition System</div>

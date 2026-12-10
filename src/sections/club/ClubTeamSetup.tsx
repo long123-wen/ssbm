@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Trophy, Camera, X, ArrowRight, ArrowLeft,
+  Camera, X, ArrowRight, ArrowLeft,
   Shield, Flag, Quote, Loader2, CheckCircle2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { teamProfileStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import ThemeToggle from '@/components/ThemeToggle';
 import type { Competition, ClubAccount, TeamProfile } from '@/types';
+import BrandLogo from '@/components/BrandLogo';
 
 interface Props {
   club: ClubAccount;
@@ -133,9 +134,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
       {/* Header */}
       <header className="h-14 bg-card/80 backdrop-blur-sm border-b border-border flex items-center px-4 lg:px-6 gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-primary/20">
-            <Trophy className="w-4 h-4 text-white" />
-          </div>
+          <BrandLogo size={32} radius={12} className="shadow-lg shadow-primary/20" />
           <div>
             <h1 className="font-semibold text-sm text-foreground">队伍创建</h1>
             <p className="text-[11px] text-muted-foreground">{club.clubName}</p>

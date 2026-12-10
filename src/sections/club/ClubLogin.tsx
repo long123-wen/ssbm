@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Users, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,9 +33,7 @@ export default function ClubLogin({ onLogin, onToRegister }: Props) {
 
         <Card className="shadow-elevated border-border/50">
           <CardHeader className="text-center pb-2">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center mx-auto mb-4 shadow-glow">
-              <Users className="w-7 h-7 text-white" />
-            </div>
+            <BrandLogo size={56} radius={16} className="mx-auto mb-4 shadow-glow" />
             <CardTitle className="text-2xl">参赛单位登录</CardTitle>
             <CardDescription>
               在线自助报名系统 · 参赛单位通用

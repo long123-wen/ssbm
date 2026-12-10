@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Shield } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,9 +32,7 @@ export default function AdminLogin({ onLogin }: Props) {
 
         <Card className="bg-slate-800/80 border-slate-700 shadow-2xl">
           <CardHeader className="text-center pb-2">
-            <div className="w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center mx-auto mb-4">
-              <Shield className="w-7 h-7 text-white" />
-            </div>
+            <BrandLogo size={56} radius={16} className="mx-auto mb-4" />
             <CardTitle className="text-2xl text-white">管理员登录</CardTitle>
             <CardDescription className="text-slate-400">
               后台管理系统 · 仅限授权人员访问

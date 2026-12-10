@@ -18,6 +18,7 @@ import ClubMyRegistrations from './ClubMyRegistrations';
 import ClubScorecards from './ClubScorecards';
 import ClubChangePasswordDialog from './ClubChangePasswordDialog';
 import type { ClubAccount, TeamProfile } from '@/types';
+import BrandLogo from '@/components/BrandLogo';
 
 type ClubPage = 'team' | 'register' | 'myregs' | 'scorecards';
 
@@ -69,9 +70,7 @@ export default function ClubDashboard({
         {/* Logo */}
         <div className="px-5 pt-5 pb-4 border-b border-border/40">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-glow">
-              <Trophy className="w-5 h-5 text-white" />
-            </div>
+            <BrandLogo size={40} radius={12} className="shrink-0 shadow-glow" />
             <div className="flex-1 min-w-0">
               <div className="font-bold text-sm text-foreground leading-tight">自助报名系统</div>
               <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{club.clubName}</div>

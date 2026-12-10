@@ -11,6 +11,7 @@ import { buildRegistrationUrl } from '@/lib/registrationLink';
 import { toDatetimeLocalValue, getCompetitionDisplayStatus } from '@/lib/deadline';
 import { toast } from 'sonner';
 import type { Competition } from '@/types';
+import BrandLogo from '@/components/BrandLogo';
 
 interface Props {
   onSelect: (comp: Competition) => void;
@@ -182,9 +183,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
       {/* Header */}
       <header className="h-14 bg-card border-b border-border flex items-center px-4 sm:px-6 gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-            <Trophy className="w-4 h-4 text-white" />
-          </div>
+          <BrandLogo size={32} radius={10} className="shrink-0" />
           <div>
             <div className="font-semibold text-foreground text-sm">选择赛事</div>
             <div className="text-xs text-muted-foreground">Select Competition</div>

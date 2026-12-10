@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trophy, LayoutDashboard, Layers, Users, FileText, Shield, LogOut, Menu, RefreshCw, UsersRound, BookOpen, SlidersHorizontal, ClipboardCheck, FileCheck2, MessageCircle } from 'lucide-react';
+import { LayoutDashboard, Layers, Users, FileText, Shield, LogOut, Menu, RefreshCw, UsersRound, BookOpen, SlidersHorizontal, ClipboardCheck, FileCheck2, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -15,6 +15,7 @@ import AdminScorecards from './AdminScorecards';
 import AdminAgreements from './AdminAgreements';
 import AdminWechatGroup from './AdminWechatGroup';
 import type { Competition } from '@/types';
+import BrandLogo from '@/components/BrandLogo';
 
 type AdminPage = 'overview' | 'events' | 'registrations' | 'orderbook' | 'scorecards' | 'accounts' | 'personnel' | 'limits' | 'agreements' | 'wechat';
 
@@ -58,9 +59,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
         {/* Logo */}
         <div className="px-5 pt-5 pb-4 border-b border-sidebar-border/50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-glow">
-              <Trophy className="w-5 h-5 text-white" />
-            </div>
+            <BrandLogo size={40} radius={12} className="shrink-0 shadow-glow" />
             <div className="min-w-0">
               <div className="font-bold text-sm leading-tight truncate">{activeComp.name}</div>
               <div className="text-[11px] text-sidebar-foreground/50 mt-0.5 truncate">管理后台</div>
