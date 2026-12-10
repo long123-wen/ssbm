@@ -154,4 +154,44 @@
       <view class="page-footer"></view>
     </view>
   </scroll-view>
+
+  <!-- 修改密码弹层（对齐 Web 端 ClubChangePasswordDialog） -->
+  <view class="panel-mask" wx:if="{{pwdOpen}}" bindtap="onClosePwd">
+    <view class="panel pwd-panel" catchtap="noop">
+      <view class="panel-title">修改登录密码</view>
+      <view class="panel-sub">需要先输入当前密码，验证通过后才能设置新密码。</view>
+      <view wx:if="{{pwdError}}" class="alert alert-danger panel-alert">
+        <text class="alert-icon">!</text>
+        <text class="alert-text">{{pwdError}}</text>
+      </view>
+      <scroll-view class="panel-list" scroll-y>
+        <view class="field">
+          <text class="field-label">当前密码</text>
+          <view class="pass-wrap">
+            <input class="input pass-input" password="{{!showCurrent}}" placeholder="请输入当前登录密码" value="{{pwdCurrent}}" data-field="pwdCurrent" bindinput="onPwdInput" />
+            <view class="pass-toggle" data-field="showCurrent" bindtap="onTogglePwdVisible"><text class="pass-eye {{showCurrent ? 'eye-off' : ''}}"></text></view>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">新密码</text>
+          <view class="pass-wrap">
+            <input class="input pass-input" password="{{!showNew}}" placeholder="至少 6 位，建议字母+数字组合" value="{{pwdNew}}" data-field="pwdNew" bindinput="onPwdInput" />
+            <view class="pass-toggle" data-field="showNew" bindtap="onTogglePwdVisible"><text class="pass-eye {{showNew ? 'eye-off' : ''}}"></text></view>
+          </view>
+          <view wx:if="{{pwdHint}}" class="field-hint">{{pwdHint}}</view>
+        </view>
+        <view class="field">
+          <text class="field-label">确认新密码</text>
+          <view class="pass-wrap">
+            <input class="input pass-input" password="{{!showConfirm}}" placeholder="再次输入新密码" value="{{pwdConfirm}}" data-field="pwdConfirm" bindinput="onPwdInput" />
+            <view class="pass-toggle" data-field="showConfirm" bindtap="onTogglePwdVisible"><text class="pass-eye {{showConfirm ? 'eye-off' : ''}}"></text></view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="panel-footer">
+        <button class="btn btn-secondary" bindtap="onClosePwd" disabled="{{pwdSaving}}">取消</button>
+        <button class="btn btn-primary" bindtap="onSavePwd" disabled="{{pwdSaving}}">{{pwdSaving ? '提交中...' : '确认修改'}}</button>
+      </view>
+    </view>
+  </view>
 </view>

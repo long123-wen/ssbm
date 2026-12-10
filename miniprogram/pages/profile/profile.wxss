@@ -36,6 +36,10 @@
   margin-top: 6rpx;
 }
 
+.profile-team-chips {
+  margin-bottom: 16rpx;
+}
+
 .logout-btn {
   margin-top: 12rpx;
   color: #dc2626;

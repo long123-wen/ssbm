@@ -277,6 +277,21 @@ function login(username, password) {
   });
 }
 
+/** 修改俱乐部账号密码（需原密码） */
+function changePassword(currentPassword, newPassword, confirmPassword) {
+  return request('/auth/club/change-password', {
+    method: 'POST',
+    data: {
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+      confirmPassword: confirmPassword,
+    },
+  }).then(function (res) {
+    if (!res.error && res.data && res.data.user) setStoredUser(res.data.user);
+    return res;
+  });
+}
+
 /** 退出登录 */
 function logout() {
   return request('/auth/logout', { method: 'POST' }).then(function (res) {
@@ -350,6 +365,7 @@ module.exports = {
   request: request,
   query: query,
   login: login,
+  changePassword: changePassword,
   logout: logout,
   uploadFile: uploadFile,
   getToken: getToken,

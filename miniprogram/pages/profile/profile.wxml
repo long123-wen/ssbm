@@ -24,6 +24,15 @@
 
   <view class="card">
     <view class="card-title">队伍信息</view>
+    <view class="chips profile-team-chips" wx:if="{{teams.length > 1}}">
+      <view
+        class="chip {{teamProfile && teamProfile.id === item.id ? 'chip-active' : ''}}"
+        wx:for="{{teams}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onSelectTeam"
+      >{{item.team_name}}</view>
+    </view>
     <view class="row" wx:if="{{teamProfile}}">
       <view class="row-main">
         <view class="row-title">{{teamProfile.team_name}}</view>
@@ -39,6 +48,17 @@
       <text class="row-extra">›</text>
     </view>
     <button class="btn btn-ghost" bindtap="onGoTeam">进入队伍管理</button>
+  </view>
+
+  <view class="card">
+    <view class="card-title">账号安全</view>
+    <view class="row" bindtap="onGoChangePassword">
+      <view class="row-main">
+        <view class="row-title">修改登录密码</view>
+        <view class="row-desc">需验证当前密码，新密码至少 6 位</view>
+      </view>
+      <text class="row-extra">›</text>
+    </view>
   </view>
 
   <view class="card">

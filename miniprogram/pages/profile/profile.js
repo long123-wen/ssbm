@@ -48,8 +48,24 @@ Page({
     });
   },
 
+  /** 切换当前队伍（与 Web 端顶栏队伍切换一致） */
+  onSelectTeam: function (e) {
+    const id = e.currentTarget.dataset.id;
+    const team = this.data.teams.find((t) => t.id === id);
+    if (!team) return;
+    getApp().setContext(undefined, team);
+    this.setData({ teamProfile: team });
+    wx.showToast({ title: '已切换队伍', icon: 'success' });
+  },
+
   onGoTeam: function () {
     wx.navigateTo({ url: '/pages/team/team' });
+  },
+
+  /** 复用赛事页的改密弹层 */
+  onGoChangePassword: function () {
+    try { wx.setStorageSync('rj_open_change_password', '1'); } catch (e) { /* 忽略 */ }
+    wx.switchTab({ url: '/pages/competition/competition' });
   },
 
   onLogout: function () {

@@ -34,6 +34,17 @@ Page({
     contactName: '',
     /** 微信群公告 */
     wechat: { visible: false, title: '' },
+    /** 修改密码弹层（对齐 Web 端 ClubChangePasswordDialog） */
+    pwdOpen: false,
+    pwdCurrent: '',
+    pwdNew: '',
+    pwdConfirm: '',
+    showCurrent: false,
+    showNew: false,
+    showConfirm: false,
+    pwdHint: '',
+    pwdError: '',
+    pwdSaving: false,
   },
 
   onShow: function () {
@@ -41,6 +52,13 @@ Page({
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
+    // 从「我的」页跳转过来时自动打开改密弹层
+    try {
+      if (wx.getStorageSync('rj_open_change_password') === '1') {
+        wx.removeStorageSync('rj_open_change_password');
+        this.onChangePassword();
+      }
+    } catch (e) { /* 忽略 */ }
     this.loadData();
   },
 
@@ -147,11 +165,64 @@ Page({
 
   /** 修改密码（对齐 Web 端顶栏钥匙图标） */
   onChangePassword: function () {
-    wx.showModal({
-      title: '修改密码',
-      content: '如需修改密码，请联系赛事管理员重置。',
-      showCancel: false,
-      confirmText: '知道了',
+    this.setData({
+      pwdOpen: true,
+      pwdCurrent: '',
+      pwdNew: '',
+      pwdConfirm: '',
+      showCurrent: false,
+      showNew: false,
+      showConfirm: false,
+      pwdHint: '',
+      pwdError: '',
+    });
+  },
+
+  onPwdInput: function (e) {
+    const field = e.currentTarget.dataset.field;
+    const value = e.detail.value;
+    const patch = { [field]: value, pwdError: '' };
+    if (field === 'pwdNew') {
+      if (!value) patch.pwdHint = '';
+      else if (value.length < 6) patch.pwdHint = '新密码至少需要 6 位字符';
+      else {
+        const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z0-9]/].filter(function (re) { return re.test(value); }).length;
+        patch.pwdHint = kinds < 2 ? '建议使用字母与数字组合，安全性更高' : '';
+      }
+    }
+    this.setData(patch);
+  },
+
+  onTogglePwdVisible: function (e) {
+    const field = e.currentTarget.dataset.field;
+    this.setData({ [field]: !this.data[field] });
+  },
+
+  onClosePwd: function () {
+    if (this.data.pwdSaving) return;
+    this.setData({ pwdOpen: false });
+  },
+
+  onSavePwd: function () {
+    if (this.data.pwdSaving) return;
+    const current = this.data.pwdCurrent || '';
+    const next = this.data.pwdNew || '';
+    const confirm = this.data.pwdConfirm || '';
+    if (!current) return this.setData({ pwdError: '请输入当前密码' });
+    if (!next) return this.setData({ pwdError: '请输入新密码' });
+    if (next.length < 6) return this.setData({ pwdError: '新密码至少需要 6 位字符' });
+    if (next !== confirm) return this.setData({ pwdError: '两次输入的新密码不一致' });
+    if (next === current) return this.setData({ pwdError: '新密码不能与当前密码相同' });
+
+    this.setData({ pwdSaving: true, pwdError: '' });
+    api.changePassword(current, next, confirm).then((res) => {
+      this.setData({ pwdSaving: false });
+      if (res.error) {
+        this.setData({ pwdError: res.error.message || '密码修改失败，请稍后重试' });
+        return;
+      }
+      this.setData({ pwdOpen: false });
+      wx.showToast({ title: '密码已修改', icon: 'success' });
     });
   },
 
@@ -179,4 +250,6 @@ Page({
       confirmText: '知道了',
     });
   },
+
+  noop: function () {},
 });

@@ -418,3 +418,79 @@
 /* 品牌标识：圆环 + 交叉双线 */
 .cross-a { transform: translate(-50%, -50%) rotate(38deg); }
 .cross-b { transform: translate(-50%, -50%) rotate(-38deg); }
+
+/* 修改密码弹层 */
+.panel-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+.panel {
+  width: 100%;
+  max-width: 680rpx;
+  max-height: 84vh;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-radius: var(--radius);
+  border: 2rpx solid var(--border);
+  padding: 32rpx;
+  box-shadow: 0 20rpx 48rpx rgba(0,0,0,.2);
+  display: flex;
+  flex-direction: column;
+}
+.panel-title { font-size: 32rpx; font-weight: 600; }
+.panel-sub { font-size: 24rpx; color: var(--muted-foreground); margin-top: 8rpx; line-height: 1.6; }
+.panel-alert { margin-top: 16rpx; }
+.panel-list { flex: 1; min-height: 0; margin-top: 20rpx; }
+.panel-footer { display: flex; justify-content: flex-end; gap: 16rpx; margin-top: 24rpx; }
+.panel-footer .btn { min-width: 180rpx; }
+
+.pass-wrap { position: relative; }
+.pass-input { padding-right: 96rpx; }
+.pass-toggle {
+  position: absolute;
+  right: 20rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pass-eye {
+  position: relative;
+  display: block;
+  width: 32rpx;
+  height: 20rpx;
+  border: 3rpx solid var(--muted-foreground);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  transform: rotate(-8deg);
+}
+.pass-eye::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8rpx;
+  height: 8rpx;
+  margin: -4rpx 0 0 -4rpx;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+.eye-off::before {
+  content: "";
+  position: absolute;
+  left: -6rpx;
+  top: 50%;
+  width: 44rpx;
+  height: 3rpx;
+  background: var(--muted-foreground);
+  transform: rotate(-42deg);
+  border-radius: 2rpx;
+}
