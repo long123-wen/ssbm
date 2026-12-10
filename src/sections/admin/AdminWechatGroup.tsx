@@ -18,11 +18,18 @@ export default function AdminWechatGroup() {
   const [src, setSrc] = useState(() => wechatQrUrl());
   const [uploading, setUploading] = useState(false);
   const [alertMsg, setAlertMsg] = useState<string | null>(null);
+  const [alertVariant, setAlertVariant] = useState<'error' | 'success'>('error');
   const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
   const [savingTitle, setSavingTitle] = useState(false);
   const [visible, setVisible] = useState(true);
   const [savingVisible, setSavingVisible] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  /** 统一弹窗提示：成功用对勾，失败用叉号 */
+  const notify = (message: string, variant: 'error' | 'success' = 'error') => {
+    setAlertMsg(message);
+    setAlertVariant(variant);
+  };
 
   useEffect(() => {
     getWechatGroupTitle().then(setTitle).catch(() => {});
@@ -35,12 +42,12 @@ export default function AdminWechatGroup() {
     setSavingVisible(true);
     try {
       await saveWechatGroupVisible(next);
-      setAlertMsg(next
+      notify(next
         ? '已开启展示，俱乐部端刷新后即可看到微信群公告'
-        : '已关闭展示，俱乐部端不再显示微信群公告，报名成功后也不再弹窗提醒');
+        : '已关闭展示，俱乐部端不再显示微信群公告，报名成功后也不再弹窗提醒', 'success');
     } catch (err: any) {
       setVisible(previous);      // 保存失败回滚
-      setAlertMsg('保存失败：' + (err?.message || '请重试'));
+      notify('保存失败：' + (err?.message || '请重试'));
     } finally {
       setSavingVisible(false);
     }
@@ -48,15 +55,15 @@ export default function AdminWechatGroup() {
 
   const handleSaveTitle = async () => {
     if (!title.trim()) {
-      setAlertMsg('群名称不能为空');
+      notify('群名称不能为空');
       return;
     }
     setSavingTitle(true);
     try {
       await saveWechatGroupTitle(title);
-      setAlertMsg('群名称已更新，俱乐部端刷新后即可看到');
+      notify('群名称已更新，俱乐部端刷新后即可看到', 'success');
     } catch (err: any) {
-      setAlertMsg('保存失败：' + (err?.message || '请重试'));
+      notify('保存失败：' + (err?.message || '请重试'));
     } finally {
       setSavingTitle(false);
     }
@@ -66,12 +73,12 @@ export default function AdminWechatGroup() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      setAlertMsg('微信群二维码仅支持 JPG 或 PNG 格式');
+      notify('微信群二维码仅支持 JPG 或 PNG 格式');
       e.target.value = '';
       return;
     }
     if (file.size > MAX_QR_BYTES) {
-      setAlertMsg('微信群二维码图片不能超过 10MB');
+      notify('微信群二维码图片不能超过 10MB');
       e.target.value = '';
       return;
     }
@@ -83,9 +90,9 @@ export default function AdminWechatGroup() {
         .upload(WECHAT_QR_KEY, file, { upsert: true, contentType: file.type });
       if (error) throw error;
       setSrc(wechatQrUrl());
-      setAlertMsg('微信群二维码已更新');
+      notify('微信群二维码已更新', 'success');
     } catch (err: any) {
-      setAlertMsg('上传失败：' + (err?.message || '请重试'));
+      notify('上传失败：' + (err?.message || '请重试'));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -185,7 +192,7 @@ export default function AdminWechatGroup() {
         </CardContent>
       </Card>
 
-      <CenterAlert open={!!alertMsg} title="提示" message={alertMsg || ''} onClose={() => setAlertMsg(null)} />
+      <CenterAlert open={!!alertMsg} title="提示" message={alertMsg || ''} variant={alertVariant} onClose={() => setAlertMsg(null)} />
     </div>
   );
 }
