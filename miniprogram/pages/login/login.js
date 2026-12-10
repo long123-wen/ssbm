@@ -11,6 +11,8 @@ Page({
     configError: '',
     /** 已尝试的域名，便于排查 */
     domainInfo: '',
+    /** 探测时实际尝试过的域名列表 */
+    probedDomains: [],
   },
 
   onLoad: function () {
@@ -52,6 +54,7 @@ Page({
         return { res: res, probe: probe };
       });
     }).then(({ res, probe }) => {
+      this.setData({ probedDomains: (probe && probe.tried) || [] });
       this.setData({ loading: false });
       if (res.error) {
         const isConfig = res.error.code === 'NETWORK_ERROR'
@@ -59,7 +62,11 @@ Page({
         this.setData({
           error: res.error.message || '登录失败',
           configError: isConfig ? res.error.message : '',
-          domainInfo: isConfig ? '已尝试域名：' + api.CANDIDATE_BASE_URLS.join('、') : '',
+          domainInfo: isConfig
+            ? '已尝试域名：' + ((this.data.probedDomains && this.data.probedDomains.length)
+                ? this.data.probedDomains.join('、')
+                : api.ALL_CANDIDATE_BASE_URLS.join('、'))
+            : '',
         });
         return;
       }

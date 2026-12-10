@@ -54,12 +54,37 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const target = UPSTREAM + req.url;
-  const parsed = new URL(target);
+  // 调试：回显收到的请求头，用于排查 Authorization 是否被中间层剥离
+  if (req.url === '/proxy-echo-headers') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ headers: req.headers }, null, 2));
+    return;
+  }
+
+  const target = new URL(UPSTREAM + req.url);
+  // ⚠️ req.url 里的查询参数属于「代理自己的鉴权参数」（如 sharecode），
+  // 不应该转发给真实后端 —— 否则后端会收到不认识的参数。
+  // 真实后端需要的查询参数由客户端放在请求体或经 x-forwarded-query 指定。
+  target.search = '';
+
+  const parsed = target;
   const client = parsed.protocol === 'http:' ? http : https;
 
   const headers = { ...req.headers };
   delete headers.host;
+
+  // ⚠️ 关键：WorkBuddy 平台的分享链接网关会把标准 Authorization 头
+  // 替换成它自己的会话 token（sit_ 前缀），客户端的 Bearer token 会丢失，
+  // 导致后端收到无效凭证而返回 "Read access denied"。
+  // 规避：客户端把 token 放在 x-rj-authorization 自定义头里（自定义头能正常透传），
+  // 代理在这里还原成标准 Authorization 再转发给真实后端。
+  const clientToken = req.headers['x-rj-authorization'];
+  if (clientToken) {
+    headers.authorization = /^Bearer\s+/i.test(String(clientToken))
+      ? String(clientToken)
+      : 'Bearer ' + String(clientToken);
+  }
+  delete headers['x-rj-authorization'];
   // 告诉上游这是代理转发
   headers['x-forwarded-host'] = parsed.host;
   headers['x-forwarded-proto'] = parsed.protocol.replace(':', '');

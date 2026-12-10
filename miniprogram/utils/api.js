@@ -54,13 +54,20 @@ const TIMEOUT_MS = 60000;
 // 探测域名用的短超时
 const PROBE_TIMEOUT_MS = 8000;
 
+/** 全部候选地址（代理优先） */
+function allCandidates() {
+  return [PROXY_BASE_URL].concat(CANDIDATE_BASE_URLS);
+}
+
 /** 当前生效的基址：优先用上次探测成功的，否则用候选列表第一个 */
 function currentBaseUrl() {
   try {
     const saved = wx.getStorageSync(BASE_URL_KEY);
-    if (saved && CANDIDATE_BASE_URLS.indexOf(saved) >= 0) return saved;
+    // ⚠️ 代理域名也必须在这里校验通过，否则探测选中的代理会被丢弃、
+    // 回落到直连域名（真机上又会被拦）。
+    if (saved && allCandidates().indexOf(saved) >= 0) return saved;
   } catch (e) { /* 忽略 */ }
-  return CANDIDATE_BASE_URLS[0];
+  return allCandidates()[0];
 }
 
 /** 探测哪个候选域名在当前微信环境下可用（域名白名单通过） */
@@ -70,13 +77,15 @@ function resolveBaseUrl() {
   return new Promise(function (resolve) {
     // 代理优先：平台自有域名天然在微信白名单内，一定能通；
   // 直连域名放在后面，作为平台已登记白名单时的更短路径。
-  const candidates = [PROXY_BASE_URL].concat(CANDIDATE_BASE_URLS);
+  const candidates = allCandidates();
+    const tried = [];
     const tryNext = function (index) {
       if (index >= candidates.length) {
-        resolve({ baseUrl: saved, ok: false, error: 'ALL_DOMAINS_BLOCKED' });
+        resolve({ baseUrl: saved, ok: false, error: 'ALL_DOMAINS_BLOCKED', tried: tried });
         return;
       }
       const candidate = candidates[index];
+      tried.push(candidate);
       const isProxy = candidate === PROXY_BASE_URL;
       const probeUrl = isProxy
         ? candidate + '/proxy-health?sharecode=' + PROXY_SHARE_CODE
@@ -93,7 +102,7 @@ function resolveBaseUrl() {
           const ok = isProxy ? res.statusCode === 200 : res.statusCode < 500;
           if (!ok) { tryNext(index + 1); return; }
           try { wx.setStorageSync(BASE_URL_KEY, candidate); } catch (e) { /* 忽略 */ }
-          resolve({ baseUrl: candidate, ok: true, status: res.statusCode });
+          resolve({ baseUrl: candidate, ok: true, status: res.statusCode, tried: tried });
         },
         fail: function () {
           // 域名被拦截 / 网络失败 → 试下一个
@@ -169,7 +178,15 @@ function request(path, options) {
   );
 
   const token = getToken();
-  if (token) header.Authorization = 'Bearer ' + token;
+  if (token) {
+    if (currentBaseUrl() === PROXY_BASE_URL) {
+      // 经平台代理时不能用标准 Authorization 头 —— 网关会把它替换成自己的 token。
+      // 改用自定义头，由代理还原成 Authorization 转发给后端。
+      header['x-rj-authorization'] = token;
+    } else {
+      header.Authorization = 'Bearer ' + token;
+    }
+  }
 
   return new Promise(function (resolve) {
     wx.request({
@@ -271,9 +288,14 @@ function uploadFile(path, filePath, formData) {
   return new Promise(function (resolve) {
     const header = { 'X-Client': 'miniprogram', 'X-RJ-Portal': 'club' };
     const token = getToken();
-    if (token) header.Authorization = 'Bearer ' + token;
+    const viaProxy = currentBaseUrl() === PROXY_BASE_URL;
+    if (token) {
+      // 同 request：经平台代理时用自定义头传 token（网关会替换标准 Authorization）
+      if (viaProxy) header['x-rj-authorization'] = token;
+      else header.Authorization = 'Bearer ' + token;
+    }
     wx.uploadFile({
-      url: API_BASE + path,
+      url: viaProxy ? API_BASE + path + '?sharecode=' + PROXY_SHARE_CODE : API_BASE + path,
       filePath: filePath,
       name: 'file',
       formData: formData || {},
@@ -316,6 +338,8 @@ module.exports = {
   BASE_URL: currentBaseUrl,
   API_BASE: currentBaseUrl() + '/api',
   CANDIDATE_BASE_URLS: CANDIDATE_BASE_URLS,
+  PROXY_BASE_URL: PROXY_BASE_URL,
+  ALL_CANDIDATE_BASE_URLS: allCandidates(),
   resolveBaseUrl: resolveBaseUrl,
   currentBaseUrl: currentBaseUrl,
   request: request,

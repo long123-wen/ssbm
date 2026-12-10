@@ -84,7 +84,8 @@ function check(name, cond, detail) {
     const q = await req(
       `${PROXY}/api/data/competitions/query?sharecode=${SHARE}`,
       'POST',
-      { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      // 经平台代理时网关会替换标准 Authorization，必须用自定义头
+      { 'Content-Type': 'application/json', 'x-rj-authorization': token, 'X-Client': 'miniprogram' },
       JSON.stringify({ action: 'select', columns: 'id,name', filters: [] })
     );
     check('查询 HTTP 200', q.status === 200, 'HTTP=' + q.status);
@@ -94,6 +95,24 @@ function check(name, cond, detail) {
       check('返回赛事数据', Array.isArray(j.data) && j.data.length > 0, (j.data || []).length + ' 条');
     } catch (e) {
       check('响应是 JSON', false, q.body.slice(0, 100));
+    }
+  }
+
+  console.log('\n[3b] 经代理查队伍（归属过滤验证）');
+  if (token) {
+    const tm = await req(
+      `${PROXY}/api/data/team_profiles/query?sharecode=${SHARE}`,
+      'POST',
+      { 'Content-Type': 'application/json', 'x-rj-authorization': token, 'X-Client': 'miniprogram' },
+      JSON.stringify({ action: 'select', columns: 'id,team_name', filters: [] })
+    );
+    check('队伍查询 HTTP 200', tm.status === 200, 'HTTP=' + tm.status);
+    try {
+      const j = JSON.parse(tm.body);
+      check('队伍查询成功（归属过滤生效）', !j.error, j.error ? j.error.message : 'ok');
+      check('返回队伍数据', Array.isArray(j.data) && j.data.length > 0, (j.data || []).length + ' 支');
+    } catch (e) {
+      check('响应是 JSON', false, tm.body.slice(0, 100));
     }
   }
 
