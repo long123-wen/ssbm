@@ -15,14 +15,8 @@ function modeFromHash(): AppMode {
 }
 
 export default function App() {
-  const [mode, setMode] = useState<AppMode>('landing');
-
-  useEffect(() => {
-    // 根据 URL hash 自动路由（兼容带参数的专属报名链接）
-    const next = modeFromHash();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (next !== 'landing') setMode(next);
-  }, []);
+  // 首次渲染直接按 URL hash 选择入口，避免 #admin/#club 刷新时先闪一下蓝色落地页
+  const [mode, setMode] = useState<AppMode>(() => modeFromHash());
 
   const handleHashChange = () => {
     setMode(modeFromHash());
