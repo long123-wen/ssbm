@@ -1,98 +1,135 @@
-.head {
-  padding: 16rpx 4rpx 24rpx;
-}
-
-.head-title {
-  font-size: 38rpx;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.head-sub {
-  font-size: 25rpx;
-  color: #64748b;
-  margin-top: 8rpx;
-}
+.myregs-page .head { padding: 16rpx 4rpx 24rpx; }
+.head-title { font-size: 38rpx; font-weight: 700; color: var(--foreground); }
+.head-sub { font-size: 25rpx; color: var(--muted-foreground); margin-top: 8rpx; }
+.head-desc { font-size: 23rpx; color: var(--muted-foreground); margin-top: 4rpx; }
 
 .stat-row {
   display: flex;
   gap: 20rpx;
   margin-bottom: 24rpx;
 }
-
 .stat {
   flex: 1;
-  background: #ffffff;
+  background: var(--card);
+  border: 2rpx solid var(--border);
   border-radius: 20rpx;
-  border: 2rpx solid #e2e8f0;
   padding: 24rpx;
   text-align: center;
 }
+.stat-value { font-size: 46rpx; font-weight: 700; color: var(--primary); line-height: 1.1; }
+.stat-label { font-size: 24rpx; color: var(--muted-foreground); margin-top: 8rpx; }
 
-.stat-value {
-  font-size: 46rpx;
-  font-weight: 700;
-  color: #2563eb;
-  line-height: 1.1;
-}
+.view-tabs { margin-bottom: 24rpx; }
+.view-panel { display: block; }
 
-.stat-label {
-  font-size: 24rpx;
-  color: #64748b;
-  margin-top: 8rpx;
-}
-
-.reg-head {
+.event-card { padding: 0; overflow: hidden; margin-bottom: 24rpx; }
+.event-head {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16rpx;
-  margin-bottom: 8rpx;
+  padding: 22rpx 24rpx;
+  background: var(--muted);
+  border-bottom: 2rpx solid var(--border);
 }
+.event-name { font-size: 29rpx; font-weight: 600; color: var(--foreground); flex: 1; }
+.event-count { font-size: 23rpx; color: var(--muted-foreground); flex-shrink: 0; }
 
-.reg-title {
-  flex: 1;
-  font-size: 29rpx;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.reg-group {
-  font-size: 24rpx;
-  color: #64748b;
-  margin-bottom: 12rpx;
-}
-
-.reg-athletes {
+.entry { padding: 22rpx 24rpx; border-bottom: 2rpx solid var(--border); }
+.entry:last-child { border-bottom: none; }
+.entry-head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.entry-group { font-size: 27rpx; font-weight: 500; color: var(--foreground); flex: 1; }
+.entry-athletes { font-size: 24rpx; color: var(--muted-foreground); margin-top: 10rpx; line-height: 1.6; }
+.entry-label { color: var(--muted-foreground); }
+.entry-athlete { color: var(--foreground); }
+.entry-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 10rpx;
-  margin-bottom: 10rpx;
-}
-
-.athlete-chip {
-  padding: 6rpx 16rpx;
-  background: #f1f5f9;
-  border-radius: 999rpx;
+  gap: 16rpx;
   font-size: 23rpx;
-  color: #475569;
+  color: var(--muted-foreground);
+  margin-top: 8rpx;
 }
+.entry-order { color: var(--primary); }
+.entry-reject { margin-top: 12rpx; }
+.entry-actions { display: flex; align-items: center; gap: 16rpx; margin-top: 16rpx; }
+.entry-del { font-size: 25rpx; color: var(--destructive); padding: 8rpx 12rpx; }
 
-.reg-coach {
-  font-size: 24rpx;
-  color: #64748b;
+.athlete-card { margin-bottom: 24rpx; }
+.athlete-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 2rpx solid var(--border);
 }
+.athlete-main { flex: 1; min-width: 0; }
+.athlete-name { font-size: 29rpx; font-weight: 600; color: var(--foreground); }
+.athlete-count { font-size: 23rpx; color: var(--muted-foreground); margin-top: 6rpx; }
+.athlete-avatar {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.athlete-entry { display: flex; align-items: flex-start; gap: 14rpx; padding: 18rpx 0 4rpx; }
+.athlete-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--primary); margin-top: 14rpx; flex-shrink: 0; }
+.athlete-entry-main { flex: 1; min-width: 0; }
+.athlete-event { font-size: 26rpx; font-weight: 500; color: var(--foreground); }
+.athlete-group { font-size: 23rpx; color: var(--muted-foreground); margin-top: 4rpx; }
 
-.reg-actions {
+.myregs-empty { padding: 60rpx 0; }
+.empty-title { font-size: 27rpx; color: var(--foreground); margin-top: 12rpx; }
+.empty-btn { margin-top: 28rpx; width: 320rpx; }
+
+/* 修改弹层 */
+.panel-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+.panel {
+  width: 100%;
+  max-width: 680rpx;
+  max-height: 84vh;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-radius: var(--radius);
+  border: 2rpx solid var(--border);
+  padding: 32rpx;
+  box-shadow: 0 20rpx 48rpx rgba(0,0,0,.2);
+  display: flex;
+  flex-direction: column;
+}
+.panel-title { font-size: 32rpx; font-weight: 600; }
+.panel-sub { font-size: 25rpx; color: var(--muted-foreground); margin-top: 8rpx; }
+.panel-hint {
+  font-size: 23rpx;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border-radius: 12rpx;
+  padding: 14rpx 18rpx;
   margin-top: 16rpx;
+  line-height: 1.6;
 }
-
-.reg-btn {
-  height: 68rpx;
-  font-size: 26rpx;
-}
-
-.empty-btn {
-  margin-top: 28rpx;
-  width: 320rpx;
-}
+.panel-list { flex: 1; min-height: 0; margin-top: 20rpx; }
+.field { margin-bottom: 24rpx; }
+.field-label { display: block; font-size: 26rpx; font-weight: 500; color: var(--foreground); margin-bottom: 12rpx; }
+.field-count { font-size: 23rpx; font-weight: 400; color: var(--muted-foreground); margin-left: 8rpx; }
+.chip-grid { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.empty-inline { font-size: 23rpx; color: var(--muted-foreground); padding: 16rpx 0; }
+.panel-footer { display: flex; justify-content: flex-end; gap: 16rpx; margin-top: 24rpx; }
+.panel-footer .btn { min-width: 180rpx; }

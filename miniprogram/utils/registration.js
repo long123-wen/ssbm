@@ -58,6 +58,18 @@ function removeOne(registrationId) {
   });
 }
 
+/** 修改待审核报名的运动员 / 教练 */
+function updateOne(registrationId, input) {
+  return api.request('/club/registrations/' + encodeURIComponent(registrationId), {
+    method: 'PUT',
+    data: {
+      ...(input.athleteIds !== undefined ? { athleteIds: input.athleteIds } : {}),
+      ...(input.coachId !== undefined ? { coachId: input.coachId } : {}),
+    },
+    timeout: 60000,
+  });
+}
+
 /** 重新提交（被驳回后） */
 function resubmit(registrationId) {
   return api.request('/club/registrations/' + encodeURIComponent(registrationId) + '/resubmit', {
@@ -72,5 +84,6 @@ module.exports = {
   replace: replace,
   cancelAll: cancelAll,
   removeOne: removeOne,
+  updateOne: updateOne,
   resubmit: resubmit,
 };
