@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MessageCircle, QrCode } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { WECHAT_GROUP_TITLE, getWechatGroupTitle, wechatQrUrl } from '@/lib/wechatGroup';
+import { WECHAT_GROUP_TITLE, getWechatGroupTitle, isWechatGroupVisible, wechatQrUrl } from '@/lib/wechatGroup';
 
 interface DialogProps {
   open: boolean;
@@ -12,13 +12,18 @@ interface DialogProps {
 export function WechatGroupDialog({ open, onOpenChange }: DialogProps) {
   const [src, setSrc] = useState(() => wechatQrUrl());
   const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     if (open) {
       setSrc(wechatQrUrl());
       getWechatGroupTitle().then(setTitle).catch(() => {});
+      isWechatGroupVisible().then(setVisible).catch(() => {});
     }
   }, [open]);
+
+  // 管理员关闭「展示微信群」开关时，报名成功不再弹窗
+  if (!visible) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -48,9 +53,11 @@ export function WechatGroupBanner() {
   const [src, setSrc] = useState(() => wechatQrUrl());
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     getWechatGroupTitle().then(setTitle).catch(() => {});
+    isWechatGroupVisible().then(setVisible).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -58,6 +65,9 @@ export function WechatGroupBanner() {
     const timer = window.setInterval(() => setSrc(wechatQrUrl()), 5 * 60 * 1000);
     return () => window.clearInterval(timer);
   }, [open]);
+
+  // 管理员关闭「展示微信群」开关时，首页不显示公告卡片
+  if (!visible) return null;
 
   return (
     <>

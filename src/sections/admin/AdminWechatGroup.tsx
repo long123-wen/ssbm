@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { QrCode, Upload, ImageIcon, ExternalLink, Save } from 'lucide-react';
+import { QrCode, Upload, ImageIcon, ExternalLink, Save, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
 import { CenterAlert } from '@/components/CenterAlert';
 import { supabase } from '@/lib/supabase';
-import { WECHAT_GROUP_TITLE, WECHAT_QR_KEY, getWechatGroupTitle, saveWechatGroupTitle, wechatQrUrl } from '@/lib/wechatGroup';
+import {
+  WECHAT_GROUP_TITLE, WECHAT_QR_KEY,
+  getWechatGroupTitle, isWechatGroupVisible,
+  saveWechatGroupTitle, saveWechatGroupVisible,
+  wechatQrUrl,
+} from '@/lib/wechatGroup';
 
 const MAX_QR_BYTES = 10 * 1024 * 1024;
 
@@ -14,11 +20,31 @@ export default function AdminWechatGroup() {
   const [alertMsg, setAlertMsg] = useState<string | null>(null);
   const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
   const [savingTitle, setSavingTitle] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [savingVisible, setSavingVisible] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     getWechatGroupTitle().then(setTitle).catch(() => {});
+    isWechatGroupVisible().then(setVisible).catch(() => {});
   }, []);
+
+  const handleToggleVisible = async (next: boolean) => {
+    const previous = visible;
+    setVisible(next);            // 立即反馈
+    setSavingVisible(true);
+    try {
+      await saveWechatGroupVisible(next);
+      setAlertMsg(next
+        ? '已开启展示，俱乐部端刷新后即可看到微信群公告'
+        : '已关闭展示，俱乐部端不再显示微信群公告，报名成功后也不再弹窗提醒');
+    } catch (err: any) {
+      setVisible(previous);      // 保存失败回滚
+      setAlertMsg('保存失败：' + (err?.message || '请重试'));
+    } finally {
+      setSavingVisible(false);
+    }
+  };
 
   const handleSaveTitle = async () => {
     if (!title.trim()) {
@@ -72,6 +98,36 @@ export default function AdminWechatGroup() {
         <h2 className="text-lg sm:text-xl font-bold text-foreground">微信群公告</h2>
         <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">上传后，俱乐部端首页和报名成功弹窗会立即显示新二维码</p>
       </div>
+
+      {/* 展示开关 */}
+      <Card className="border-0 shadow-sm mb-4 sm:mb-5">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${visible ? 'bg-successbg text-successfg' : 'bg-muted text-muted-foreground'}`}>
+              {visible ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-foreground">展示微信群公告</div>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                    {visible
+                      ? '开启中：俱乐部端首页显示二维码公告卡片，报名提交成功后弹窗提醒加入微信群。'
+                      : '已关闭：俱乐部端首页不显示公告卡片，报名成功后也不再弹窗提醒。'}
+                  </p>
+                </div>
+                <Switch
+                  checked={visible}
+                  onCheckedChange={handleToggleVisible}
+                  disabled={savingVisible}
+                  aria-label="展示微信群公告开关"
+                  className="shrink-0 mt-0.5"
+                />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="border-0 shadow-sm">
         <CardHeader>
