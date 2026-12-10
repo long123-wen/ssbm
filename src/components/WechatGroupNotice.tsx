@@ -12,7 +12,8 @@ interface DialogProps {
 export function WechatGroupDialog({ open, onOpenChange }: DialogProps) {
   const [src, setSrc] = useState(() => wechatQrUrl());
   const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
-  const [visible, setVisible] = useState(true);
+  // null = 配置尚未加载完成；加载期间不渲染，避免关闭状态下先闪一下再消失
+  const [visible, setVisible] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -53,7 +54,8 @@ export function WechatGroupBanner() {
   const [src, setSrc] = useState(() => wechatQrUrl());
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(WECHAT_GROUP_TITLE);
-  const [visible, setVisible] = useState(true);
+  // null = 配置尚未加载完成；加载期间不渲染，避免关闭状态下先闪一下再消失
+  const [visible, setVisible] = useState<boolean | null>(null);
 
   useEffect(() => {
     getWechatGroupTitle().then(setTitle).catch(() => {});
