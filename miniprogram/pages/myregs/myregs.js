@@ -5,6 +5,7 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 const reg = require('../../utils/registration.js');
+const theme = require('../../utils/theme.js');
 
 const STATUS_META = {
   pending: { label: '待审核', cls: 'badge-warning' },
@@ -26,6 +27,7 @@ Page({
   data: {
     loading: true,
     error: '',
+    themeClass: '',
     competition: null,
     teamProfile: null,
     registrations: [],
@@ -49,6 +51,7 @@ Page({
   },
 
   onShow: function () {
+    theme.apply(this);
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -281,6 +284,31 @@ Page({
       this.setData({ editOpen: false, editTarget: null });
       wx.showToast({ title: '修改已保存', icon: 'success' });
       this.loadData();
+    });
+  },
+
+  /** 导出报名表（小程序复制到剪贴板，可在电脑端粘贴为 CSV） */
+  onExport: function () {
+    const rows = this.data.registrations;
+    if (!rows.length) {
+      wx.showToast({ title: '暂无报名记录可导出', icon: 'none' });
+      return;
+    }
+    const lines = ['序号,竞赛项目,报名分组,参赛运动员,带队教练,报名时间'];
+    rows.forEach((r, index) => {
+      const escape = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      lines.push([
+        index + 1,
+        escape(r.eventName),
+        escape(r.groupName),
+        escape(r.athleteNames.join(' / ')),
+        escape(r.coachName || '—'),
+        escape(String(r.createdAt).slice(0, 10)),
+      ].join(','));
+    });
+    wx.setClipboardData({
+      data: lines.join('\n'),
+      success: () => wx.showToast({ title: '报名表已复制，可粘贴到 Excel', icon: 'success' }),
     });
   },
 

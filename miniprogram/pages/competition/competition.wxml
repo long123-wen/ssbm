@@ -1,5 +1,5 @@
 <!-- 赛事选择页 —— 对齐 Web 端 src/sections/club/ClubCompetitionSelect.tsx -->
-<view class="comp-page">
+<view class="comp-page {{themeClass}}">
   <!-- 顶栏（Web: header h-14） -->
   <view class="comp-header">
     <view class="brand-logo comp-logo">

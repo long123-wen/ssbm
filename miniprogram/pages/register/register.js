@@ -5,6 +5,7 @@ const deadline = require('../../utils/deadline.js');
 const gm = require('../../utils/groupMatcher.js');
 const errMsg = require('../../utils/errorMessages.js');
 const wechat = require('../../utils/wechat.js');
+const theme = require('../../utils/theme.js');
 
 /**
  * 报名页 —— 对齐 Web 端 src/sections/club/ClubRegForm.tsx
@@ -14,6 +15,7 @@ Page({
   data: {
     loading: true,
     error: '',
+    themeClass: '',
     competition: null,
     teamProfile: null,
     teams: [],
@@ -60,12 +62,14 @@ Page({
     filledPanelOpen: false,
     /** 报名成功后的微信群弹层 */
     showWechat: false,
+    wechatPanelTitle: '',
     wechatVisible: false,
     wechatTitle: '',
     wechatQr: '',
   },
 
   onShow: function () {
+    theme.apply(this);
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -465,6 +469,16 @@ Page({
     this.setData({ filledPanelOpen: false });
   },
 
+  /** 常驻微信群公告点击 */
+  onWechatTap: function () {
+    if (!this.data.wechatVisible) return;
+    this.setData({
+      showWechat: true,
+      wechatPanelTitle: '报名后请加入微信群',
+      wechatQr: wechat.wechatQrUrl(),
+    });
+  },
+
   /** 关闭报名成功后的微信群引导弹层 */
   onCloseWechat: function () {
     this.setData({ showWechat: false });
@@ -522,7 +536,11 @@ Page({
       const count = hasExisting ? (res.data.replaced || 0) : (res.data.created || 0);
       // 微信群公告开启时，先展示二维码弹层引导入群，再引导查看报名
       if (this.data.wechatVisible) {
-        this.setData({ showWechat: true, wechatQr: wechat.wechatQrUrl() });
+        this.setData({
+          showWechat: true,
+          wechatPanelTitle: '报名成功，请加入微信群',
+          wechatQr: wechat.wechatQrUrl(),
+        });
         return;
       }
       wx.showModal({

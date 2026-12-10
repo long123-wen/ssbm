@@ -1,4 +1,5 @@
 const api = require('../../utils/api.js');
+const theme = require('../../utils/theme.js');
 
 Page({
   data: {
@@ -7,6 +8,7 @@ Page({
     showPass: false,
     loading: false,
     error: '',
+    themeClass: '',
     /** 域名未配置等平台级问题，需要醒目提示 */
     configError: '',
     /** 已尝试的域名，便于排查 */
@@ -16,6 +18,7 @@ Page({
   },
 
   onLoad: function () {
+    theme.apply(this);
     // 已登录则直接进首页
     if (api.getToken()) {
       wx.switchTab({ url: '/pages/competition/competition' });

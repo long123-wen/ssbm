@@ -1,6 +1,7 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 const deadline = require('../../utils/deadline.js');
+const theme = require('../../utils/theme.js');
 
 /**
  * 状态标签 —— 对齐 Web 端 ClubCompetitionSelect 的 statusLabel
@@ -17,6 +18,7 @@ Page({
   data: {
     loading: true,
     error: '',
+    themeClass: '',
     /** 全部赛事（过滤前） */
     allRows: [],
     /** 可报名赛事 */
@@ -48,6 +50,7 @@ Page({
   },
 
   onShow: function () {
+    theme.apply(this);
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;

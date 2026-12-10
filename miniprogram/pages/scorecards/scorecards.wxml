@@ -1,0 +1,114 @@
+<!-- 计分表自助生成 —— 对齐 Web 端 ClubScorecards -->
+<view class="page score-page {{themeClass}}">
+  <view wx:if="{{loading && !entries.length}}" class="loading-box">
+    <view class="spinner"></view>
+    <text>加载中...</text>
+  </view>
+
+  <view wx:elif="{{error}}" class="alert alert-danger">
+    <text class="alert-icon">!</text>
+    <text class="alert-text">{{error}}</text>
+  </view>
+
+  <block wx:else>
+    <view class="head">
+      <view class="head-title">计分表自助生成</view>
+      <view class="head-sub">按队伍或运动员查询出场顺序，选择后可导出清单</view>
+      <view class="head-comp" wx:if="{{competition}}" bindtap="onChangeCompetition">
+        <text class="icon-trophy">🏆</text>
+        <text class="head-comp-name ellipsis">{{competition.name}}</text>
+        <text class="head-comp-change">切换 ›</text>
+      </view>
+      <view class="badge badge-success" wx:if="{{imported}}">已加载第 {{imported.source_order_book_version}} 版数据</view>
+    </view>
+
+    <!-- 查询条件 -->
+    <view class="card query-card">
+      <view class="segment">
+        <view class="segment-item {{mode === 'team' ? 'segment-item-active' : ''}}" data-mode="team" bindtap="onModeChange">按队伍查询</view>
+        <view class="segment-item {{mode === 'athlete' ? 'segment-item-active' : ''}}" data-mode="athlete" bindtap="onModeChange">按运动员姓名</view>
+      </view>
+
+      <view wx:if="{{mode === 'team'}}" class="field query-field">
+        <text class="field-label">选择队伍</text>
+        <picker mode="selector" range="{{teams}}" range-key="team_name" value="{{teamIndex}}" bindchange="onTeamChange">
+          <view class="picker">{{teams.length ? teams[teamIndex].team_name : '暂无队伍'}} ▾</view>
+        </picker>
+      </view>
+
+      <view wx:else class="query-field">
+        <text class="field-label">运动员姓名</text>
+        <view class="query-search">
+          <input class="input grow" placeholder="输入姓名，如：周嘉怡" value="{{athleteName}}" bindinput="onAthleteInput" confirm-type="search" bindconfirm="onSearch" />
+          <button class="btn btn-primary btn-sm" bindtap="onSearch">查询</button>
+        </view>
+        <view wx:if="{{allAthleteNames.length}}" class="name-chips">
+          <text class="name-chip" wx:for="{{allAthleteNames}}" wx:key="*this" data-name="{{item}}" bindtap="onPickAthlete">{{item}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 结果统计 -->
+    <view class="result-bar">
+      <view class="result-count">
+        {{loading ? '正在查询...' : '共 ' + displayEntries.length + ' 条出场记录（仅计数赛）'}}
+        <text class="result-selected">已选 {{selectedCount}} 条</text>
+      </view>
+      <button class="btn btn-primary btn-sm" bindtap="onPreview" disabled="{{loading || !displayEntries.length}}">
+        {{selectedCount ? '预览已选 ' + selectedCount + ' 条' : '预览计分表'}}
+      </button>
+    </view>
+
+    <view wx:if="{{displayEntries.length}}" class="select-bar">
+      <view class="select-all" bindtap="onToggleAll">
+        <view class="checkbox {{allSelected ? 'checkbox-checked' : ''}}">{{allSelected ? '✓' : ''}}</view>
+        <text>{{allSelected ? '取消全选' : '全选当前列表'}}（{{displayEntries.length}} 条）</text>
+      </view>
+      <text wx:if="{{selectedCount}}" class="select-clear" bindtap="onClearSelected">清空选择</text>
+    </view>
+
+    <view wx:if="{{!imported}}" class="empty score-empty">
+      <view class="empty-icon">📋</view>
+      <view class="empty-title">管理员尚未导入计分表数据</view>
+    </view>
+    <view wx:elif="{{!displayEntries.length && !loading}}" class="empty score-empty">
+      <view class="empty-icon">🔍</view>
+      <view class="empty-title">没有匹配的出场记录</view>
+    </view>
+
+    <view wx:else class="entry-list">
+      <view
+        class="entry-card {{selected[item.id] ? 'entry-card-active' : ''}}"
+        wx:for="{{displayEntries}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onToggleEntry"
+      >
+        <view class="checkbox {{selected[item.id] ? 'checkbox-checked' : ''}}">{{selected[item.id] ? '✓' : ''}}</view>
+        <view class="entry-main">
+          <view class="entry-event">{{item.eventName}}</view>
+          <view class="entry-meta">{{item.groupName}} · {{item.sessionLabel}} · {{item.teamName}}</view>
+          <view class="entry-names">姓名：{{item.athleteNames.length >= 3 ? item.athleteNames[0] + '等' : item.athleteNames.join('、')}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="page-footer"></view>
+  </block>
+</view>
+
+<!-- 文本预览（小程序不内嵌 PDF） -->
+<view class="panel-mask" wx:if="{{previewOpen}}" bindtap="onClosePreview">
+  <view class="panel" catchtap="noop">
+    <view class="panel-title">计分表预览</view>
+    <view class="panel-sub">请确认队伍、组别与姓名无误后再复制导出</view>
+    <scroll-view class="preview-text" scroll-y>
+      <text>{{previewText}}</text>
+    </scroll-view>
+    <view class="panel-hint">小程序暂不支持内嵌 PDF 预览；可复制清单到电脑端排版打印。</view>
+    <view class="panel-footer">
+      <button class="btn btn-secondary" bindtap="onClosePreview">返回修改</button>
+      <button class="btn btn-primary" bindtap="onCopyPreview">复制清单</button>
+    </view>
+  </view>
+</view>

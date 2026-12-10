@@ -40,6 +40,24 @@
   margin-bottom: 16rpx;
 }
 
+.theme-switch {
+  width: 80rpx;
+  height: 44rpx;
+  border-radius: 999rpx;
+  background: var(--border);
+  padding: 4rpx;
+  flex-shrink: 0;
+}
+.theme-switch-on { background: var(--primary); }
+.theme-knob {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform .2s;
+}
+.theme-switch-on .theme-knob { transform: translateX(36rpx); }
+
 .logout-btn {
   margin-top: 12rpx;
   color: #dc2626;

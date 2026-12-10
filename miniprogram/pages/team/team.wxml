@@ -1,4 +1,4 @@
-<view class="page team-page">
+<view class="page team-page {{themeClass}}">
   <view class="page-head">
     <view class="page-title">团队管理</view>
     <view class="page-subtitle">管理领队、教练员和运动员信息</view>
@@ -12,6 +12,13 @@
   <view wx:elif="{{error}}" class="notice notice-warning">{{error}}</view>
 
   <block wx:else>
+    <!-- 微信群公告（对齐 Web 端 WechatGroupBanner） -->
+    <view wx:if="{{wechatVisible}}" class="notice notice-info wechat-bar" bindtap="onWechatTap">
+      <text>📢</text>
+      <text class="wechat-text">报名后请加入微信群：{{wechatTitle}}</text>
+      <text class="wechat-arrow">›</text>
+    </view>
+
     <!-- 队伍切换 -->
     <view class="card card-compact">
       <view class="card-title">我的队伍</view>
@@ -24,6 +31,7 @@
           bindtap="onTeamSelect"
         >{{item.team_name}}</view>
         <view class="chip chip-add" bindtap="onAddTeam">+ 新建</view>
+        <view wx:if="{{activeTeamId}}" class="chip chip-edit" data-id="{{activeTeamId}}" bindtap="onEditTeam">编辑资料</view>
       </view>
     </view>
 
@@ -184,6 +192,46 @@
     <view class="panel-footer">
       <button class="btn btn-secondary" bindtap="closePanel">取消</button>
       <button class="btn btn-primary" bindtap="onSaveMember" disabled="{{saving}}">{{saving ? '保存中...' : '保存'}}</button>
+    </view>
+  </view>
+</view>
+
+<!-- 队伍资料弹层（新增 / 编辑） -->
+<view class="panel-mask" wx:if="{{teamDialogOpen}}" bindtap="onCloseTeamDialog">
+  <view class="panel" catchtap="noop">
+    <view class="panel-title">{{editingTeamId ? '编辑队伍资料' : '新建队伍'}}</view>
+    <scroll-view class="panel-list" scroll-y>
+      <view class="field">
+        <text class="field-label"><text class="required">*</text>队伍名称</text>
+        <input class="input" placeholder="请输入队伍名称" value="{{teamForm.teamName}}" data-field="teamName" bindinput="onTeamFormInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">队伍口号</text>
+        <input class="input" placeholder="选填，展示在队伍卡片" value="{{teamForm.slogan}}" data-field="slogan" bindinput="onTeamFormInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">队徽图片地址</text>
+        <input class="input" placeholder="选填，可粘贴图片 URL" value="{{teamForm.logoUrl}}" data-field="logoUrl" bindinput="onTeamFormInput" />
+      </view>
+    </scroll-view>
+    <view class="panel-footer">
+      <button class="btn btn-secondary" bindtap="onCloseTeamDialog" disabled="{{teamSaving}}">取消</button>
+      <button class="btn btn-primary" bindtap="onSaveTeam" disabled="{{teamSaving}}">{{teamSaving ? '保存中...' : '保存'}}</button>
+    </view>
+  </view>
+</view>
+
+<!-- 微信群二维码弹层 -->
+<view class="panel-mask" wx:if="{{wechatPanelOpen}}" bindtap="onCloseWechat">
+  <view class="panel" catchtap="noop">
+    <view class="panel-title">报名后请加入微信群</view>
+    <view class="panel-sub">{{wechatTitle}}</view>
+    <view class="qr-box">
+      <image class="qr-img" src="{{wechatQr}}" mode="aspectFit" show-menu-by-longpress="true" />
+    </view>
+    <view class="qr-tip">长按识别二维码加入群聊</view>
+    <view class="panel-footer">
+      <button class="btn btn-primary" bindtap="onCloseWechat">我知道了</button>
     </view>
   </view>
 </view>

@@ -1,4 +1,5 @@
 .myregs-page .head { padding: 16rpx 4rpx 24rpx; }
+.head-row { display: flex; align-items: center; gap: 16rpx; }
 .head-title { font-size: 38rpx; font-weight: 700; color: var(--foreground); }
 .head-sub { font-size: 25rpx; color: var(--muted-foreground); margin-top: 8rpx; }
 .head-desc { font-size: 23rpx; color: var(--muted-foreground); margin-top: 4rpx; }

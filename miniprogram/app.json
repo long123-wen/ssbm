@@ -5,6 +5,7 @@
     "pages/team/team",
     "pages/register/register",
     "pages/myregs/myregs",
+    "pages/scorecards/scorecards",
     "pages/profile/profile"
   ],
   "window": {
@@ -34,6 +35,10 @@
       {
         "pagePath": "pages/myregs/myregs",
         "text": "我的报名"
+      },
+      {
+        "pagePath": "pages/scorecards/scorecards",
+        "text": "计分表"
       },
       {
         "pagePath": "pages/profile/profile",

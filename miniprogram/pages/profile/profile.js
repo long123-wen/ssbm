@@ -1,5 +1,6 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
+const theme = require('../../utils/theme.js');
 
 Page({
   data: {
@@ -9,9 +10,13 @@ Page({
     teams: [],
     athleteCount: 0,
     loading: true,
+    themeClass: '',
+    themeDark: false,
   },
 
   onShow: function () {
+    theme.apply(this);
+    this.setData({ themeDark: theme.isDark() });
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -60,6 +65,13 @@ Page({
 
   onGoTeam: function () {
     wx.navigateTo({ url: '/pages/team/team' });
+  },
+
+  /** 深浅主题切换（对齐 Web 端 ThemeToggle） */
+  onToggleTheme: function () {
+    const next = theme.toggle();
+    this.setData({ themeClass: next === 'dark' ? 'theme-dark' : 'theme-light', themeDark: next === 'dark' });
+    wx.showToast({ title: next === 'dark' ? '已切换到深色模式' : '已切换到浅色模式', icon: 'none' });
   },
 
   /** 复用赛事页的改密弹层 */

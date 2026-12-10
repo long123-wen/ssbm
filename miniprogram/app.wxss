@@ -72,6 +72,14 @@ page,
   --orange-bg: rgba(249, 115, 22, 0.16);  --orange-fg: #fdba74;
 }
 
+/* 页面根容器：让主题类自身的变量生效到背景色 */
+.theme-light,
+.theme-dark {
+  background: var(--background);
+  color: var(--foreground);
+  min-height: 100vh;
+}
+
 /* ══════════════ 基础 ══════════════ */
 page {
   min-height: 100%;

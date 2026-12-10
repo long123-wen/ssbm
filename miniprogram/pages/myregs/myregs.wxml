@@ -1,5 +1,5 @@
 <!-- 我的报名 —— 对齐 Web 端 ClubMyRegistrations（按项目 / 按运动员双视图） -->
-<view class="page myregs-page">
+<view class="page myregs-page {{themeClass}}">
   <view wx:if="{{loading}}" class="loading-box">
     <view class="spinner"></view>
     <text>加载中...</text>
@@ -12,8 +12,13 @@
 
   <block wx:else>
     <view class="head">
-      <view class="head-title">我的报名</view>
-      <view class="head-sub" wx:if="{{competition}}">{{competition.name}}</view>
+      <view class="head-row">
+        <view class="grow">
+          <view class="head-title">我的报名</view>
+          <view class="head-sub" wx:if="{{competition}}">{{competition.name}}</view>
+        </view>
+        <button class="btn btn-outline btn-sm" bindtap="onExport">导出报名表</button>
+      </view>
       <view class="head-desc">按项目和运动员查看已提交项目清单</view>
     </view>
 

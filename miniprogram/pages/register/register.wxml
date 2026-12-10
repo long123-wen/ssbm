@@ -1,5 +1,5 @@
 <!-- 报名页 —— 对齐 Web 端 src/sections/club/ClubRegForm.tsx（三步流程） -->
-<view class="page reg-page">
+<view class="page reg-page {{themeClass}}">
   <view wx:if="{{loading}}" class="loading-box">
     <view class="spinner"></view>
     <text>加载中...</text>
@@ -32,6 +32,13 @@
         <text class="alert-icon">!</text>
         <text class="alert-text">{{deadlineInfo.message}}</text>
       </view>
+    </view>
+
+    <!-- 微信群公告（对齐 Web 端 WechatGroupBanner） -->
+    <view wx:if="{{wechatVisible}}" class="notice notice-info wechat-bar" bindtap="onWechatTap">
+      <text>📢</text>
+      <text class="wechat-text">报名后请加入微信群：{{wechatTitle}}</text>
+      <text class="wechat-arrow">›</text>
     </view>
 
     <!-- ═══ Step 1：选择报名项目（Web: RegFormStep2Events） ═══ -->
@@ -229,7 +236,7 @@
 <!-- 报名成功后的微信群引导 -->
 <view class="panel-mask" wx:if="{{showWechat}}" bindtap="onCloseWechat">
   <view class="panel" catchtap="noop">
-    <view class="panel-title">报名成功，请加入微信群</view>
+    <view class="panel-title">{{wechatPanelTitle || '报名后请加入微信群'}}</view>
     <view class="panel-sub">{{wechatTitle}}</view>
     <view class="qr-box">
       <image class="qr-img" src="{{wechatQr}}" mode="aspectFit" show-menu-by-longpress="true" />

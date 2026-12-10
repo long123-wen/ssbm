@@ -1,5 +1,7 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
+const wechat = require('../../utils/wechat.js');
+const theme = require('../../utils/theme.js');
 
 const EMPTY_FORM = { name: '', gender: 'male', birthDate: '', idCard: '', phone: '', position: '' };
 
@@ -12,6 +14,7 @@ Page({
   data: {
     loading: true,
     error: '',
+    themeClass: '',
     competition: null,
     teams: [],
     activeTeamId: '',
@@ -24,9 +27,20 @@ Page({
     form: Object.assign({}, EMPTY_FORM),
     saving: false,
     inheriting: false,
+    /** 微信群公告：null=配置加载中，避免关闭时闪现 */
+    wechatVisible: null,
+    wechatTitle: '',
+    wechatPanelOpen: false,
+    wechatQr: '',
+    /** 队伍资料弹层（新增/编辑） */
+    teamDialogOpen: false,
+    editingTeamId: '',
+    teamForm: { teamName: '', slogan: '', logoUrl: '' },
+    teamSaving: false,
   },
 
   onLoad: function () {
+    theme.apply(this);
     this.loadData();
   },
 
@@ -42,19 +56,25 @@ Page({
     }
     this.setData({ loading: true, error: '', competition: comp });
 
-    return data.listTeamProfiles(club.id, comp.id).then((res) => {
-      if (res.error) {
-        this.setData({ loading: false, error: res.error.message || '队伍加载失败' });
+    return Promise.all([
+      data.listTeamProfiles(club.id, comp.id),
+      wechat.getWechatConfig(),
+    ]).then((res) => {
+      if (res[0].error) {
+        this.setData({ loading: false, error: res[0].error.message || '队伍加载失败' });
         return;
       }
-      const teams = res.data || [];
+      const teams = res[0].data || [];
       let active = app.globalData.teamProfile;
       if (!active || !teams.some((t) => t.id === active.id)) active = teams[0] || null;
       app.setContext(undefined, active);
+      const wc = (res[1] && res[1].data) || {};
       this.setData({
         loading: false,
         teams: teams,
         activeTeamId: active ? active.id : '',
+        wechatVisible: !!wc.visible,
+        wechatTitle: wc.title || '',
       });
       return this.loadTeamMembers(active && active.id);
     });
@@ -93,41 +113,88 @@ Page({
     this.setData({ activeTab: e.currentTarget.dataset.tab });
   },
 
+  /** 打开队伍资料弹层（新增或编辑） */
+  openTeamDialog: function (team) {
+    this.setData({
+      teamDialogOpen: true,
+      editingTeamId: team ? team.id : '',
+      teamForm: {
+        teamName: team ? (team.team_name || '') : '',
+        slogan: team ? (team.slogan || '') : '',
+        logoUrl: team ? (team.logo_url || '') : '',
+      },
+    });
+  },
+
   onAddTeam: function () {
-    wx.showModal({
-      title: '新建队伍',
-      editable: true,
-      placeholderText: '请输入队伍名称',
-      success: (res) => {
-        if (!res.confirm) return;
-        const name = (res.content || '').trim();
-        if (!name) {
-          wx.showToast({ title: '队伍名称不能为空', icon: 'none' });
-          return;
-        }
-        const app = getApp();
-        const comp = this.data.competition;
-        const club = app.globalData.club || api.getStoredUser();
-        api.request('/data/' + data.TABLES.team_profiles + '/query', {
+    this.openTeamDialog(null);
+  },
+
+  onEditTeam: function (e) {
+    const id = e.currentTarget.dataset.id || this.data.activeTeamId;
+    const team = this.data.teams.find((t) => t.id === id);
+    if (team) this.openTeamDialog(team);
+  },
+
+  onCloseTeamDialog: function () {
+    if (this.data.teamSaving) return;
+    this.setData({ teamDialogOpen: false });
+  },
+
+  onTeamFormInput: function (e) {
+    const field = e.currentTarget.dataset.field;
+    this.setData({ ['teamForm.' + field]: e.detail.value });
+  },
+
+  onSaveTeam: function () {
+    const form = this.data.teamForm;
+    const name = (form.teamName || '').trim();
+    if (!name) {
+      wx.showToast({ title: '请输入队伍名称', icon: 'none' });
+      return;
+    }
+    this.setData({ teamSaving: true });
+    const app = getApp();
+    const comp = this.data.competition;
+    const club = app.globalData.club || api.getStoredUser();
+    const payload = {
+      team_name: name,
+      slogan: (form.slogan || '').trim() || null,
+      logo_url: form.logoUrl || null,
+    };
+    const editingId = this.data.editingTeamId;
+    const request = editingId
+      ? api.request('/data/' + data.TABLES.team_profiles + '/query', {
+          method: 'POST',
+          data: { action: 'update', payload: payload, filters: [{ op: 'eq', column: 'id', value: editingId }] },
+        })
+      : api.request('/data/' + data.TABLES.team_profiles + '/query', {
           method: 'POST',
           data: {
             action: 'insert',
-            payload: {
-              club_id: club.id,
-              competition_id: comp.id,
-              team_name: name,
-            },
+            payload: Object.assign({ club_id: club.id, competition_id: comp.id }, payload),
           },
-        }).then((r) => {
-          if (r.error) {
-            showBackendError('创建失败', r.error);
-            return;
-          }
-          wx.showToast({ title: '已创建', icon: 'success' });
-          this.loadData();
         });
-      },
+
+    request.then((r) => {
+      this.setData({ teamSaving: false });
+      if (r.error) {
+        showBackendError(editingId ? '保存失败' : '创建失败', r.error);
+        return;
+      }
+      this.setData({ teamDialogOpen: false });
+      wx.showToast({ title: editingId ? '已保存' : '已创建', icon: 'success' });
+      this.loadData();
     });
+  },
+
+  onWechatTap: function () {
+    if (!this.data.wechatVisible) return;
+    this.setData({ wechatPanelOpen: true, wechatQr: wechat.wechatQrUrl() });
+  },
+
+  onCloseWechat: function () {
+    this.setData({ wechatPanelOpen: false });
   },
 
   openPanel: function (e) {
