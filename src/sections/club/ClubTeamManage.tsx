@@ -92,9 +92,15 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
   // Leader
   const saveLeader = async () => {
     if (!lForm.name || !lForm.phone) return;
-    if (lEdit) await leaderStore.update(lEdit.id, lForm);
-    else await leaderStore.create({ clubId, competitionId, teamProfileId, ...lForm });
-    setLDialog(false); load();
+    try {
+      if (lEdit) await leaderStore.update(lEdit.id, lForm);
+      else await leaderStore.create({ clubId, competitionId, teamProfileId, ...lForm });
+      setLDialog(false); load();
+    } catch (err: any) {
+      // 后端限报（PERSONNEL_LIMIT_EXCEEDED 等）必须让用户看到原因
+      console.error('领队保存失败:', err);
+      showAlert('保存失败：' + (err?.message || err?.details || err?.hint || '未知错误'));
+    }
   };
   const openLeader = (l?: TeamLeader) => {
     setLEdit(l || null);
@@ -105,9 +111,15 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
   // Coach
   const saveCoach = async () => {
     if (!cForm.name) return;
-    if (cEdit) await coachStore.update(cEdit.id, cForm);
-    else await coachStore.create({ clubId, competitionId, teamProfileId, ...cForm });
-    setCDialog(false); load();
+    try {
+      if (cEdit) await coachStore.update(cEdit.id, cForm);
+      else await coachStore.create({ clubId, competitionId, teamProfileId, ...cForm });
+      setCDialog(false); load();
+    } catch (err: any) {
+      // 后端限报（PERSONNEL_LIMIT_EXCEEDED 等）必须让用户看到原因
+      console.error('教练保存失败:', err);
+      showAlert('保存失败：' + (err?.message || err?.details || err?.hint || '未知错误'));
+    }
   };
   const openCoach = (c?: Coach) => {
     setCEdit(c || null);
