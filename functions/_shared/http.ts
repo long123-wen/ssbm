@@ -21,8 +21,22 @@ export function allowedOrigin(request: Request, env: Env): string | null {
   if (!origin) return null;
   const ownOrigin = new URL(request.url).origin;
   if (origin === ownOrigin) return origin;
+  // 微信小程序客户端来源：wx.request 在真机/正式版会带 Origin: https://servicewechat.com。
+  // 这类请求已通过微信平台的「服务器域名」白名单校验，放行以免被 CORS 误杀。
+  if (isWechatClientOrigin(origin)) return origin;
   const configured = (env.ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
   return configured.includes(origin) ? origin : null;
+}
+
+/** 微信小程序客户端的 Origin（servicewechat.com 及其子域） */
+function isWechatClientOrigin(origin: string): boolean {
+  if (!origin) return false;
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    return host === 'servicewechat.com' || host.endsWith('.servicewechat.com');
+  } catch {
+    return false;
+  }
 }
 
 export function responseHeaders(request: Request, env: Env, id: string): Headers {
