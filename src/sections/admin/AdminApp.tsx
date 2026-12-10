@@ -22,8 +22,10 @@ export default function AdminApp() {
   }, [isAdmin]);
 
   if (loading) {
+    // 会话校验期间的空白页使用最终界面底色，避免刷新先闪一整屏蓝色；
+    // 转圈图标用 primary，在浅色/深色主题下都能看清。
     return (
-      <div className="min-h-screen bg-primary flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" aria-label="正在验证管理员会话" />
       </div>
     );
