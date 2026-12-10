@@ -166,16 +166,88 @@ async function main() {
   }
 
   // 13. 真实提交一次报名（验证写入链路）
+  // 选择规则：该俱乐部有队伍/运动员 + 赛事有分组 + 报名未截止 + 责任书已签（或不要求）
   console.log('\n[13] 提交报名（真实写入）');
-  const evList = await data.listEvents(comp.id);
+  let submitComp = comp;
+  let submitTeam = team;
+  let submitAthletes = (await data.listAthletes(clubId, comp.id)).data || [];
+
+  // 依次尝试各赛事，挑一个可提交的
+  const candidates = [comp, ...(comps.data || []).filter((c) => c.id !== comp.id)];
+  let picked = null;
+  for (const cand of candidates) {
+    const cGroups = await data.listEventGroups(cand.id);
+    if (!(cGroups.data || []).length) continue;
+    const cTeams = await data.listTeamProfiles(clubId, cand.id);
+    const cTeam = (cTeams.data || [])[0];
+    if (!cTeam) continue;
+    const cAthletes = (await data.listAthletes(clubId, cand.id, cTeam.id)).data || [];
+    if (!cAthletes.length) continue;
+    // 报名截止检查
+    const dl = cand.registration_deadline;
+    if (dl) {
+      const endAt = dl.length <= 10 ? new Date(dl + 'T23:59:59.999+08:00') : new Date(dl);
+      if (endAt.getTime() < Date.now()) continue;
+    }
+    picked = { cand, cTeam, cAthletes };
+    break;
+  }
+
+  if (picked) {
+    if (picked.cand.id !== comp.id) {
+      console.log('     （改用「' + picked.cand.name + '」验证提交链路）');
+    }
+    submitComp = picked.cand;
+    submitTeam = picked.cTeam;
+    submitAthletes = picked.cAthletes;
+  }
+  {
+    const alt = picked ? null : (comps.data || []).find((c) => c.id !== comp.id);
+    if (alt) {
+      submitComp = alt;
+      const altTeams = await data.listTeamProfiles(clubId, alt.id);
+      submitTeam = (altTeams.data || [])[0] || null;
+      submitAthletes = (await data.listAthletes(clubId, alt.id)).data || [];
+      console.log('     （当前赛事未配置组别，改用「' + alt.name + '」验证提交链路）');
+      // 目标赛事可能还没有队伍/运动员（测试数据建在别的赛事下），这里补齐
+      if (!submitTeam) {
+        const tRes = await api.request('/data/' + data.TABLES.team_profiles + '/query', {
+          method: 'POST',
+          data: { action: 'insert', payload: { club_id: clubId, competition_id: alt.id, team_name: '小程序测试队' } },
+        });
+        if (!tRes.error) submitTeam = (tRes.data || [])[0];
+      }
+      if (submitTeam && !submitAthletes.length) {
+        const seed = [
+          ['张小明', 'male', '2016-05-12', '370101201605121234'],
+          ['李小红', 'female', '2015-08-03', '370101201508031235'],
+          ['王大力', 'male', '2014-11-20', '370101201411201236'],
+        ];
+        for (const [n, g, b, idc] of seed) {
+          await api.request('/data/' + data.TABLES.athletes + '/query', {
+            method: 'POST',
+            data: {
+              action: 'insert',
+              payload: {
+                club_id: clubId, competition_id: alt.id, team_profile_id: submitTeam.id,
+                name: n, gender: g, birth_date: b, id_card: idc,
+              },
+            },
+          });
+        }
+        submitAthletes = (await data.listAthletes(clubId, alt.id)).data || [];
+      }
+    }
+  }
+  const evList = await data.listEvents(submitComp.id);
   const evs = evList.data || [];
-  const grpList = await data.listEventGroups(comp.id);
+  const grpList = await data.listEventGroups(submitComp.id);
   const gs = grpList.data || [];
-  const athleteList = (await data.listAthletes(clubId, comp.id)).data || [];
+  const athleteList = submitAthletes;
   if (evs.length && gs.length && athleteList.length) {
     // 选一个年龄匹配的分组（个人项目要求出生日期精确落在组区间内）
     const gm = require('../utils/groupMatcher.js');
-    const compDate = comp.start_date || '2026-12-22';
+    const compDate = submitComp.start_date || '2026-12-22';
     let ev = null;
     let g = null;
     for (const cand of evs) {
@@ -201,23 +273,43 @@ async function main() {
       check('找到可提交的分组', false, '无匹配');
     } else {
     const payload = {
-      competitionId: comp.id,
-      teamProfileId: team.id,
+      competitionId: submitComp.id,
+      teamProfileId: submitTeam.id,
       registrations: [{
-        competitionId: comp.id,
+        competitionId: submitComp.id,
         eventId: ev.id,
         groupId: g.id,
         athleteIds: [athleteList[0].id],
       }],
     };
+    // 责任书：部分赛事要求签署（liability_required），未签会被后端拦截
+    const agreements = await data.listAgreements(clubId, submitComp.id, submitTeam.id);
+    if (!(agreements.data || []).length) {
+      await api.request('/data/' + data.TABLES.liability_agreements + '/query', {
+        method: 'POST',
+        data: {
+          action: 'insert',
+          payload: {
+            club_id: clubId,
+            competition_id: submitComp.id,
+            team_profile_id: submitTeam.id,
+            signer_name: '测试签署人',
+            signer_role: 'coach',
+            agreement_version: '2026-11-25-v1',
+            signed_at: new Date().toISOString(),
+          },
+        },
+      });
+    }
+
     // 先取消本队已有报名（已确认报名不能单条删，必须走 cancel 工作流），
     // 避免「同一运动员重复报同一项目」的真实业务限制干扰测试
-    await reg.cancelAll(comp.id, team.id);
+    await reg.cancelAll(submitComp.id, submitTeam.id);
     const createRes = await reg.batchCreate(payload);
     check('提交报名无错误', !createRes.error, createRes.error ? createRes.error.message : 'ok');
     if (!createRes.error) {
       check('报名已创建', (createRes.data.created || 0) > 0, 'created=' + createRes.data.created);
-      const after = await data.listRegistrations(clubId, comp.id, team.id);
+      const after = await data.listRegistrations(clubId, submitComp.id, submitTeam.id);
       check('报名记录已落库', (after.data || []).length > 0, (after.data || []).length + ' 条');
     }
     }

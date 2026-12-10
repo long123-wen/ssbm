@@ -87,3 +87,9 @@
 .config-text {
   line-height: 1.7;
 }
+
+.config-dim {
+  margin-top: 8rpx;
+  opacity: 0.75;
+  word-break: break-all;
+}

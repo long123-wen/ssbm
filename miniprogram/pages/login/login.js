@@ -9,6 +9,8 @@ Page({
     error: '',
     /** 域名未配置等平台级问题，需要醒目提示 */
     configError: '',
+    /** 已尝试的域名，便于排查 */
+    domainInfo: '',
   },
 
   onLoad: function () {
@@ -19,11 +21,11 @@ Page({
   },
 
   onUsernameInput: function (e) {
-    this.setData({ username: e.detail.value, error: '', configError: '' });
+    this.setData({ username: e.detail.value, error: '', configError: '', domainInfo: '' });
   },
 
   onPasswordInput: function (e) {
-    this.setData({ password: e.detail.value, error: '', configError: '' });
+    this.setData({ password: e.detail.value, error: '', configError: '', domainInfo: '' });
   },
 
   togglePass: function () {
@@ -43,7 +45,13 @@ Page({
     }
 
     this.setData({ loading: true, error: '' });
-    api.login(username, password).then((res) => {
+
+    // 先探测可用域名（微信域名白名单可能只放行了裸域或只放行了 www）
+    api.resolveBaseUrl().then(function (probe) {
+      return api.login(username, password).then(function (res) {
+        return { res: res, probe: probe };
+      });
+    }).then(({ res, probe }) => {
       this.setData({ loading: false });
       if (res.error) {
         const isConfig = res.error.code === 'NETWORK_ERROR'
@@ -51,9 +59,11 @@ Page({
         this.setData({
           error: res.error.message || '登录失败',
           configError: isConfig ? res.error.message : '',
+          domainInfo: isConfig ? '已尝试域名：' + api.CANDIDATE_BASE_URLS.join('、') : '',
         });
         return;
       }
+      this.setData({ configError: '', domainInfo: '' });
       const app = getApp();
       app.setClub(res.data.user || null);
       wx.switchTab({ url: '/pages/competition/competition' });
