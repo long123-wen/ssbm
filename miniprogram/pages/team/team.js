@@ -1,24 +1,36 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 
+const EMPTY_FORM = { name: '', gender: 'male', birthDate: '', idCard: '', phone: '', position: '' };
+
+function showBackendError(title, error) {
+  const message = (error && (error.message || error.details || error.hint)) || '未知错误';
+  wx.showModal({ title: title, content: message, showCancel: false, confirmText: '知道了' });
+}
+
 Page({
   data: {
     loading: true,
+    error: '',
     competition: null,
     teams: [],
     activeTeamId: '',
+    activeTab: 'athletes',
     athletes: [],
     coaches: [],
     leaders: [],
-    /** 弹层状态：'' | 'athlete' | 'coach' */
+    /** 弹层状态：'' | 'athlete' | 'coach' | 'leader' */
     panel: '',
-    form: { name: '', gender: 'male', birthDate: '', idCard: '', phone: '', position: '' },
+    form: Object.assign({}, EMPTY_FORM),
     saving: false,
+    inheriting: false,
   },
 
   onLoad: function () {
     this.loadData();
   },
+
+  noop: function () {},
 
   loadData: function () {
     const app = getApp();
@@ -28,9 +40,13 @@ Page({
       this.setData({ loading: false, error: '请先选择赛事并登录' });
       return Promise.resolve();
     }
-    this.setData({ loading: true, competition: comp });
+    this.setData({ loading: true, error: '', competition: comp });
 
     return data.listTeamProfiles(club.id, comp.id).then((res) => {
+      if (res.error) {
+        this.setData({ loading: false, error: res.error.message || '队伍加载失败' });
+        return;
+      }
       const teams = res.data || [];
       let active = app.globalData.teamProfile;
       if (!active || !teams.some((t) => t.id === active.id)) active = teams[0] || null;
@@ -73,6 +89,10 @@ Page({
     this.loadTeamMembers(id);
   },
 
+  onTabChange: function (e) {
+    this.setData({ activeTab: e.currentTarget.dataset.tab });
+  },
+
   onAddTeam: function () {
     wx.showModal({
       title: '新建队伍',
@@ -100,7 +120,7 @@ Page({
           },
         }).then((r) => {
           if (r.error) {
-            wx.showToast({ title: r.error.message || '创建失败', icon: 'none' });
+            showBackendError('创建失败', r.error);
             return;
           }
           wx.showToast({ title: '已创建', icon: 'success' });
@@ -112,7 +132,7 @@ Page({
 
   openPanel: function (e) {
     const type = e.currentTarget.dataset.type;
-    this.setData({ panel: type, form: { name: '', gender: 'male', birthDate: '', idCard: '', phone: '', position: '' } });
+    this.setData({ panel: type, form: Object.assign({}, EMPTY_FORM) });
   },
 
   closePanel: function () {
@@ -126,22 +146,32 @@ Page({
   },
 
   onGenderChange: function (e) {
-    this.setData({ 'form.gender': e.detail.value });
+    // WXML 用 data-gender + bindtap，点击事件的 detail 没有 value
+    const gender = e.currentTarget.dataset.gender;
+    if (gender) this.setData({ 'form.gender': gender });
   },
 
   onSaveMember: function () {
     const form = this.data.form;
+    const type = this.data.panel;
     if (!form.name.trim()) {
       wx.showToast({ title: '请输入姓名', icon: 'none' });
       return;
     }
-    if (this.data.panel === 'athlete' && !form.birthDate) {
-      wx.showToast({ title: '请输入出生日期', icon: 'none' });
+    if (type === 'athlete' && !form.birthDate) {
+      wx.showToast({ title: '请选择出生日期', icon: 'none' });
       return;
     }
-    // id_card 是 NOT NULL 且 (competition_id, id_card) 唯一，必须填
-    if (this.data.panel === 'athlete' && !form.idCard.trim()) {
+    if (type === 'athlete' && !form.idCard.trim()) {
       wx.showToast({ title: '请输入身份证号', icon: 'none' });
+      return;
+    }
+    if (type === 'leader' && !form.phone.trim()) {
+      wx.showToast({ title: '请输入联系电话', icon: 'none' });
+      return;
+    }
+    if (type === 'leader' && !form.position.trim()) {
+      wx.showToast({ title: '请输入职位', icon: 'none' });
       return;
     }
 
@@ -152,7 +182,7 @@ Page({
     const teamId = this.data.activeTeamId;
 
     let table, payload;
-    if (this.data.panel === 'athlete') {
+    if (type === 'athlete') {
       table = data.TABLES.athletes;
       payload = {
         club_id: club.id,
@@ -162,6 +192,16 @@ Page({
         gender: form.gender,
         birth_date: form.birthDate,
         id_card: form.idCard.trim(),
+      };
+    } else if (type === 'leader') {
+      table = data.TABLES.team_leaders;
+      payload = {
+        club_id: club.id,
+        competition_id: comp.id,
+        team_profile_id: teamId,
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        position: form.position.trim(),
       };
     } else {
       table = data.TABLES.coaches;
@@ -180,12 +220,45 @@ Page({
     }).then((r) => {
       this.setData({ saving: false });
       if (r.error) {
-        wx.showToast({ title: r.error.message || '保存失败', icon: 'none' });
+        // 后端限报等原因必须让用户看到，不静默关闭弹窗
+        showBackendError('保存失败', r.error);
         return;
       }
       this.setData({ panel: '' });
       wx.showToast({ title: '已保存', icon: 'success' });
       this.loadTeamMembers(teamId);
+    });
+  },
+
+  onInheritAthletes: function () {
+    const teamId = this.data.activeTeamId;
+    const comp = this.data.competition;
+    if (!teamId || !comp) {
+      wx.showToast({ title: '请先选择队伍', icon: 'none' });
+      return;
+    }
+    wx.showModal({
+      title: '从往期赛事导入',
+      content: '将本俱乐部历史赛事的运动员复制到当前队伍，按身份证号去重；只新增，不修改或删除现有数据。确认继续？',
+      confirmText: '导入',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.setData({ inheriting: true });
+        api.request('/club/athletes/inherit', {
+          method: 'POST',
+          data: { competitionId: comp.id, teamProfileId: teamId },
+          timeout: 120000,
+        }).then((r) => {
+          this.setData({ inheriting: false });
+          if (r.error) {
+            showBackendError('导入失败', r.error);
+            return;
+          }
+          const copied = (r.data && r.data.copied) || 0;
+          wx.showToast({ title: copied > 0 ? ('已导入 ' + copied + ' 人') : '没有可导入的运动员', icon: copied > 0 ? 'success' : 'none' });
+          this.loadTeamMembers(teamId);
+        });
+      },
     });
   },
 
@@ -202,7 +275,7 @@ Page({
           data: { action: 'delete', filters: [{ op: 'eq', column: 'id', value: id }] },
         }).then((r) => {
           if (r.error) {
-            wx.showToast({ title: r.error.message || '删除失败', icon: 'none' });
+            showBackendError('删除失败', r.error);
             return;
           }
           wx.showToast({ title: '已删除', icon: 'success' });
