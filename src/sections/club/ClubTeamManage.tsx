@@ -458,7 +458,7 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setLDialog(false)}>取消</Button>
-            <Button onClick={saveLeader} className="bg-primary hover:bg-primary text-white">保存</Button>
+            <Button onClick={saveLeader} className="bg-primary hover:bg-primary text-primary-foreground">保存</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -589,7 +589,7 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
             <Button variant="outline" onClick={() => setADialog(false)}>取消</Button>
             <Button
               onClick={saveAthlete}
-              className="bg-primary hover:bg-primary text-white"
+              className="bg-primary hover:bg-primary text-primary-foreground"
               disabled={avatarUploading || idCardPhotoUploading || (idCardTouched && !!idCardError)}
             >
               {avatarUploading || idCardPhotoUploading ? '上传中...' : '保存'}
@@ -687,7 +687,7 @@ function AthletesTab({ athletes, onAdd, onBatch, onInherit, inheriting, onEdit, 
           <Button size="sm" onClick={onBatch} variant="outline" className="gap-1.5 border-primary/25 text-primary hover:bg-primary/5">
             <Upload className="w-3.5 h-3.5" />批量上传
           </Button>
-          <Button size="sm" onClick={onAdd} className="bg-primary hover:bg-primary text-white gap-1.5">
+          <Button size="sm" onClick={onAdd} className="bg-primary hover:bg-primary text-primary-foreground gap-1.5">
             <Plus className="w-3.5 h-3.5" />添加
           </Button>
         </div>
@@ -703,7 +703,7 @@ function AthletesTab({ athletes, onAdd, onBatch, onInherit, inheriting, onEdit, 
               {a.avatarUrl ? (
                 <img src={a.avatarUrl} alt={a.name} className="w-8 h-8 rounded-full object-cover border-2 border-white shadow-sm" />
               ) : (
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${a.gender === 'male' ? 'bg-primary' : 'bg-pink-500'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${a.gender === 'male' ? 'bg-primary text-primary-foreground' : 'bg-pink-500 text-white'}`}>
                   {a.name[0]}
                 </div>
               )}

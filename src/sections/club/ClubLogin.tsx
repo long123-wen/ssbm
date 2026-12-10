@@ -32,7 +32,7 @@ export default function ClubLogin({ onLogin, onToRegister }: Props) {
 
         <Card className="shadow-elevated border-border/50">
           <CardHeader className="text-center pb-2">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mx-auto mb-4 shadow-glow">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center mx-auto mb-4 shadow-glow">
               <Users className="w-7 h-7 text-white" />
             </div>
             <CardTitle className="text-2xl">参赛单位登录</CardTitle>

@@ -39,7 +39,7 @@ export function CenterAlert({
           </DialogHeader>
           <button
             onClick={onClose}
-            className={`mt-2 w-full rounded-xl py-2.5 text-sm font-medium text-white transition-colors ${
+            className={`mt-2 w-full rounded-xl py-2.5 text-sm font-medium text-primary-foreground transition-colors ${
               isSuccess ? 'bg-primary hover:bg-primary/90 active:bg-primary/80' : 'bg-primary hover:bg-primary/90 active:bg-primary/80'
             }`}
           >

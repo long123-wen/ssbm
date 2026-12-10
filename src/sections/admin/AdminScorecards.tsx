@@ -59,7 +59,7 @@ export default function AdminScorecards({ competitionId }: { competitionId: stri
           <h2 className="text-lg sm:text-xl font-bold text-foreground">计分表数据</h2>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">导入已发布的出场顺序，供用户自助查询和生成打印版计分表。</p>
         </div>
-        <Button onClick={handleImport} disabled={importing || loading || unpublishing} className="gap-2 bg-primary hover:bg-primary text-white">
+        <Button onClick={handleImport} disabled={importing || loading || unpublishing} className="gap-2 bg-primary hover:bg-primary text-primary-foreground">
           {importing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
           {importing ? '导入中...' : '导入当前出场顺序'}
         </Button>

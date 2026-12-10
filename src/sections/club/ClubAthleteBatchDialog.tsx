@@ -373,7 +373,7 @@ export default function ClubAthleteBatchDialog({
             {stage === 'preview' && (
               <>
                 <Button variant="outline" onClick={() => { reset(); setStage('pick'); }} disabled={busy}>重新选择文件</Button>
-                <Button onClick={handleImport} disabled={busy || !validRows.length} className="gap-1.5 bg-primary hover:bg-primary text-white">
+                <Button onClick={handleImport} disabled={busy || !validRows.length} className="gap-1.5 bg-primary hover:bg-primary text-primary-foreground">
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                   确认导入 {validRows.length} 人
                 </Button>

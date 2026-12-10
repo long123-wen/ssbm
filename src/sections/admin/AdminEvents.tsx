@@ -396,7 +396,7 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
               <p className="text-xs text-muted-foreground mt-0.5">拖拽卡片或用 ↑ ↓ 调整项目顺序（即出场顺序）；改后请到「出场顺序」页重新生成</p>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" onClick={openEvPresetDialog} className="bg-primary hover:bg-primary text-white gap-1.5">
+              <Button size="sm" onClick={openEvPresetDialog} className="bg-primary hover:bg-primary text-primary-foreground gap-1.5">
                 <Plus className="w-3.5 h-3.5" />从预设添加项目
               </Button>
             </div>
@@ -815,9 +815,9 @@ function EventPresetDialog({
         <DialogFooter className="mt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
           {editTarget ? (
-            <Button onClick={onSaveEdit} className="bg-primary hover:bg-primary text-white">保存修改</Button>
+            <Button onClick={onSaveEdit} className="bg-primary hover:bg-primary text-primary-foreground">保存修改</Button>
           ) : (
-            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-primary hover:bg-primary text-white">
+            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-primary hover:bg-primary text-primary-foreground">
               {saving ? '添加中...' : `添加选中项目（${selectedCount}）`}
             </Button>
           )}
@@ -1010,9 +1010,9 @@ function GroupPresetDialog({
         <DialogFooter className="shrink-0 mt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
           {editTarget ? (
-            <Button onClick={onSaveEdit} className="bg-primary hover:bg-primary text-white">保存修改</Button>
+            <Button onClick={onSaveEdit} className="bg-primary hover:bg-primary text-primary-foreground">保存修改</Button>
           ) : (
-            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-primary hover:bg-primary text-white">
+            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-primary hover:bg-primary text-primary-foreground">
               {saving ? '添加中...' : `添加选中分组（${selectedCount}）`}
             </Button>
           )}

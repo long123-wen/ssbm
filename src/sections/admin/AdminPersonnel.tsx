@@ -393,7 +393,7 @@ export default function AdminPersonnel({ competitionId }: Props) {
         <Button
           size="sm"
           onClick={() => setBatchRenameOpen(true)}
-          className="gap-1.5 bg-primary hover:bg-primary text-white h-9"
+          className="gap-1.5 bg-primary hover:bg-primary text-primary-foreground h-9"
         >
           <PencilLine className="w-3.5 h-3.5" />批量修改队伍名称
         </Button>
@@ -643,10 +643,10 @@ function PersonRow({ item, type, onEdit, onDelete }: {
   item: any; type: string; onEdit: () => void; onDelete: () => void;
 }) {
   const [idPhotoOpen, setIdPhotoOpen] = useState(false);
-  const colorMap: Record<string, { bg: string; avatar: string; text: string; edit: string; del: string }> = {
-    athlete: { bg: 'bg-primary/5', avatar: 'bg-primary', text: 'text-primary', edit: 'hover:bg-primary/10', del: 'hover:bg-red-100' },
-    coach: { bg: 'bg-emerald-50/50', avatar: 'bg-emerald-500', text: 'text-emerald-600', edit: 'hover:bg-emerald-100', del: 'hover:bg-red-100' },
-    leader: { bg: 'bg-violet-50/50', avatar: 'bg-violet-500', text: 'text-violet-600', edit: 'hover:bg-violet-100', del: 'hover:bg-red-100' },
+  const colorMap: Record<string, { bg: string; avatar: string; avatarText: string; text: string; edit: string; del: string }> = {
+    athlete: { bg: 'bg-primary/5', avatar: 'bg-primary', avatarText: 'text-primary-foreground', text: 'text-primary', edit: 'hover:bg-primary/10', del: 'hover:bg-red-100' },
+    coach: { bg: 'bg-emerald-50/50', avatar: 'bg-emerald-500', avatarText: 'text-white', text: 'text-emerald-600', edit: 'hover:bg-emerald-100', del: 'hover:bg-red-100' },
+    leader: { bg: 'bg-violet-50/50', avatar: 'bg-violet-500', avatarText: 'text-white', text: 'text-violet-600', edit: 'hover:bg-violet-100', del: 'hover:bg-red-100' },
   };
   const c = colorMap[type] || colorMap.athlete;
   const extra = type === 'athlete'
@@ -660,7 +660,7 @@ function PersonRow({ item, type, onEdit, onDelete }: {
       {type === 'athlete' && (item as Athlete).avatarUrl ? (
         <img src={(item as Athlete).avatarUrl!} alt={item.name} className="w-6 h-6 rounded-full object-cover border border-border" />
       ) : (
-        <div className={`w-6 h-6 rounded-full ${c.avatar} flex items-center justify-center text-white text-[10px] font-bold`}>{item.name[0]}</div>
+        <div className={`w-6 h-6 rounded-full ${c.avatar} flex items-center justify-center ${c.avatarText} text-[10px] font-bold`}>{item.name[0]}</div>
       )}
       <div className="flex-1 min-w-0">
         <span className="text-xs font-medium text-foreground">{item.name}</span>
@@ -782,7 +782,7 @@ function EditClubDialog({ club, form, setForm, onClose, onSave }: {
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>取消</Button>
-          <Button onClick={onSave} className="bg-primary hover:bg-primary text-white">保存</Button>
+          <Button onClick={onSave} className="bg-primary hover:bg-primary text-primary-foreground">保存</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -927,7 +927,7 @@ function EditPersonDialog({ type, data, setData, avatarPreview, avatarFile, avat
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>取消</Button>
-          <Button onClick={onSave} disabled={avatarUploading} className="bg-primary hover:bg-primary text-white">
+          <Button onClick={onSave} disabled={avatarUploading} className="bg-primary hover:bg-primary text-primary-foreground">
             {avatarUploading ? '上传中...' : '保存'}
           </Button>
         </DialogFooter>

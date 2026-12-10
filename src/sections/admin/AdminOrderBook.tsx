@@ -499,7 +499,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
           <Button variant="outline" onClick={() => setShowConfig(true)} className="gap-1.5 text-muted-foreground">
             <Settings2 className="w-4 h-4" />编排设置
           </Button>
-          <Button onClick={handleGenerate} className="bg-primary hover:bg-primary text-white gap-1.5">
+          <Button onClick={handleGenerate} className="bg-primary hover:bg-primary text-primary-foreground gap-1.5">
             <FileText className="w-4 h-4" />{generated ? '重新生成' : '生成出场顺序表'}
           </Button>
         </div>
@@ -562,7 +562,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               {tableData.map(group => (
                 <div key={group.title} className="border-b border-border last:border-0">
                   {/* 分组标题跟随第一排序维度：规则1显示年龄组，规则2显示比赛项目名 */}
-                  <div className="px-5 py-2.5 bg-primary text-white flex items-center gap-2">
+                  <div className="px-5 py-2.5 bg-primary text-primary-foreground flex items-center gap-2">
                     <Trophy className="w-4 h-4 text-primary" />
                     <span className="font-semibold text-sm">{group.title}</span>
                     <Badge className="bg-card/20 text-white border-0 text-xs ml-auto">
@@ -794,7 +794,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
               } catch (error: any) {
                 toast.error(`保存失败：${error?.message || '请稍后重试'}`);
               } finally { setSavingConfig(false); }
-            }} disabled={savingConfig} className="bg-primary text-white gap-1.5">
+            }} disabled={savingConfig} className="bg-primary text-primary-foreground gap-1.5">
               <Save className="w-4 h-4" />{savingConfig ? '保存中...' : '保存配置'}
             </Button>
           </div>

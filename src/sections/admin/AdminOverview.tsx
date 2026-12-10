@@ -295,19 +295,19 @@ function OverviewHeader({ competition, togglingStatus, onToggleStatus }: Overvie
     : effectivelyOpen ? '点击截止报名'
     : '已过截止时间，点击可临时开放报名（特殊情况）';
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-950 p-6 text-white">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-950 p-6 text-white">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/20 via-transparent to-transparent" />
       <div className="relative flex items-center gap-5">
-        <div className="w-14 h-14 rounded-2xl bg-card/10 backdrop-blur flex items-center justify-center shrink-0 ring-1 ring-white/20">
-          <Trophy className="w-7 h-7 text-primary" />
+        <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center shrink-0 ring-1 ring-white/20">
+          <Trophy className="w-7 h-7 text-blue-300" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-medium text-primary/80 uppercase tracking-wider mb-1">当前管理赛事</div>
+          <div className="text-xs font-medium text-blue-300/90 uppercase tracking-wider mb-1">当前管理赛事</div>
           <div className="font-bold text-xl truncate">{competition.name}</div>
-          <div className="text-muted-foreground text-sm mt-1.5 flex items-center gap-1.5">
+          <div className="text-white/70 text-sm mt-1.5 flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5" />
             {competition.venue}
-            <span className="text-muted-foreground mx-1">·</span>
+            <span className="text-white/40 mx-1">·</span>
             <Calendar className="w-3.5 h-3.5" />
             {competition.startDate} ~ {competition.endDate}
           </div>

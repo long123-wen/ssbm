@@ -122,7 +122,7 @@ export default function LiabilityAgreementDialog({
           <Button
             onClick={handleSign}
             disabled={submitting || !agreed || !signerName.trim()}
-            className="bg-primary hover:bg-primary text-white gap-1.5"
+            className="bg-primary hover:bg-primary text-primary-foreground gap-1.5"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
             {submitting ? '签署中...' : '确认签署'}

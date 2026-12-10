@@ -58,7 +58,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
         {/* Logo */}
         <div className="px-5 pt-5 pb-4 border-b border-sidebar-border/50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shrink-0 shadow-glow">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-glow">
               <Trophy className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">

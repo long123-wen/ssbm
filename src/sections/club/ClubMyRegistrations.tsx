@@ -365,7 +365,7 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
 
               <DialogFooter>
                 <Button variant="outline" onClick={() => setEditTarget(null)}>取消</Button>
-                <Button onClick={submitEdit} disabled={!editAthleteIds.length} className="bg-primary hover:bg-primary text-white gap-1">
+                <Button onClick={submitEdit} disabled={!editAthleteIds.length} className="bg-primary hover:bg-primary text-primary-foreground gap-1">
                   <CheckCircle className="w-4 h-4" />提交审核
                 </Button>
               </DialogFooter>

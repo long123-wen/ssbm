@@ -349,7 +349,7 @@ export default function AdminTeamBatchRenameDialog({
                 <Button
                   onClick={submit}
                   disabled={busy || !selectedItems.length}
-                  className="gap-1.5 bg-primary hover:bg-primary text-white"
+                  className="gap-1.5 bg-primary hover:bg-primary text-primary-foreground"
                 >
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PencilLine className="w-4 h-4" />}
                   确认改名 {selectedItems.length} 支队伍

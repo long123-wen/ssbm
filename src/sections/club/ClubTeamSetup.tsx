@@ -133,7 +133,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
       {/* Header */}
       <header className="h-14 bg-card/80 backdrop-blur-sm border-b border-border flex items-center px-4 lg:px-6 gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary flex items-center justify-center shadow-lg shadow-primary/20">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-primary/20">
             <Trophy className="w-4 h-4 text-white" />
           </div>
           <div>
@@ -183,7 +183,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
             <CardContent className="p-6 lg:p-8">
               {/* Welcome text */}
               <div className="text-center mb-8">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary mb-4 shadow-lg shadow-primary/20">
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 mb-4 shadow-lg shadow-primary/20">
                   <Flag className="w-6 h-6 text-white" />
                 </div>
                 <h2 className="text-xl font-bold text-foreground mb-1">
@@ -289,7 +289,7 @@ export default function ClubTeamSetup({ club, competition, existingProfile: exte
                 <Button
                   onClick={handleSave}
                   disabled={saving || logoUploading || !teamName.trim()}
-                  className="flex-1 bg-primary hover:bg-primary text-white gap-1.5 shadow-sm shadow-foreground/5"
+                  className="flex-1 bg-primary hover:bg-primary text-primary-foreground gap-1.5 shadow-sm shadow-foreground/5"
                 >
                   {saving || logoUploading ? (
                     <><Loader2 className="w-4 h-4 animate-spin" />保存中...</>

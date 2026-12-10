@@ -125,7 +125,7 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
           <h2 className="text-xl font-bold text-foreground">赛事管理</h2>
           <p className="text-muted-foreground text-sm mt-0.5">创建和管理跳绳赛事基本信息</p>
         </div>
-        <Button onClick={() => handleOpen()} className="bg-primary hover:bg-primary text-white gap-1.5">
+        <Button onClick={() => handleOpen()} className="bg-primary hover:bg-primary text-primary-foreground gap-1.5">
           <Plus className="w-4 h-4" />创建赛事
         </Button>
       </div>
@@ -217,7 +217,7 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setQrComp(null)}>关闭</Button>
-            <Button onClick={handleDownloadQr} disabled={!qrDataUrl} className="bg-primary hover:bg-primary text-white gap-1.5">
+            <Button onClick={handleDownloadQr} disabled={!qrDataUrl} className="bg-primary hover:bg-primary text-primary-foreground gap-1.5">
               <Download className="w-3.5 h-3.5" />下载二维码 PNG
             </Button>
           </DialogFooter>
@@ -279,7 +279,7 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>取消</Button>
-            <Button onClick={handleSave} className="bg-primary hover:bg-primary text-white">
+            <Button onClick={handleSave} className="bg-primary hover:bg-primary text-primary-foreground">
               {editId ? '保存修改' : '创建赛事'}
             </Button>
           </DialogFooter>
