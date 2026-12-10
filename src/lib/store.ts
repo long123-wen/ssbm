@@ -1423,11 +1423,21 @@ function mapAdminUser(row: Record<string, unknown>): AdminUser {
   };
 }
 
+/**
+ * 限报配置维度：
+ *  - team    每队限报（按队伍，target_id = team_profile_id）
+ *  - event   项目限报（按项目，target_id = event_id）
+ *  - group   组别限报（按组别，target_id = event_group_id）
+ *  - leader  领队人数限报（赛事级，target_id = competition_id，所有队伍共用上限、计数各自独立）
+ *  - coach   教练员人数限报（赛事级，target_id = competition_id，所有队伍共用上限、计数各自独立）
+ */
+export type LimitScope = 'team' | 'event' | 'group' | 'leader' | 'coach';
+
 function mapLimitConfig(row: Record<string, unknown>): LimitConfig {
   return {
     id: row.id as string,
     competitionId: row.competition_id as string,
-    scope: row.scope as 'team' | 'event' | 'group',
+    scope: row.scope as LimitScope,
     targetId: row.target_id as string,
     maxRegistrations: (row.max_registrations as number) || null,
     createdAt: row.created_at as string,
@@ -1446,12 +1456,12 @@ export const limitConfigStore = {
     });
   },
   /** 获取某赛事某维度的配置（单条） */
-  async getByTarget(cid: string, scope: 'team' | 'event' | 'group', targetId: string): Promise<LimitConfig | null> {
+  async getByTarget(cid: string, scope: LimitScope, targetId: string): Promise<LimitConfig | null> {
     const all = await this.getByCompetition(cid);
     return all.find(c => c.scope === scope && c.targetId === targetId) || null;
   },
   /** 设置/更新某维度的限报人数 */
-  async set(cid: string, scope: 'team' | 'event' | 'group', targetId: string, max: number | null): Promise<LimitConfig> {
+  async set(cid: string, scope: LimitScope, targetId: string, max: number | null): Promise<LimitConfig> {
     const existing = await this.getByTarget(cid, scope, targetId);
     if (existing) {
       const { data, error } = await supabase.from(TABLES.limit_configs)

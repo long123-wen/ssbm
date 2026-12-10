@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import {
   teamEventLimitStore, eventStore, groupStore, registrationStore, competitionStore,
+  limitConfigStore, leaderStore, coachStore,
 } from '@/lib/store';
 import type { Event, EventGroup, TeamEventLimit } from '@/types';
 
@@ -98,6 +99,19 @@ export default function AdminLimits({ competitionId }: Props) {
   // 批量删除：选中的规则 ID
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
 
+  // === 领队 / 教练员 人数限报（赛事级：整场比赛设一次，对所有队伍生效） ===
+  /** scope → 上限（undefined = 不限制） */
+  const [personnelLimits, setPersonnelLimits] = useState<Record<'leader' | 'coach', number | undefined>>({
+    leader: undefined,
+    coach: undefined,
+  });
+  /** scope → 各队当前人数分布（用于展示哪几队已达上限） */
+  const [personnelStats, setPersonnelStats] = useState<Record<'leader' | 'coach', { teamId: string; teamName: string; count: number }[]>>({
+    leader: [],
+    coach: [],
+  });
+  const [savingPersonnel, setSavingPersonnel] = useState<string | null>(null);
+
   const reload = async () => {
     const newLimits = await teamEventLimitStore.getByCompetition(competitionId);
     setLimits(newLimits);
@@ -123,7 +137,10 @@ export default function AdminLimits({ competitionId }: Props) {
       teamEventLimitStore.getByCompetition(competitionId),
       registrationStore.getByCompetition(competitionId),
       competitionStore.getById(competitionId),
-    ]).then(([ev, grps, tls, rs, c]) => {
+      limitConfigStore.getByCompetition(competitionId),
+      leaderStore.getByCompetition(competitionId),
+      coachStore.getByCompetition(competitionId),
+    ]).then(([ev, grps, tls, rs, c, lcs, ldrs, cchs]) => {
       setEvents(ev.sort((a, b) => a.orderIndex - b.orderIndex));
       setAllGroups(grps);
       setLimits(tls);
@@ -131,12 +148,63 @@ export default function AdminLimits({ competitionId }: Props) {
       if (c) {
         setPerPersonForm({ maxIndividualEvents: c.maxIndividualEvents, maxTeamEvents: c.maxTeamEvents });
       }
+      // 领队 / 教练员 限报：赛事级规则，scope='leader'|'coach'，target_id=competition_id
+      const nextLimits: Record<'leader' | 'coach', number | undefined> = { leader: undefined, coach: undefined };
+      lcs.forEach((lc) => {
+        if ((lc.scope === 'leader' || lc.scope === 'coach') && lc.targetId === competitionId) {
+          nextLimits[lc.scope] = lc.maxRegistrations ?? undefined;
+        }
+      });
+      setPersonnelLimits(nextLimits);
+
+      // 各队当前人数（按队伍统计，用于展示是否已达上限）
+      const teamNames: Record<string, string> = {};
+      ldrs.concat(cchs as any[]).forEach((r: any) => {
+        const tid = (r as any).team_profile_id || (r as any).teamProfileId;
+        if (tid && !teamNames[tid]) teamNames[tid] = (r as any).team_name || (r as any).teamName || tid.slice(0, 8);
+      });
+      const buildStats = (rows: any[], scope: 'leader' | 'coach') => {
+        const map: Record<string, number> = {};
+        rows.forEach((r: any) => {
+          const tid = (r as any).team_profile_id || (r as any).teamProfileId;
+          if (!tid) return;
+          map[tid] = (map[tid] || 0) + 1;
+        });
+        return Object.keys(map).map((tid) => ({
+          teamId: tid,
+          teamName: teamNames[tid] || tid.slice(0, 8),
+          count: map[tid],
+        }));
+      };
+      setPersonnelStats({ leader: buildStats(ldrs, 'leader'), coach: buildStats(cchs, 'coach') });
+
       setLoading(false);
     }).catch(err => {
       console.error('[AdminLimits]', err);
       setLoading(false);
     });
   }, [competitionId]);
+
+  /** 保存赛事级的领队 / 教练员限报人数（对所有队伍生效） */
+  const savePersonnelLimit = async (scope: 'leader' | 'coach', raw: string) => {
+    const max = raw === '' ? null : Number(raw);
+    if (max !== null && (!Number.isFinite(max) || max < 0)) {
+      toast.error('限报人数必须是非负整数');
+      return;
+    }
+    setSavingPersonnel(scope);
+    try {
+      // target_id = competition_id（赛事级规则）
+      await limitConfigStore.set(competitionId, scope, competitionId, max);
+      setPersonnelLimits(prev => ({ ...prev, [scope]: max ?? undefined }));
+      const label = scope === 'leader' ? '领队' : '教练员';
+      toast.success(max === null ? `已取消${label}限报` : `${label}限报已保存：每队最多 ${max} 人`);
+    } catch (e: any) {
+      toast.error('保存失败：' + (e?.message || '未知错误'));
+    } finally {
+      setSavingPersonnel(null);
+    }
+  };
 
   const isTeamEvent = (ev?: Event): boolean => !!ev && (ev.isIndividual === false || Number(ev.maxAthletes) > 1);
 
@@ -376,6 +444,63 @@ export default function AdminLimits({ competitionId }: Props) {
               <Save className="w-3.5 h-3.5" />
               {savingPerPerson ? '保存中...' : '保存限报设置'}
             </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* === 领队 / 教练员 人数限报（赛事级，对所有队伍生效） === */}
+      <Card className="border-successbg bg-successbg">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="w-5 h-5 rounded bg-successbg flex items-center justify-center">
+              <Users className="w-3 h-3 text-successfg" />
+            </div>
+            <span className="text-sm font-semibold text-foreground">领队 / 教练员人数限报</span>
+            <span className="text-xs text-muted-foreground">留空或填0表示不限制</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            按比赛设置：管理员为整场比赛设定上限，所有队伍统一适用；计数按队伍独立 —— 每支队伍各自算自己已有的人数。
+            达到上限后俱乐部端无法再添加该角色人员，管理员不受限制。
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {([
+              { scope: 'leader' as const, label: '领队人数上限', stats: personnelStats.leader },
+              { scope: 'coach' as const, label: '教练员人数上限', stats: personnelStats.coach },
+            ]).map(({ scope, label, stats }) => {
+              const val = personnelLimits[scope];
+              const over = stats.filter((s) => val !== undefined && val > 0 && s.count >= val);
+              return (
+                <div key={scope}>
+                  <Label className="text-xs text-muted-foreground">{label}</Label>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Input
+                      type="number"
+                      min={0}
+                      placeholder="不限制"
+                      value={val === undefined ? '' : String(val)}
+                      onChange={e => {
+                        const v = e.target.value;
+                        setPersonnelLimits(prev => ({ ...prev, [scope]: v === '' ? undefined : Number(v) }));
+                      }}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={savingPersonnel === scope}
+                      onClick={() => savePersonnelLimit(scope, val === undefined ? '' : String(val))}
+                    >
+                      {savingPersonnel === scope ? '保存中' : '保存'}
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1">每队最多可添加 {val === undefined ? '不限' : val} 人</p>
+                  {over.length > 0 && (
+                    <p className="text-[10px] text-destructive mt-1">
+                      已达上限：{over.map((s) => `${s.teamName}(${s.count}人)`).join('、')}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>

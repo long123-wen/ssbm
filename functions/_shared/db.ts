@@ -275,6 +275,54 @@ function requirePayload(body: DataQueryRequest): Row[] {
   return rows;
 }
 
+/**
+ * 领队 / 教练员人数限报校验。
+ *
+ * 限报规则存在 limit_configs，scope = 'leader' | 'coach'，
+ * target_id = competition_id（**赛事级**：管理员为整场比赛设置一次，对所有队伍生效）。
+ * max_registrations 为 NULL 或 <= 0 表示不限。
+ *
+ * 计数口径：**按队伍独立计数** —— 规则是全局的，但每支队伍各自计算自己已有的人数。
+ * 只在「新增」时校验；管理员可越过限报（与项目限报的管理员解锁语义一致）。
+ */
+async function assertPersonnelLimit(
+  env: Env,
+  config: TableConfig & { name: TableName },
+  row: Row,
+  session: SessionPrincipal | null,
+): Promise<void> {
+  if (config.name !== 'team_leaders' && config.name !== 'coaches') return;
+  // 管理员不受限报约束
+  if (session?.role === 'admin') return;
+
+  const scope = config.name === 'team_leaders' ? 'leader' : 'coach';
+  const teamProfileId = typeof row.team_profile_id === 'string' ? row.team_profile_id : '';
+  const competitionId = typeof row.competition_id === 'string' ? row.competition_id : '';
+  if (!teamProfileId || !competitionId) return;
+
+  // 赛事级规则：target_id = competition_id
+  const limit = await env.REGISTRATION_DB.prepare(
+    'SELECT max_registrations FROM limit_configs WHERE competition_id = ? AND scope = ? AND target_id = ? LIMIT 1',
+  ).bind(competitionId, scope, competitionId).first<Row>();
+  const max = Number(limit?.max_registrations ?? 0);
+  if (!max || max <= 0) return;
+
+  // 计数按队伍独立：只统计本队该角色人数
+  const table = config.name === 'team_leaders' ? 'team_leaders' : 'coaches';
+  const countRow = await env.REGISTRATION_DB.prepare(
+    `SELECT COUNT(*) AS total FROM ${table} WHERE competition_id = ? AND team_profile_id = ?`,
+  ).bind(competitionId, teamProfileId).first<Row>();
+  const current = Number(countRow?.total || 0);
+  if (current >= max) {
+    const label = config.name === 'team_leaders' ? '领队' : '教练员';
+    throw new HttpError(
+      400,
+      `本队${label}人数已达上限（最多 ${max} 人），如需调整请联系赛事管理员`,
+      'PERSONNEL_LIMIT_EXCEEDED',
+    );
+  }
+}
+
 async function validateOwnedReferences(
   env: Env,
   config: TableConfig & { name: TableName },
@@ -342,6 +390,7 @@ async function insertRows(env: Env, config: TableConfig & { name: TableName }, b
   const rows = requirePayload(body).map(row => writableRow(config, row, session, true));
   for (const row of rows) {
     await validateOwnedReferences(env, config, row, session);
+    await assertPersonnelLimit(env, config, row, session);
   }
   const statements = rows.map(row => {
     const columns = Object.keys(row);

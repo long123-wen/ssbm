@@ -184,9 +184,9 @@ export interface OrderEntry {
 export interface LimitConfig {
   id: string;
   competitionId: string;      // 所属赛事
-  /** 维度类型 */
-  scope: 'team' | 'event' | 'group';
-  /** 目标ID：team=teamProfileId, event=eventId, group=groupId */
+  /** 维度类型：team 每队 / event 项目 / group 组别 / leader 领队人数 / coach 教练员人数 */
+  scope: 'team' | 'event' | 'group' | 'leader' | 'coach';
+  /** 目标ID：team=teamProfileId, event=eventId, group=groupId, leader/coach=competitionId（赛事级） */
   targetId: string;
   /** 最大报名人数上限（null 或 0 表示不限制） */
   maxRegistrations: number | null;
