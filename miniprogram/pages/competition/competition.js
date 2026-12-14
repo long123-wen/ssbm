@@ -120,10 +120,40 @@ Page({
       wx.showToast({ title: '该赛事当前' + row.statusLabel, icon: 'none' });
       return;
     }
-    // 点击「去报名」直接进入该赛事的在线报名界面，不再先跳队伍管理
-    store.setCompetition(row.raw || { id: row.id, name: row.name, venue: row.venue });
-    store.refreshTeams().then(function () {
-      wx.navigateTo({ url: '/pages/register/register' });
+    // 按赛事隔离：报名前必须有该赛事下的队伍，否则引导去「我的 → 队伍管理」创建
+    const comp = row.raw || { id: row.id, name: row.name, venue: row.venue };
+    const club = getApp().globalData.club || api.getStoredUser();
+    if (!club || !club.id) {
+      wx.showToast({ title: '请先登录', icon: 'none' });
+      return;
+    }
+    wx.showLoading({ title: '检查队伍...' });
+    data.listTeamProfiles(club.id, row.id).then((res) => {
+      wx.hideLoading();
+      if (res.error) {
+        wx.showToast({ title: res.error.message || '检查队伍失败', icon: 'none' });
+        return;
+      }
+      if (!res.data || res.data.length === 0) {
+        wx.showModal({
+          title: '请先创建队伍',
+          content: '本次赛事还没有创建队伍。请先到「我的 → 队伍管理」选择该赛事，创建队伍并上传运动员、教练员、领队信息，再来报名。',
+          showCancel: true,
+          confirmText: '去队伍管理',
+          cancelText: '稍后',
+          success: (r) => {
+            if (!r.confirm) return;
+            // 预选该赛事，直接进入队伍管理创建队伍（队伍管理入口归属「我的」）
+            store.setCompetition(comp);
+            wx.navigateTo({ url: '/pages/team/team' });
+          },
+        });
+        return;
+      }
+      store.setCompetition(comp);
+      store.refreshTeams().then(function () {
+        wx.navigateTo({ url: '/pages/register/register' });
+      });
     });
   },
 

@@ -33,6 +33,8 @@ Page({
   data: {
     loading: true,
     error: '',
+    competitions: [],
+    compIndex: -1,
     competition: null,
     teams: [],
     activeTeamId: '',
@@ -64,38 +66,69 @@ Page({
   },
 
   onLoad: function () {
-    this.loadData();
+    this.loadCompetitions();
   },
 
   noop: function () {},
 
-  loadData: function () {
-    const app = getApp();
-    const club = app.globalData.club || api.getStoredUser();
+  /** 进入页面先加载赛事列表，选定赛事后才加载该赛事的队伍 */
+  loadCompetitions: function () {
+    this.setData({ loading: true, error: '' });
+    const club = getApp().globalData.club || api.getStoredUser();
     if (!club) {
       this.setData({ loading: false, error: '请先登录' });
       return Promise.resolve();
     }
+    return data.listCompetitions().then((res) => {
+      if (res.error) {
+        this.setData({ loading: false, error: res.error.message || '赛事列表加载失败' });
+        return;
+      }
+      const competitions = res.data || [];
+      const prevId = this.data.competition && this.data.competition.id;
+      let idx = prevId ? competitions.findIndex((c) => c.id === prevId) : -1;
+      if (idx < 0) {
+        const open = competitions.find((c) => deadline.getCompetitionDisplayStatus(c) === 'open');
+        idx = open ? competitions.indexOf(open) : -1;
+      }
+      this.setData({ competitions: competitions, compIndex: idx });
+      if (idx >= 0) {
+        this.setData({ competition: competitions[idx] });
+        return this.loadData();
+      }
+      this.setData({ loading: false, teams: [], athletes: [], coaches: [], leaders: [] });
+    });
+  },
 
-    // 队伍管理适用于所有比赛：无需手动选赛事，自动沿用当前赛事（优先正在报名）
-    const ensureCompetition = app.globalData.competition
-      ? Promise.resolve()
-      : data.listCompetitions().then((res) => {
-          if (res.error) return;
-          const rows = res.data || [];
-          const open = rows.find((c) => deadline.getCompetitionDisplayStatus(c) === 'open');
-          const target = open || rows[0];
-          if (target) store.setCompetition(target);
-        });
+  /** 切换赛事：清空队伍上下文并重新加载 */
+  onCompetitionChange: function (e) {
+    const idx = Number(e.detail.value);
+    const comp = this.data.competitions[idx];
+    if (!comp) return;
+    store.setCompetition(comp);
+    this.setData({
+      compIndex: idx,
+      competition: comp,
+      teams: [],
+      teamProfile: null,
+      activeTeamId: '',
+      teamIndex: 0,
+      athletes: [],
+      coaches: [],
+      leaders: [],
+    });
+    this.loadData();
+  },
 
-    this.setData({ loading: true, error: '' });
-    return ensureCompetition.then(() => {
-    const comp = getApp().globalData.competition;
-    if (!comp) {
-      this.setData({ loading: false, error: '暂无可用赛事' });
-      return;
+  loadData: function () {
+    const app = getApp();
+    const comp = this.data.competition;
+    const club = app.globalData.club || api.getStoredUser();
+    if (!comp || !club) {
+      this.setData({ loading: false });
+      return Promise.resolve();
     }
-    this.setData({ competition: comp });
+    this.setData({ loading: true, error: '', competition: comp });
 
     return Promise.all([
       data.listTeamProfiles(club.id, comp.id),
@@ -120,7 +153,6 @@ Page({
         wechatTitle: wc.title || '',
       });
       return this.loadTeamMembers(active && active.id);
-    });
     });
   },
 
@@ -242,8 +274,18 @@ Page({
         return;
       }
       this.setData({ teamDialogOpen: false });
-      wx.showToast({ title: editingId ? '已保存' : '已创建', icon: 'success' });
-      store.refreshTeams().then(() => this.loadData());
+      wx.showToast({ title: editingId ? '已保存' : '队伍已创建', icon: 'success' });
+      store.refreshTeams().then(() => {
+        this.loadData();
+        if (!editingId) {
+          wx.showModal({
+            title: '队伍已创建',
+            content: '接下来请上传该队伍的运动员、教练员和领队信息，完成之后即可报名。',
+            showCancel: false,
+            confirmText: '知道了',
+          });
+        }
+      });
     });
   },
 

@@ -225,3 +225,17 @@
 }
 .qr-img { width: 100%; height: 100%; }
 .qr-tip { font-size: 23rpx; color: var(--muted-foreground); text-align: center; margin-top: 16rpx; }
+
+/* 赛事选择卡 */
+.comp-pick-card { padding: 24rpx 28rpx; }
+.comp-pick-card .card-title { margin-bottom: 12rpx; }
+.comp-pick-picker {
+  background: var(--info-bg);
+  color: var(--primary);
+  border: 2rpx solid var(--border);
+  border-radius: 14rpx;
+  padding: 18rpx 24rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+.team-empty .btn { margin-top: 28rpx; min-width: 280rpx; }

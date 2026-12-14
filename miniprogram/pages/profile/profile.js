@@ -1,6 +1,4 @@
 const api = require('../../utils/api.js');
-const data = require('../../utils/data.js');
-const deadline = require('../../utils/deadline.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
 
@@ -54,43 +52,9 @@ Page({
       return Promise.resolve();
     }
 
-    // 教练、运动员、队伍都属于赛事公共数据：未显式选赛事时，自动选中当前正在报名的赛事
-    const ensureCompetition = app.globalData.competition
-      ? Promise.resolve()
-      : data.listCompetitions().then((res) => {
-          if (res.error) return;
-          const rows = res.data || [];
-          const open = rows.find((c) => deadline.getCompetitionDisplayStatus(c) === 'open');
-          const target = open || rows[0];
-          if (target) store.setCompetition(target);
-        });
-
-    return ensureCompetition.then(() => {
-      const comp = getApp().globalData.competition;
-      this.setData({ competition: comp });
-      if (!comp) {
-        this.setData({ loading: false, teams: [], teamProfile: null, athleteCount: 0 });
-        return;
-      }
-      return Promise.all([
-        data.listTeamProfiles(club.id, comp.id),
-        data.listAthletes(club.id, comp.id),
-      ]).then((res) => {
-        const teams = res[0].data || [];
-        const athletes = res[1].data || [];
-        let team = getApp().globalData.teamProfile;
-        if (!team || !teams.some((t) => t.id === team.id)) team = teams[0] || null;
-        store.setTeam(team);
-        this.setData({
-          loading: false,
-          teams: teams,
-          teamProfile: team,
-          athleteCount: athletes.length,
-        });
-      });
-    }).catch(() => {
-      this.setData({ loading: false });
-    });
+    // 「我的」只展示账号与公共入口，不再自动选赛事：各功能页自行按赛事隔离加载
+    this.setData({ loading: false });
+    return Promise.resolve();
   },
 
   /** 切换当前队伍（与 Web 端顶栏队伍切换一致） */

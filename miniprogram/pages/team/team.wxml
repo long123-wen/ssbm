@@ -12,12 +12,34 @@
     bind:profile="onGoProfile"
   />
 
+  <!-- 赛事选择：按赛事隔离，先选赛事再加载队伍 -->
+  <view class="card comp-pick-card">
+    <view class="card-title">选择赛事</view>
+    <picker mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
+      <view class="picker comp-pick-picker">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事 ▾'}}</view>
+    </picker>
+  </view>
+
   <view wx:if="{{loading}}" class="loading">
     <view class="spinner"></view>
     <text>加载中...</text>
   </view>
 
   <view wx:elif="{{error}}" class="notice notice-warning">{{error}}</view>
+
+  <view wx:elif="{{compIndex < 0}}" class="empty">
+    <view class="empty-icon">🏆</view>
+    <view class="empty-title">请先选择赛事</view>
+    <view class="empty-desc">选择赛事后管理该赛事下的队伍与人员</view>
+  </view>
+
+  <!-- 该赛事尚未创建队伍：先建队，再录入运动员/教练/领队 -->
+  <view wx:elif="{{teams.length === 0}}" class="empty team-empty">
+    <view class="empty-icon">📋</view>
+    <view class="empty-title">当前赛事还没有队伍</view>
+    <view class="empty-desc">请先创建队伍，再上传运动员、教练员和领队信息</view>
+    <button class="btn btn-primary" bindtap="onAddTeam">+ 创建队伍</button>
+  </view>
 
   <block wx:else>
     <wechat-banner visible="{{wechatVisible}}" title="{{wechatTitle}}" bind:tap="onWechatTap" />
