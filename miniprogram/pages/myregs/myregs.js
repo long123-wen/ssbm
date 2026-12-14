@@ -330,7 +330,7 @@ Page({
   },
 
   onGoRegister: function () {
-    wx.switchTab({ url: '/pages/register/register' });
+    wx.navigateTo({ url: '/pages/register/register' });
   },
 
   noop: function () {},

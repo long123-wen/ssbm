@@ -293,7 +293,7 @@ Page({
   },
 
   onChangeCompetition: function () {
-    wx.reLaunch({ url: '/pages/competition/competition' });
+    wx.switchTab({ url: '/pages/competition/competition' });
   },
 
   noop: function () {},

@@ -32,20 +32,12 @@
     "borderStyle": "black",
     "list": [
       {
-        "pagePath": "pages/team/team",
-        "text": "团队"
+        "pagePath": "pages/competition/competition",
+        "text": "赛事"
       },
       {
-        "pagePath": "pages/register/register",
-        "text": "报名"
-      },
-      {
-        "pagePath": "pages/myregs/myregs",
-        "text": "我的报名"
-      },
-      {
-        "pagePath": "pages/scorecards/scorecards",
-        "text": "计分表"
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
       }
     ]
   }

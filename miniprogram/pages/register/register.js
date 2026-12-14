@@ -557,7 +557,7 @@ Page({
         showCancel: false,
         confirmText: '查看我的报名',
         success: () => {
-          wx.switchTab({ url: '/pages/myregs/myregs' });
+          wx.navigateTo({ url: '/pages/myregs/myregs' });
         },
       });
     });

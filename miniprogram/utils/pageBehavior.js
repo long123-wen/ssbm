@@ -56,7 +56,7 @@ module.exports = Behavior({
     },
 
     onSwitchCompetition: function () {
-      wx.reLaunch({ url: '/pages/competition/competition' });
+      wx.switchTab({ url: '/pages/competition/competition' });
     },
 
     onSwitchTeam: function (e) {
@@ -66,7 +66,7 @@ module.exports = Behavior({
     },
 
     onGoProfile: function () {
-      wx.navigateTo({ url: '/pages/profile/profile' });
+      wx.switchTab({ url: '/pages/profile/profile' });
     },
 
     onToggleTheme: function () {

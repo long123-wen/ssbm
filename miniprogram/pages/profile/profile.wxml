@@ -1,90 +1,201 @@
-<view class="page {{themeClass}}">
-  <view class="profile-head">
-    <view class="profile-avatar">{{club && club.clubName ? club.clubName[0] : '参'}}</view>
-    <view class="profile-info">
-      <view class="profile-name">{{club ? club.clubName : '参赛单位'}}</view>
-      <view class="profile-sub" wx:if="{{club && club.contactName}}">联系人：{{club.contactName}}</view>
-      <view class="profile-sub" wx:if="{{club && club.phone}}">{{club.phone}}</view>
-    </view>
-  </view>
-
-  <view class="card">
-    <view class="card-title">当前赛事</view>
-    <view class="row" wx:if="{{competition}}">
-      <view class="row-main">
-        <view class="row-title">{{competition.name}}</view>
-        <view class="row-desc" wx:if="{{competition.venue}}">{{competition.venue}}</view>
+<view class="pf-page {{themeClass}}">
+  <!-- ══════════════ 品牌头 ══════════════ -->
+  <view class="pf-hero">
+    <view class="pf-hero-deco pf-deco-a"></view>
+    <view class="pf-hero-deco pf-deco-b"></view>
+    <view class="pf-hero-inner">
+      <view class="pf-user">
+        <view class="pf-avatar">{{club && club.clubName ? club.clubName[0] : '参'}}</view>
+        <view class="pf-user-info">
+          <view class="pf-user-name">{{club ? club.clubName : '参赛单位'}}</view>
+          <view class="pf-user-sub">{{club && club.contactName ? '联系人 · ' + club.contactName : '跳绳赛事报名'}}</view>
+        </view>
+        <view class="pf-hero-tag">俱乐部账号</view>
       </view>
     </view>
-    <view class="empty" wx:else style="padding:40rpx 0;">
-      <view class="empty-icon">🏆</view>
-      <view>尚未选择赛事</view>
-    </view>
   </view>
 
-  <view class="card">
-    <view class="card-title">队伍信息</view>
-    <view class="chips profile-team-chips" wx:if="{{teams.length > 1}}">
+  <view class="pf-body">
+    <!-- ══════════════ 当前赛事 ══════════════ -->
+    <view class="pf-comp">
+      <view class="pf-comp-head">
+        <view class="pf-comp-label"><view class="pf-comp-dot"></view>当前赛事</view>
+        <view class="pf-comp-switch" bindtap="onSwitchCompetition">切换赛事 ›</view>
+      </view>
+
+      <block wx:if="{{competition}}">
+        <view class="pf-comp-name">{{competition.name}}</view>
+        <view wx:if="{{competition.venue}}" class="pf-comp-venue">{{competition.venue}}</view>
+        <view class="pf-stats">
+          <view class="pf-stat">
+            <text class="pf-stat-num">{{teams.length}}</text>
+            <text class="pf-stat-label">队伍</text>
+          </view>
+          <view class="pf-stat-divider"></view>
+          <view class="pf-stat">
+            <text class="pf-stat-num">{{athleteCount}}</text>
+            <text class="pf-stat-label">运动员</text>
+          </view>
+          <view class="pf-stat-divider"></view>
+          <view class="pf-stat pf-stat-wide">
+            <text class="pf-stat-num pf-stat-team">{{teamProfile ? teamProfile.team_name : '未选择'}}</text>
+            <text class="pf-stat-label">当前队伍</text>
+          </view>
+        </view>
+      </block>
+
+      <view wx:else class="pf-comp-empty" bindtap="onSwitchCompetition">
+        尚未选择赛事，点击前往赛事页选择 ›
+      </view>
+    </view>
+
+    <!-- 多队伍快速切换 -->
+    <view wx:if="{{teams.length > 1}}" class="pf-team-chips">
       <view
-        class="chip {{teamProfile && teamProfile.id === item.id ? 'chip-active' : ''}}"
+        class="pf-team-chip {{teamProfile && teamProfile.id === item.id ? 'pf-team-chip-active' : ''}}"
         wx:for="{{teams}}"
         wx:key="id"
         data-id="{{item.id}}"
         bindtap="onSelectTeam"
       >{{item.team_name}}</view>
     </view>
-    <view class="row" wx:if="{{teamProfile}}">
-      <view class="row-main">
-        <view class="row-title">{{teamProfile.team_name}}</view>
-        <view class="row-desc">已录入 {{athleteCount}} 名运动员</view>
-      </view>
-      <text class="row-extra">›</text>
+
+    <!-- ══════════════ 常用功能 ══════════════ -->
+    <view class="pf-section-title">
+      <view class="pf-section-bar"></view>常用功能
     </view>
-    <view class="row">
-      <view class="row-main">
-        <view class="row-title">队伍管理</view>
-        <view class="row-desc">添加队伍、编辑教练与运动员</view>
+    <view class="pf-grid">
+      <view class="pf-grid-item" bindtap="onGoTeam">
+        <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-blue">队</view>
+        <view class="pf-grid-name">队伍管理</view>
+        <view class="pf-grid-desc">人员与资料</view>
       </view>
-      <text class="row-extra">›</text>
+      <view class="pf-grid-item" bindtap="onGoRegister">
+        <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-green">报</view>
+        <view class="pf-grid-name">在线报名</view>
+        <view class="pf-grid-desc">选择项目提交</view>
+      </view>
+      <view class="pf-grid-item" bindtap="onGoMyRegs">
+        <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-orange">单</view>
+        <view class="pf-grid-name">我的报名</view>
+        <view class="pf-grid-desc">查看与修改</view>
+      </view>
+      <view class="pf-grid-item" bindtap="onGoScorecards">
+        <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-violet">表</view>
+        <view class="pf-grid-name">计分表</view>
+        <view class="pf-grid-desc">查询与导出</view>
+      </view>
+      <view class="pf-grid-item" bindtap="onWechatTap">
+        <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-cyan">群</view>
+        <view class="pf-grid-name">微信群</view>
+        <view class="pf-grid-desc">{{wechatVisible ? '加入通知群' : '暂无群公告'}}</view>
+      </view>
+      <view class="pf-grid-item" bindtap="onChangePassword">
+        <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-pink">钥</view>
+        <view class="pf-grid-name">修改密码</view>
+        <view class="pf-grid-desc">账号安全</view>
+      </view>
     </view>
-    <button class="btn btn-ghost" bindtap="onGoTeam">进入队伍管理</button>
+
+    <!-- ══════════════ 偏好与账号 ══════════════ -->
+    <view class="pf-section-title">
+      <view class="pf-section-bar"></view>偏好与账号
+    </view>
+    <view class="pf-settings">
+      <view class="pf-setting" bindtap="onToggleTheme">
+        <view class="pf-setting-icon pf-icon-theme">◐</view>
+        <view class="pf-setting-main">
+          <view class="pf-setting-name">深色模式</view>
+          <view class="pf-setting-desc">{{themeDark ? '已开启' : '未开启'}}</view>
+        </view>
+        <view class="pf-switch {{themeDark ? 'pf-switch-on' : ''}}"><view class="pf-switch-knob"></view></view>
+      </view>
+      <view class="pf-setting" bindtap="onSwitchCompetition">
+        <view class="pf-setting-icon pf-icon-comp">赛</view>
+        <view class="pf-setting-main">
+          <view class="pf-setting-name">切换赛事</view>
+          <view class="pf-setting-desc">前往赛事页报名</view>
+        </view>
+        <view class="pf-setting-arrow">›</view>
+      </view>
+      <view class="pf-setting pf-setting-danger" bindtap="onLogout">
+        <view class="pf-setting-icon pf-icon-out">退</view>
+        <view class="pf-setting-main">
+          <view class="pf-setting-name">退出登录</view>
+          <view class="pf-setting-desc">清除本机登录状态</view>
+        </view>
+        <view class="pf-setting-arrow">›</view>
+      </view>
+    </view>
+
+    <view class="pf-version">跳绳赛事报名系统 · 小程序版</view>
+    <view class="page-footer"></view>
   </view>
 
-  <view class="card">
-    <view class="card-title">账号安全</view>
-    <view class="row" bindtap="onGoChangePassword">
-      <view class="row-main">
-        <view class="row-title">修改登录密码</view>
-        <view class="row-desc">需验证当前密码，新密码至少 6 位</view>
+  <!-- ══════════════ 修改密码弹层 ══════════════ -->
+  <view wx:if="{{pwdOpen}}" class="modal-mask" bindtap="onClosePwd">
+    <view class="modal pf-pwd-modal" catchtap="noop">
+      <view class="modal-title">修改登录密码</view>
+      <view class="modal-body">修改后请使用新密码登录</view>
+
+      <view wx:if="{{pwdError}}" class="notice notice-danger pf-pwd-notice">{{pwdError}}</view>
+
+      <view class="field">
+        <text class="label">当前密码</text>
+        <view class="pf-pass-wrap">
+          <input
+            class="input pf-pass-input"
+            type="{{showCurrent ? 'text' : 'password'}}"
+            value="{{pwdCurrent}}"
+            data-field="pwdCurrent"
+            bindinput="onPwdInput"
+            placeholder="请输入当前密码"
+          />
+          <view class="pf-pass-toggle" data-field="showCurrent" bindtap="onTogglePwdVisible">{{showCurrent ? '隐藏' : '显示'}}</view>
+        </view>
       </view>
-      <text class="row-extra">›</text>
-    </view>
-    <view class="row" bindtap="onToggleTheme">
-      <view class="row-main">
-        <view class="row-title">深色模式</view>
-        <view class="row-desc">{{themeDark ? '已开启，点击切换到浅色' : '已关闭，点击切换到深色'}}</view>
+
+      <view class="field">
+        <text class="label">新密码</text>
+        <view class="pf-pass-wrap">
+          <input
+            class="input pf-pass-input"
+            type="{{showNew ? 'text' : 'password'}}"
+            value="{{pwdNew}}"
+            data-field="pwdNew"
+            bindinput="onPwdInput"
+            placeholder="至少 12 位，含 3 类字符"
+          />
+          <view class="pf-pass-toggle" data-field="showNew" bindtap="onTogglePwdVisible">{{showNew ? '隐藏' : '显示'}}</view>
+        </view>
+        <view wx:if="{{pwdHint}}" class="pf-pwd-hint">{{pwdHint}}</view>
       </view>
-      <view class="theme-switch {{themeDark ? 'theme-switch-on' : ''}}"><view class="theme-knob"></view></view>
+
+      <view class="field">
+        <text class="label">确认新密码</text>
+        <view class="pf-pass-wrap">
+          <input
+            class="input pf-pass-input"
+            type="{{showConfirm ? 'text' : 'password'}}"
+            value="{{pwdConfirm}}"
+            data-field="pwdConfirm"
+            bindinput="onPwdInput"
+            placeholder="请再次输入新密码"
+          />
+          <view class="pf-pass-toggle" data-field="showConfirm" bindtap="onTogglePwdVisible">{{showConfirm ? '隐藏' : '显示'}}</view>
+        </view>
+      </view>
+
+      <view class="modal-actions">
+        <button class="btn btn-secondary btn-sm" bindtap="onClosePwd">取消</button>
+        <button class="btn btn-primary btn-sm" disabled="{{pwdSaving}}" bindtap="onSavePwd">{{pwdSaving ? '保存中...' : '确认修改'}}</button>
+      </view>
     </view>
   </view>
-
-  <view class="card">
-    <view class="card-title">关于</view>
-    <view class="row">
-      <view class="row-main">
-        <view class="row-title">跳绳赛事报名系统</view>
-        <view class="row-desc">小程序版 v1.0</view>
-      </view>
-    </view>
-    <view class="row">
-      <view class="row-main">
-        <view class="row-title">联系赛事管理员</view>
-        <view class="row-desc">报名、账号等问题请咨询管理员</view>
-      </view>
-    </view>
-  </view>
-
-  <button class="btn btn-ghost logout-btn" bindtap="onLogout">退出登录</button>
-
-  <view class="page-footer"></view>
 </view>
