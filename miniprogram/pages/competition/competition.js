@@ -9,7 +9,7 @@ const STATUS_LABEL = {
   open: { label: '报名中', cls: 'ev-badge-open' },
   draft: { label: '筹备中', cls: 'ev-badge-draft' },
   closed: { label: '已截止', cls: 'ev-badge-closed' },
-  completed: { label: '已结束', cls: 'ev-badge-done' },
+  completed: { label: '已截止', cls: 'ev-badge-done' },
 };
 
 Page({

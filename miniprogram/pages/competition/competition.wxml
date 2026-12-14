@@ -91,7 +91,7 @@
         <view class="ev-card-foot">
           <text wx:if="{{currentCompId === item.id && item.canRegister}}" class="ev-current-tag">当前赛事</text>
           <text wx:else class="ev-card-foot-hint">{{item.canRegister ? '点击进入报名' : '该赛事暂不可报名'}}</text>
-          <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名 ›' : '已结束'}}</view>
+          <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名 ›' : '已截止'}}</view>
         </view>
       </view>
 
