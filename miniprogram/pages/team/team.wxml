@@ -2,14 +2,6 @@
   <page-header
     title="团队管理"
     subtitle="管理领队、教练员和运动员信息"
-    competition-name="{{competition.name}}"
-    team-name="{{teamProfile.team_name}}"
-    teams="{{teams}}"
-    team-index="{{teamIndex}}"
-    bind:switchcompetition="onSwitchCompetition"
-    bind:switchteam="onSwitchTeam"
-    bind:toggletheme="onToggleTheme"
-    bind:profile="onGoProfile"
   />
 
   <!-- 赛事选择：按赛事隔离，先选赛事再加载队伍 -->

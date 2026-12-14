@@ -28,14 +28,6 @@
     <page-header
       title="我的报名"
       subtitle="按项目和运动员查看已提交项目清单"
-      competition-name="{{competition.name}}"
-      team-name="{{teamProfile.team_name}}"
-      teams="{{teams}}"
-      team-index="{{teamIndex}}"
-      bind:switchcompetition="onSwitchCompetition"
-      bind:switchteam="onSwitchTeam"
-      bind:toggletheme="onToggleTheme"
-      bind:profile="onGoProfile"
     />
     <view class="export-row">
       <button class="btn btn-outline btn-sm" bindtap="onExport">导出报名表</button>
