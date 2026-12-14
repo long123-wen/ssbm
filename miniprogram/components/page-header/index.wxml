@@ -1,4 +1,5 @@
 <view class="ph">
+  <view class="ph-icon">{{icon}}</view>
   <view class="ph-main">
     <view class="ph-title">{{title}}</view>
     <view wx:if="{{subtitle}}" class="ph-sub">{{subtitle}}</view>

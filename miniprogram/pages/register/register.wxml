@@ -1,41 +1,85 @@
-<!-- 报名页 —— 对齐 Web 端 src/sections/club/ClubRegForm.tsx（三步流程） -->
 <view class="page reg-page {{themeClass}}">
-  <view wx:if="{{loading}}" class="loading-box">
-    <view class="spinner"></view>
-    <text>加载中...</text>
+  <view wx:if="{{loading}}" class="reg-skeletons">
+    <view class="skeleton skeleton-line" style="width: 46%; height: 40rpx;"></view>
+    <view class="skeleton skeleton-line mt-16" style="width: 68%;"></view>
+    <view class="skeleton-card mt-24" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="skeleton-row">
+        <view class="skeleton skeleton-circle"></view>
+        <view class="skeleton-lines">
+          <view class="skeleton skeleton-line" style="width: 58%;"></view>
+          <view class="skeleton skeleton-line" style="width: 38%;"></view>
+        </view>
+      </view>
+      <view class="skeleton skeleton-line mt-16" style="width: 100%;"></view>
+    </view>
   </view>
 
-  <view wx:elif="{{error}}" class="alert alert-danger">
-    <text class="alert-icon">!</text>
-    <text class="alert-text">{{error}}</text>
+  <view wx:elif="{{error}}" class="surface error-state">
+    <view class="empty-icon">!</view>
+    <view class="error-title">报名页面加载失败</view>
+    <view class="error-desc">{{error}}</view>
+    <view class="retry-link" bindtap="init">重新加载</view>
   </view>
 
   <block wx:else>
-    <page-header
-      title="在线报名"
-      subtitle="选择项目、组别与参赛队员"
-    />
+    <page-header title="在线报名" subtitle="选择项目、组别与参赛队员" icon="报" />
 
-    <view wx:if="{{deadlineInfo && !deadlineInfo.ok}}" class="alert alert-warning mt-16">
-      <text class="alert-icon">!</text>
-      <text class="alert-text">{{deadlineInfo.message}}</text>
+    <view class="reg-context">
+      <view class="reg-context-main">
+        <view class="icon-tile icon-tile-sm icon-brand">赛</view>
+        <view class="reg-context-info">
+          <view class="reg-context-label">当前赛事</view>
+          <view class="reg-context-name ellipsis">{{competition.name}}</view>
+        </view>
+      </view>
+      <view class="reg-context-team">
+        <view class="reg-context-label">参赛队伍</view>
+        <picker mode="selector" range="{{teams}}" range-key="team_name" value="{{teamIndex}}" bindchange="onTeamChange">
+          <view class="reg-team-picker">{{teamProfile ? teamProfile.team_name : '暂无队伍'}} <text class="reg-team-arrow">⌄</text></view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="stepper reg-stepper">
+      <view class="step {{currentStep === 'catalog' ? 'step-active' : 'step-done'}}">
+        <view class="step-dot">{{currentStep === 'catalog' ? '1' : '✓'}}</view>
+        <text>选择项目</text>
+      </view>
+      <view class="step-line {{currentStep === 'picker' || currentStep === 'completed' ? 'step-line-done' : ''}}"></view>
+      <view class="step {{currentStep === 'picker' ? 'step-active' : (currentStep === 'completed' ? 'step-done' : '')}}">
+        <view class="step-dot">{{currentStep === 'completed' ? '✓' : '2'}}</view>
+        <text>选择队员</text>
+      </view>
+      <view class="step-line {{currentStep === 'completed' ? 'step-line-done' : ''}}"></view>
+      <view class="step {{currentStep === 'completed' ? 'step-active' : ''}}">
+        <view class="step-dot">3</view>
+        <text>确认完成</text>
+      </view>
+    </view>
+
+    <view wx:if="{{deadlineInfo && !deadlineInfo.ok}}" class="alert alert-warning">
+      <view class="alert-icon">!</view>
+      <view class="alert-text">{{deadlineInfo.message}}</view>
     </view>
 
     <wechat-banner visible="{{wechatVisible}}" title="{{wechatTitle}}" bind:tap="onWechatTap" />
 
-    <!-- ═══ Step 1：选择报名项目（Web: RegFormStep2Events） ═══ -->
     <view wx:if="{{currentStep === 'catalog'}}" class="card reg-card">
-      <view class="card-title">选择报名项目</view>
-      <view class="card-sub">先选择项目和组别，再添加参赛队员</view>
+      <view class="card-header">
+        <view>
+          <view class="card-title">选择报名项目</view>
+          <view class="card-sub">先选择项目和组别，再添加参赛队员</view>
+        </view>
+        <view class="badge badge-info">{{filteredEvents.length}} 个项目</view>
+      </view>
 
-      <!-- 筛选区 -->
       <view class="reg-filter">
-        <view class="row-between mb-12">
+        <view class="reg-filter-head">
           <text class="reg-filter-label">项目分类</text>
-          <text class="reg-filter-count">{{filteredEvents.length}} 个项目</text>
+          <text class="reg-filter-count">共 {{filteredEvents.length}} 项</text>
         </view>
         <scroll-view class="reg-chip-scroll" scroll-x>
-          <view class="chips">
+          <view class="reg-chip-row">
             <view
               class="chip {{activeCategory === item ? 'chip-active' : ''}}"
               wx:for="{{categoryOptions}}"
@@ -59,47 +103,50 @@
         </view>
       </view>
 
-      <!-- 项目卡片 -->
       <view class="reg-event-grid">
         <view
-          class="reg-event"
+          class="reg-event {{item.allFull ? 'reg-event-disabled' : ''}}"
           wx:for="{{filteredEvents}}"
           wx:key="id"
           data-id="{{item.id}}"
           bindtap="onPickEvent"
+          hover-class="tap-active"
         >
           <view class="reg-event-head">
-            <text class="reg-event-name ellipsis">{{item.name}}</text>
+            <view class="reg-event-icon">项</view>
+            <view class="reg-event-head-main">
+              <text class="reg-event-name">{{item.name}}</text>
+              <text class="reg-event-note">{{item.typeText}}</text>
+            </view>
+            <view class="btn btn-primary btn-sm reg-event-btn {{item.allFull ? 'is-disabled' : ''}}">{{item.allFull ? '已满' : '填报'}}</view>
           </view>
           <view class="reg-event-tags">
             <text class="badge badge-warning">可报组别</text>
-            <text class="reg-event-note">{{item.typeText}}</text>
             <text wx:if="{{item.eventLimit !== null}}" class="badge badge-info">每队限报 {{item.eventLimit}} 队次</text>
+            <text class="reg-event-filled">已填 {{item.filled}} {{item.filledUnit}}</text>
           </view>
-          <text class="reg-event-filled">已填：{{item.filled}} {{item.filledUnit}}</text>
           <view class="reg-event-foot">
-            <text class="reg-event-groups ellipsis">可报名组别：{{item.groupNames}}</text>
-            <view class="btn btn-primary btn-sm reg-event-btn {{item.allFull ? 'is-disabled' : ''}}">
-              {{item.allFull ? '已满' : '填报'}}
-            </view>
+            <text class="reg-event-groups">可报名组别：{{item.groupNames}}</text>
           </view>
         </view>
-        <view wx:if="{{filteredEvents.length === 0}}" class="empty reg-empty">
-          <text class="empty-icon">📋</text>
-          <text class="empty-desc">暂无符合条件的报名项目</text>
+        <view wx:if="{{filteredEvents.length === 0}}" class="reg-empty">
+          <empty-state icon="项" title="暂无符合条件的项目" desc="试试切换项目分类或项目类型" />
         </view>
       </view>
     </view>
 
-    <!-- ═══ Step 2：选择组别和队员（Web: RegFormStep3Athletes） ═══ -->
     <view wx:if="{{currentStep === 'picker'}}" class="card reg-card">
-      <view class="card-title">{{activeEventName}}</view>
-      <view class="card-sub">选择组别与参赛队员</view>
+      <view class="card-header">
+        <view>
+          <view class="card-title">{{activeEventName}}</view>
+          <view class="card-sub">选择组别与参赛队员</view>
+        </view>
+        <view class="badge badge-primary">第 2 步</view>
+      </view>
 
-      <!-- 组别选择 -->
       <view class="reg-group-block">
-        <text class="reg-filter-label">组别</text>
-        <view class="chips mt-8">
+        <text class="reg-filter-label">选择组别</text>
+        <view class="chips mt-12">
           <view
             class="chip {{activeGroupId === item.id ? 'chip-active' : ''}} {{item.full ? 'is-disabled' : ''}}"
             wx:for="{{activeGroups}}"
@@ -110,12 +157,13 @@
         </view>
       </view>
 
-      <!-- 队员选择 -->
       <view class="reg-group-block">
-        <view class="row-between mb-12">
-          <text class="reg-filter-label">参赛队员</text>
-          <view class="row gap-8">
-            <text class="reg-filter-count">已选 {{selectedAthleteIds.length}} / {{maxAthletes || '不限'}}</text>
+        <view class="reg-athlete-head">
+          <view>
+            <view class="reg-filter-label">参赛队员</view>
+            <view class="reg-filter-count">已选 {{selectedAthleteIds.length}} / {{maxAthletes || '不限'}}</view>
+          </view>
+          <view class="reg-athlete-links">
             <text class="reg-link" bindtap="onSelectAll">全选</text>
             <text class="reg-link" bindtap="onClearAthletes">清空</text>
           </view>
@@ -126,45 +174,45 @@
           wx:key="id"
           data-id="{{item.id}}"
           bindtap="onToggleAthlete"
+          hover-class="tap-active"
         >
           <view class="athlete-avatar">{{item.name[0]}}</view>
-          <view class="row-main">
-            <view class="row-title">{{item.name}}</view>
-            <view class="row-desc">{{item.gender === 'male' ? '男' : '女'}} · {{item.birth_date}}</view>
+          <view class="athlete-main">
+            <view class="athlete-name">{{item.name}}</view>
+            <view class="athlete-meta">{{item.gender === 'male' ? '男' : '女'}} · {{item.birth_date}}</view>
           </view>
-          <view class="athlete-check" wx:if="{{selectedAthleteIds.indexOf(item.id) >= 0}}">✓</view>
+          <view class="athlete-check {{selectedAthleteIds.indexOf(item.id) >= 0 ? 'athlete-check-on' : ''}}">{{selectedAthleteIds.indexOf(item.id) >= 0 ? '✓' : ''}}</view>
         </view>
-        <view wx:if="{{eligibleAthletes.length === 0}}" class="empty">
-          <text class="empty-icon">👤</text>
-          <text class="empty-desc">本队暂无符合条件的运动员，请先在队伍管理中添加</text>
+        <view wx:if="{{eligibleAthletes.length === 0}}" class="empty compact-empty">
+          <view class="empty-icon">运</view>
+          <view class="empty-title">暂无符合条件的运动员</view>
+          <view class="empty-desc">请先到「我的 → 队伍管理」添加运动员</view>
         </view>
       </view>
 
       <view class="reg-step-actions">
         <button class="btn btn-outline grow" bindtap="onBackToCatalog">上一步</button>
-        <button class="btn btn-primary grow" bindtap="onConfirmAthletes" disabled="{{!selectedAthleteIds.length}}">
-          确定{{selectedAthleteIds.length ? '（' + selectedAthleteIds.length + '）' : ''}}
-        </button>
+        <button class="btn btn-primary grow" bindtap="onConfirmAthletes" disabled="{{!selectedAthleteIds.length}}">确定{{selectedAthleteIds.length ? '（' + selectedAthleteIds.length + '）' : ''}}</button>
       </view>
     </view>
 
-    <!-- ═══ Step 3：填报完成确认（Web: RegFormStep4Review） ═══ -->
-    <view wx:if="{{currentStep === 'completed'}}" class="card reg-card">
-      <view class="card-title">填报完成</view>
-      <view class="card-sub">{{completedEventName}} · {{completedGroupName}}</view>
+    <view wx:if="{{currentStep === 'completed'}}" class="card reg-card reg-completed">
+      <view class="reg-success-icon">✓</view>
+      <view class="reg-success-title">填报完成</view>
+      <view class="reg-success-sub">{{completedEventName}} · {{completedGroupName}}</view>
 
       <view class="reg-review">
-        <view class="row-between reg-review-row">
-          <text class="text-muted">组别</text>
-          <text class="font-medium">{{completedGroupName}}</text>
+        <view class="reg-review-row">
+          <text class="reg-review-label">组别</text>
+          <text class="reg-review-value">{{completedGroupName}}</text>
         </view>
-        <view class="row-between reg-review-row">
-          <text class="text-muted">人数</text>
-          <text class="font-medium">{{completedAthleteNames.length}} 人</text>
+        <view class="reg-review-row">
+          <text class="reg-review-label">人数</text>
+          <text class="reg-review-value">{{completedAthleteNames.length}} 人</text>
         </view>
-        <view class="row-between reg-review-row">
-          <text class="text-muted">队员</text>
-          <text class="font-medium ellipsis">{{completedAthleteNames.join('、')}}</text>
+        <view class="reg-review-row reg-review-row-top">
+          <text class="reg-review-label">队员</text>
+          <text class="reg-review-value">{{completedAthleteNames.join('、')}}</text>
         </view>
       </view>
 
@@ -174,58 +222,69 @@
       </view>
     </view>
 
-    <!-- 已填报清单（抽屉内展示） -->
     <view class="fixed-bottom-spacer"></view>
   </block>
 </view>
 
-<!-- 底部固定栏（Web: RegFormLockedPanel） -->
 <view class="footer-bar" wx:if="{{!loading && !error}}">
   <view class="footer-summary" bindtap="onOpenPanel">
     <text class="footer-count">{{items.length}}</text>
-    <text class="footer-label">项已填报</text>
-    <text class="footer-arrow">▴</text>
+    <view class="footer-summary-main">
+      <text class="footer-label">项已填报</text>
+      <text class="footer-tip">点击查看清单</text>
+    </view>
+    <text class="footer-arrow">⌃</text>
   </view>
   <button class="btn btn-primary" bindtap="onSubmit" disabled="{{!canSubmit || submitting}}">
     {{submitting ? '提交中...' : (items.length ? '提交报名（' + items.length + ' 项）' : '请选择项目')}}
   </button>
 </view>
 
-<!-- 已填报项目抽屉 -->
 <view class="panel-mask" wx:if="{{filledPanelOpen}}" bindtap="onClosePanel">
   <view class="panel panel-bottom" catchtap="noop">
-    <view class="panel-title">已填报项目</view>
-    <view class="panel-sub">共 {{items.length}} 项</view>
+    <view class="panel-handle"></view>
+    <view class="panel-header">
+      <view>
+        <view class="panel-title">已填报项目</view>
+        <view class="panel-sub">共 {{items.length}} 项，提交前可随时调整</view>
+      </view>
+      <view class="panel-close" bindtap="onClosePanel">×</view>
+    </view>
     <scroll-view class="panel-list" scroll-y>
       <view class="item" wx:for="{{items}}" wx:key="index">
+        <view class="item-icon">项</view>
         <view class="row-main">
-          <view class="row-title">{{item.eventName}} · {{item.groupName}}</view>
-          <view class="row-desc">{{item.athleteIds.length}} 名运动员</view>
+          <view class="item-title">{{item.eventName}} · {{item.groupName}}</view>
+          <view class="item-sub">{{item.athleteIds.length}} 名运动员</view>
         </view>
         <view class="item-del" data-index="{{index}}" bindtap="onRemoveItem">移除</view>
       </view>
-      <view wx:if="{{items.length === 0}}" class="empty">
-        <text class="empty-icon">📝</text>
-        <text class="empty-desc">还没有选择项目</text>
+      <view wx:if="{{items.length === 0}}" class="empty compact-empty">
+        <view class="empty-icon">单</view>
+        <view class="empty-title">还没有选择项目</view>
+        <view class="empty-desc">从赛事项目中选择后，会出现在这里</view>
       </view>
     </scroll-view>
     <view class="panel-footer">
-      <button class="btn btn-secondary" bindtap="onClosePanel">关闭</button>
+      <button class="btn btn-secondary btn-block" bindtap="onClosePanel">关闭</button>
     </view>
   </view>
 </view>
 
-<!-- 报名成功后的微信群引导 -->
 <view class="panel-mask" wx:if="{{showWechat}}" bindtap="onCloseWechat">
   <view class="panel" catchtap="noop">
-    <view class="panel-title">{{wechatPanelTitle || '报名后请加入微信群'}}</view>
+    <view class="panel-handle"></view>
+    <view class="panel-header">
+      <view class="panel-title">{{wechatPanelTitle || '报名后请加入微信群'}}</view>
+      <view class="panel-close" bindtap="onCloseWechat">×</view>
+    </view>
     <view class="panel-sub">{{wechatTitle}}</view>
     <view class="qr-box">
       <image class="qr-img" src="{{wechatQr}}" mode="aspectFit" show-menu-by-longpress="true" />
     </view>
     <view class="qr-tip">长按识别二维码加入群聊</view>
     <view class="panel-footer">
-      <button class="btn btn-primary" bindtap="onCloseWechat">我知道了</button>
+      <button class="btn btn-primary btn-block" bindtap="onCloseWechat">我知道了</button>
     </view>
   </view>
 </view>

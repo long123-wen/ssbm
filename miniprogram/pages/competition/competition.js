@@ -31,6 +31,8 @@ Page({
     clubName: '',
     contactName: '',
     currentCompId: '',
+    openCount: 0,
+    closedCount: 0,
   },
 
   onShow: function () {
@@ -80,7 +82,12 @@ Page({
       });
       // 报名中的排在前面，其次按赛事时间倒序（数据本身已按 start_date 倒序）
       rows.sort((a, b) => (b.canRegister ? 1 : 0) - (a.canRegister ? 1 : 0));
-      this.setData({ allRows: rows, showSearch: rows.length > 5 });
+      this.setData({
+        allRows: rows,
+        showSearch: rows.length > 5,
+        openCount: rows.filter((r) => r.canRegister).length,
+        closedCount: rows.filter((r) => !r.canRegister).length,
+      });
       this.applyFilter();
     });
   },

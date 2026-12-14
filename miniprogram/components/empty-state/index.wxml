@@ -1,6 +1,9 @@
 <view class="es">
-  <view class="es-icon">{{icon}}</view>
+  <view class="es-icon-wrap">
+    <view class="es-icon">{{icon}}</view>
+  </view>
   <view class="es-title">{{title}}</view>
   <view wx:if="{{desc}}" class="es-desc">{{desc}}</view>
+  <view wx:if="{{actionText}}" class="es-action" bindtap="onAction">{{actionText}}</view>
   <slot />
 </view>

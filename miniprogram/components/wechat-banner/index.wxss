@@ -1,13 +1,56 @@
 .wb {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  background: var(--info-bg);
-  color: var(--info-fg);
-  border-radius: 16rpx;
-  padding: 18rpx 20rpx;
+  gap: 18rpx;
+  padding: 22rpx 24rpx;
   margin-bottom: 24rpx;
+  background: var(--success-bg);
+  color: var(--success-fg);
+  border: 2rpx solid rgba(34, 197, 94, 0.18);
+  border-radius: 22rpx;
+  transition: transform 160ms ease, opacity 160ms ease;
 }
-.wb-icon { flex-shrink: 0; }
-.wb-text { flex: 1; min-width: 0; font-size: 24rpx; }
-.wb-arrow { flex-shrink: 0; }
+
+.wb-active {
+  transform: scale(0.985);
+  opacity: 0.9;
+}
+
+.wb-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(34, 197, 94, 0.16);
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.wb-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.wb-title {
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.wb-text {
+  font-size: 22rpx;
+  opacity: 0.82;
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-arrow {
+  font-size: 38rpx;
+  line-height: 1;
+  opacity: 0.6;
+  flex-shrink: 0;
+}

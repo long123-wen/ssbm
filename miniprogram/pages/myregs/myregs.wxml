@@ -1,136 +1,187 @@
-<!-- 我的报名 —— 对齐 Web 端 ClubMyRegistrations（按项目 / 按运动员双视图） -->
+<!-- 我的报名 —— 按项目 / 按运动员双视图 -->
 <view class="page myregs-page {{themeClass}}">
-  <!-- 赛事选择：先选赛事，再出数据 -->
-  <view class="card comp-pick-card">
-    <view class="card-title">选择赛事</view>
+  <page-header title="我的报名" subtitle="查看已提交项目、审核状态与参赛名单" icon="报" />
+
+  <view class="context-card comp-context">
+    <view class="icon-tile icon-brand">赛</view>
+    <view class="context-main">
+      <view class="context-label">当前赛事</view>
+      <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
+    </view>
+    <view class="context-chevron">⌄</view>
     <picker mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
-      <view class="picker comp-pick-picker">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事 ▾'}}</view>
+      <view class="context-picker-cover"></view>
     </picker>
   </view>
 
-  <view wx:if="{{loading}}" class="loading-box">
-    <view class="spinner"></view>
-    <text>加载中...</text>
+  <view wx:if="{{loading}}" class="myregs-skeletons">
+    <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="skeleton-row">
+        <view class="skeleton skeleton-circle"></view>
+        <view class="skeleton-lines">
+          <view class="skeleton skeleton-line" style="width: 62%;"></view>
+          <view class="skeleton skeleton-line" style="width: 40%;"></view>
+        </view>
+      </view>
+      <view class="skeleton skeleton-line mt-16" style="width: 100%;"></view>
+      <view class="skeleton skeleton-line mt-16" style="width: 76%;"></view>
+    </view>
   </view>
 
-  <view wx:elif="{{error}}" class="alert alert-danger">
-    <text class="alert-icon">!</text>
-    <text class="alert-text">{{error}}</text>
+  <view wx:elif="{{error}}" class="surface error-state">
+    <view class="empty-icon">!</view>
+    <view class="error-title">报名信息加载失败</view>
+    <view class="error-desc">{{error}}</view>
+    <view class="retry-link" bindtap="loadCompetitions">重新加载</view>
   </view>
 
-  <view wx:elif="{{compIndex < 0}}" class="empty">
-    <view class="empty-icon">🏆</view>
-    <view class="empty-title">请先选择赛事</view>
-    <view class="empty-desc">选择赛事后查看该赛事下的报名记录</view>
+  <view wx:elif="{{compIndex < 0}}" class="surface">
+    <empty-state icon="赛" title="请先选择赛事" desc="选择赛事后查看该赛事下的报名记录与审核状态" />
   </view>
 
   <block wx:else>
-    <page-header
-      title="我的报名"
-      subtitle="按项目和运动员查看已提交项目清单"
-    />
-    <view class="export-row">
-      <button class="btn btn-outline btn-sm" bindtap="onExport">导出报名表</button>
+    <view wx:if="{{teams.length === 0}}" class="surface">
+      <empty-state icon="队" title="当前赛事还没有队伍" desc="请先创建参赛队伍并上传运动员、教练员和领队信息">
+        <button class="btn btn-primary mt-24" bindtap="onGoTeam">去队伍管理</button>
+      </empty-state>
     </view>
 
-    <!-- 统计 -->
-    <view class="stat-row">
-      <view class="stat">
-        <view class="stat-value">{{registrations.length}}</view>
-        <view class="stat-label">报名项目</view>
-      </view>
-      <view class="stat">
-        <view class="stat-value">{{totalAthletes}}</view>
-        <view class="stat-label">参赛人次</view>
-      </view>
-    </view>
-
-    <view class="notice notice-success" wx:if="{{selfEditOpen}}">
-      自助修改窗口已开放{{selfEditDeadline ? '（截止 ' + selfEditDeadline + '）' : ''}}，可返回报名页调整项目。
-    </view>
-
-    <!-- 查看方式 -->
-    <view class="segment view-tabs">
-      <view class="segment-item {{viewMode === 'event' ? 'segment-item-active' : ''}}" data-mode="event" bindtap="onViewChange">按项目查看</view>
-      <view class="segment-item {{viewMode === 'athlete' ? 'segment-item-active' : ''}}" data-mode="athlete" bindtap="onViewChange">按运动员查看</view>
-    </view>
-
-    <!-- 空状态 -->
-    <empty-state wx:if="{{registrations.length === 0}}" icon="📋" title="暂无报名记录">
-      <button class="btn btn-primary empty-btn" bindtap="onGoRegister">去报名</button>
-    </empty-state>
-
-    <!-- 按项目查看 -->
-    <view wx:elif="{{viewMode === 'event'}}" class="view-panel">
-      <view class="card event-card" wx:for="{{eventGroups}}" wx:key="eventId" wx:for-item="eg">
-        <view class="event-head">
-          <text class="event-name">{{eg.eventName}}</text>
-          <text class="event-count">已提交 {{eg.entries.length}} 项</text>
+    <block wx:else>
+      <view class="card team-pick-card">
+        <view class="team-pick-main">
+          <view class="icon-tile icon-tile-sm icon-green">队</view>
+          <view class="team-pick-info">
+            <view class="context-label">当前队伍</view>
+            <view class="team-pick-name">{{teamProfile ? teamProfile.team_name : '请选择队伍'}}</view>
+          </view>
         </view>
-        <view class="entry" wx:for="{{eg.entries}}" wx:key="id" wx:for-item="r">
-          <view class="entry-head">
-            <text class="entry-group">{{r.groupName || '未分组'}}</text>
-            <text class="badge {{r.statusCls}}">{{r.statusLabel}}</text>
+        <picker mode="selector" range="{{teams}}" range-key="team_name" value="{{teamIndex}}" bindchange="onSwitchTeam">
+          <view class="team-pick-button">切换 ⌄</view>
+        </picker>
+      </view>
+
+      <view class="card overview-card">
+        <view class="card-header">
+          <view>
+            <view class="card-title">报名概览</view>
+            <view class="card-sub overview-sub">当前队伍在本赛事下的提交情况</view>
           </view>
-          <view class="entry-athletes">
-            <text class="entry-label">运动员：</text>
-            <text class="entry-athlete" wx:for="{{r.athleteNames}}" wx:for-item="nm" wx:key="*this">{{nm}}<text wx:if="{{index < r.athleteNames.length - 1}}"> / </text></text>
+          <button class="btn btn-outline btn-sm" bindtap="onExport">导出报名表</button>
+        </view>
+        <view class="summary-grid summary-two">
+          <view class="summary-card summary-blue">
+            <view class="summary-icon">项</view>
+            <view class="summary-num">{{registrations.length}}</view>
+            <view class="summary-label">报名项目</view>
           </view>
-          <view class="entry-meta" wx:if="{{r.coachName || r.startOrder}}">
-            <text wx:if="{{r.coachName}}">教练：{{r.coachName}}</text>
-            <text class="entry-order" wx:if="{{r.startOrder}}">出场序号 #{{r.startOrder}}{{r.bibNumber ? ' · ' + r.bibNumber : ''}}</text>
-          </view>
-          <view class="alert alert-danger entry-reject" wx:if="{{r.status === 'rejected' && r.rejectReason}}">
-            <text class="alert-icon">!</text>
-            <text class="alert-text">未通过原因：{{r.rejectReason}}</text>
-          </view>
-          <view class="entry-actions" wx:if="{{r.status === 'rejected' || r.status === 'pending'}}">
-            <button class="btn btn-outline btn-sm" wx:if="{{r.status === 'rejected'}}" data-id="{{r.id}}" bindtap="onResubmit">重新提交</button>
-            <block wx:if="{{r.status === 'pending'}}">
-              <button class="btn btn-outline btn-sm" data-id="{{r.id}}" bindtap="onOpenEdit">修改</button>
-              <view class="entry-del" data-id="{{r.id}}" bindtap="onDeleteOne">撤销</view>
-            </block>
+          <view class="summary-card summary-green">
+            <view class="summary-icon">人</view>
+            <view class="summary-num">{{totalAthletes}}</view>
+            <view class="summary-label">参赛人次</view>
           </view>
         </view>
       </view>
-    </view>
 
-    <!-- 按运动员查看 -->
-    <view wx:else class="view-panel">
-      <view class="card athlete-card" wx:for="{{athleteGroups}}" wx:key="athleteId" wx:for-item="ag">
-        <view class="athlete-head">
-          <view class="athlete-main">
-            <view class="athlete-name">{{ag.name}}</view>
-            <view class="athlete-count">已提交 {{ag.entries.length}} 个项目</view>
+      <view wx:if="{{selfEditOpen}}" class="notice notice-success self-edit-notice">
+        <text class="grow">自助修改窗口已开放{{selfEditDeadline ? '（截止 ' + selfEditDeadline + '）' : ''}}</text>
+        <text class="notice-action" bindtap="onGoRegister">去调整</text>
+      </view>
+
+      <view class="segment view-tabs">
+        <view class="segment-item {{viewMode === 'event' ? 'segment-item-active' : ''}}" data-mode="event" bindtap="onViewChange">按项目查看</view>
+        <view class="segment-item {{viewMode === 'athlete' ? 'segment-item-active' : ''}}" data-mode="athlete" bindtap="onViewChange">按运动员查看</view>
+      </view>
+
+      <empty-state wx:if="{{registrations.length === 0}}" icon="单" title="暂无报名记录" desc="当前队伍还没有提交报名项目，可前往在线报名页填报">
+        <button class="btn btn-primary mt-24" bindtap="onGoRegister">去报名</button>
+      </empty-state>
+
+      <view wx:elif="{{viewMode === 'event'}}" class="view-panel">
+        <view class="card event-card" wx:for="{{eventGroups}}" wx:key="eventId" wx:for-item="eg">
+          <view class="event-head">
+            <view class="event-icon">项</view>
+            <view class="event-head-main">
+              <view class="event-name">{{eg.eventName}}</view>
+              <view class="event-count">已提交 {{eg.entries.length}} 项</view>
+            </view>
+            <view class="badge badge-info">{{eg.entries.length}} 项</view>
           </view>
-          <view class="athlete-avatar">{{ag.name[0]}}</view>
-        </view>
-        <view class="athlete-entry" wx:for="{{ag.entries}}" wx:key="key" wx:for-item="en">
-          <view class="athlete-dot"></view>
-          <view class="athlete-entry-main">
-            <view class="athlete-event">{{en.eventName}}</view>
-            <view class="athlete-group">{{en.groupName}}{{en.coachName ? ' · 教练：' + en.coachName : ''}}</view>
+          <view class="event-body">
+            <view class="entry" wx:for="{{eg.entries}}" wx:key="id" wx:for-item="r">
+              <view class="entry-head">
+                <text class="entry-group">{{r.groupName || '未分组'}}</text>
+                <text class="badge {{r.statusCls}}">{{r.statusLabel}}</text>
+              </view>
+              <view class="entry-athletes">
+                <text class="entry-label">运动员</text>
+                <text class="entry-athlete" wx:for="{{r.athleteNames}}" wx:for-item="nm" wx:key="*this">{{nm}}<text wx:if="{{index < r.athleteNames.length - 1}}"> / </text></text>
+              </view>
+              <view class="entry-meta" wx:if="{{r.coachName || r.startOrder}}">
+                <text wx:if="{{r.coachName}}">教练：{{r.coachName}}</text>
+                <text class="entry-order" wx:if="{{r.startOrder}}">出场序号 #{{r.startOrder}}{{r.bibNumber ? ' · ' + r.bibNumber : ''}}</text>
+              </view>
+              <view class="alert alert-danger entry-reject" wx:if="{{r.status === 'rejected' && r.rejectReason}}">
+                <view class="alert-icon">!</view>
+                <view class="alert-text">未通过原因：{{r.rejectReason}}</view>
+              </view>
+              <view class="entry-actions" wx:if="{{r.status === 'rejected' || r.status === 'pending'}}">
+                <button class="btn btn-outline btn-sm" wx:if="{{r.status === 'rejected'}}" data-id="{{r.id}}" bindtap="onResubmit">重新提交</button>
+                <block wx:if="{{r.status === 'pending'}}">
+                  <button class="btn btn-outline btn-sm" data-id="{{r.id}}" bindtap="onOpenEdit">修改</button>
+                  <view class="entry-del" data-id="{{r.id}}" bindtap="onDeleteOne">撤销</view>
+                </block>
+              </view>
+            </view>
           </view>
-          <text class="badge {{en.statusCls}}">{{en.statusLabel}}</text>
         </view>
       </view>
-    </view>
 
-    <view class="card" wx:if="{{registrations.length > 0}}">
-      <view class="card-title">批量操作</view>
-      <view class="card-sub" style="margin-bottom:16rpx;">取消后可重新填报，操作不可撤销。</view>
-      <button class="btn btn-ghost" bindtap="onCancelAll">取消本队全部报名</button>
-    </view>
+      <view wx:else class="view-panel">
+        <view class="card athlete-card" wx:for="{{athleteGroups}}" wx:key="athleteId" wx:for-item="ag">
+          <view class="athlete-head">
+            <view class="athlete-avatar">{{ag.name[0]}}</view>
+            <view class="athlete-main">
+              <view class="athlete-name">{{ag.name}}</view>
+              <view class="athlete-count">已提交 {{ag.entries.length}} 个项目</view>
+            </view>
+            <view class="badge badge-violet">{{ag.entries.length}} 项</view>
+          </view>
+          <view class="athlete-entry" wx:for="{{ag.entries}}" wx:key="key" wx:for-item="en">
+            <view class="athlete-dot"></view>
+            <view class="athlete-entry-main">
+              <view class="athlete-event">{{en.eventName}}</view>
+              <view class="athlete-group">{{en.groupName}}{{en.coachName ? ' · 教练：' + en.coachName : ''}}</view>
+            </view>
+            <text class="badge {{en.statusCls}}">{{en.statusLabel}}</text>
+          </view>
+        </view>
+      </view>
 
-    <view class="page-footer"></view>
+      <view class="card bulk-card" wx:if="{{registrations.length > 0}}">
+        <view class="bulk-icon">撤</view>
+        <view class="bulk-main">
+          <view class="bulk-title">取消本队全部报名</view>
+          <view class="bulk-desc">取消后保留原项目为草稿，可重新填报；请谨慎操作。</view>
+        </view>
+        <button class="btn btn-danger btn-sm" bindtap="onCancelAll">取消全部</button>
+      </view>
+
+      <view class="page-footer"></view>
+    </block>
   </block>
 </view>
 
 <!-- 待审核报名修改弹层 -->
 <view class="panel-mask" wx:if="{{editOpen}}" bindtap="onCloseEdit">
-  <view class="panel" catchtap="noop">
-    <view class="panel-title">修改报名并重新提交</view>
-    <view class="panel-sub">{{editTarget.eventName}} — 分组：{{editTarget.groupName}}</view>
+  <view class="panel edit-panel" catchtap="noop">
+    <view class="panel-handle"></view>
+    <view class="panel-header">
+      <view>
+        <view class="panel-title">修改报名并重新提交</view>
+        <view class="panel-sub">{{editTarget.eventName}} — {{editTarget.groupName}}</view>
+      </view>
+      <view class="panel-close" bindtap="onCloseEdit">×</view>
+    </view>
     <view class="panel-hint">待审核报名仅可修改运动员和教练；项目、分组及审核状态由服务端维护。</view>
     <scroll-view class="panel-list" scroll-y>
       <view class="field">

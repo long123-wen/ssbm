@@ -1,5 +1,8 @@
-<view wx:if="{{visible}}" class="wb" bindtap="onTap">
-  <text class="wb-icon">📢</text>
-  <text class="wb-text">报名后请加入微信群{{title ? '：' + title : ''}}</text>
-  <text class="wb-arrow">›</text>
+<view wx:if="{{visible}}" class="wb" bindtap="onTap" hover-class="wb-active">
+  <view class="wb-icon">群</view>
+  <view class="wb-main">
+    <view class="wb-title">报名通知群</view>
+    <view class="wb-text">{{title || '报名后请加入微信群'}}</view>
+  </view>
+  <view class="wb-arrow">›</view>
 </view>

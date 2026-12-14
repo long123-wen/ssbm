@@ -113,59 +113,76 @@ Page({
     this.setData({ loading: true, error: '', competition: comp });
 
     const clubId = (app.globalData.club || {}).id;
-    const teamId = app.globalData.teamProfile && app.globalData.teamProfile.id;
-
-    return Promise.all([
-      data.listRegistrations(clubId, comp.id, teamId),
-      reg.getEditState(comp.id, teamId),
-      data.listEvents(comp.id),
-      data.listAthletes(clubId, comp.id, teamId),
-      data.listCoaches(clubId, comp.id, teamId),
-      data.listTeamProfiles(clubId, comp.id),
-    ]).then((res) => {
-      const registrations = (res[0].data || []).map((r) => {
-        const meta = STATUS_META[r.status] || { label: r.status || '未知', cls: 'badge-muted' };
-        const athletes = r.athletes || [];
-        return {
-          id: r.id,
-          eventId: r.event_id || '',
-          eventName: r.event_name || '',
-          groupName: r.group_name || '',
-          status: r.status || '',
-          statusLabel: meta.label,
-          statusCls: meta.cls,
-          athletes: athletes,
-          athleteNames: athletes.map((a) => a.name).filter(Boolean),
-          coachId: r.coach_id || '',
-          coachName: r.coach_name || '',
-          rejectReason: r.reject_reason || '',
-          startOrder: r.start_order || '',
-          bibNumber: r.bib_number || '',
-          createdAt: r.created_at || '',
-        };
-      });
-
-      const editState = res[1].data || {};
-      const events = res[2].data || [];
-      const editAthletes = res[3].data || [];
-      const editCoaches = res[4].data || [];
-      const teams = res[5].data || [];
-      const activeTeam = (app.globalData.teamProfile && teams.find((t) => t.id === app.globalData.teamProfile.id)) || teams[0] || null;
-
+    return data.listTeamProfiles(clubId, comp.id).then((teamRes) => {
+      if (teamRes.error) {
+        this.setData({ loading: false, error: teamRes.error.message || '队伍加载失败' });
+        return;
+      }
+      const teams = teamRes.data || [];
+      const currentTeam = app.globalData.teamProfile || this.data.teamProfile;
+      const activeTeam = (currentTeam && teams.find((t) => t.id === currentTeam.id)) || teams[0] || null;
+      if (activeTeam) store.setTeam(activeTeam);
       this.setData({
-        loading: false,
         teams: teams,
         teamProfile: activeTeam,
         teamIndex: Math.max(0, teams.findIndex((t) => t.id === (activeTeam && activeTeam.id))),
-        registrations: registrations,
-        eventGroups: this.buildEventGroups(registrations),
-        athleteGroups: this.buildAthleteGroups(registrations),
-        totalAthletes: registrations.reduce((sum, r) => sum + r.athleteNames.length, 0),
-        selfEditOpen: !!editState.selfEditOpen,
-        selfEditDeadline: editState.selfEditDeadline || '',
-        events: events,
-        editAthletes: editAthletes,
-        editCoaches: editCoaches,
+      });
+      if (!activeTeam) {
+        this.setData({
+          loading: false,
+          registrations: [],
+          eventGroups: [],
+          athleteGroups: [],
+          totalAthletes: 0,
+          editAthletes: [],
+          editCoaches: [],
+        });
+        return;
+      }
+
+      const teamId = activeTeam.id;
+      return Promise.all([
+        data.listRegistrations(clubId, comp.id, teamId),
+        reg.getEditState(comp.id, teamId),
+        data.listEvents(comp.id),
+        data.listAthletes(clubId, comp.id, teamId),
+        data.listCoaches(clubId, comp.id, teamId),
+      ]).then((res) => {
+        const registrations = (res[0].data || []).map((r) => {
+          const meta = STATUS_META[r.status] || { label: r.status || '未知', cls: 'badge-muted' };
+          const athletes = r.athletes || [];
+          return {
+            id: r.id,
+            eventId: r.event_id || '',
+            eventName: r.event_name || '',
+            groupName: r.group_name || '',
+            status: r.status || '',
+            statusLabel: meta.label,
+            statusCls: meta.cls,
+            athletes: athletes,
+            athleteNames: athletes.map((a) => a.name).filter(Boolean),
+            coachId: r.coach_id || '',
+            coachName: r.coach_name || '',
+            rejectReason: r.reject_reason || '',
+            startOrder: r.start_order || '',
+            bibNumber: r.bib_number || '',
+            createdAt: r.created_at || '',
+          };
+        });
+
+        const editState = res[1].data || {};
+        this.setData({
+          loading: false,
+          registrations: registrations,
+          eventGroups: this.buildEventGroups(registrations),
+          athleteGroups: this.buildAthleteGroups(registrations),
+          totalAthletes: registrations.reduce((sum, r) => sum + r.athleteNames.length, 0),
+          selfEditOpen: !!editState.selfEditOpen,
+          selfEditDeadline: editState.selfEditDeadline || '',
+          events: res[2].data || [],
+          editAthletes: res[3].data || [],
+          editCoaches: res[4].data || [],
+        });
       });
     });
   },
@@ -369,6 +386,10 @@ Page({
 
   onGoRegister: function () {
     wx.navigateTo({ url: '/pages/register/register' });
+  },
+
+  onGoTeam: function () {
+    wx.navigateTo({ url: '/pages/team/team' });
   },
 
   noop: function () {},

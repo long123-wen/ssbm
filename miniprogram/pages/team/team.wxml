@@ -1,58 +1,89 @@
 <view class="page team-page {{themeClass}}">
-  <page-header
-    title="团队管理"
-    subtitle="管理领队、教练员和运动员信息"
-  />
+  <page-header title="队伍管理" subtitle="按赛事管理参赛队伍与人员信息" icon="队" />
 
-  <!-- 赛事选择：按赛事隔离，先选赛事再加载队伍 -->
-  <view class="card comp-pick-card">
-    <view class="card-title">选择赛事</view>
+  <view class="team-flow">
+    <view class="team-flow-step team-flow-active">
+      <view class="team-flow-dot">1</view>
+      <text>选择赛事</text>
+    </view>
+    <view class="team-flow-line {{compIndex >= 0 ? 'team-flow-line-done' : ''}}"></view>
+    <view class="team-flow-step {{compIndex >= 0 ? 'team-flow-active' : ''}}">
+      <view class="team-flow-dot">2</view>
+      <text>创建队伍</text>
+    </view>
+    <view class="team-flow-line {{teams.length ? 'team-flow-line-done' : ''}}"></view>
+    <view class="team-flow-step {{teams.length ? 'team-flow-active' : ''}}">
+      <view class="team-flow-dot">3</view>
+      <text>上传人员</text>
+    </view>
+  </view>
+
+  <view class="context-card">
+    <view class="icon-tile icon-brand">赛</view>
+    <view class="context-main">
+      <view class="context-label">当前赛事</view>
+      <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
+    </view>
+    <view class="context-chevron">⌄</view>
     <picker mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
-      <view class="picker comp-pick-picker">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事 ▾'}}</view>
+      <view class="context-picker-cover"></view>
     </picker>
   </view>
 
-  <view wx:if="{{loading}}" class="loading">
-    <view class="spinner"></view>
-    <text>加载中...</text>
+  <view wx:if="{{loading}}" class="team-skeletons">
+    <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="skeleton-row">
+        <view class="skeleton skeleton-circle"></view>
+        <view class="skeleton-lines">
+          <view class="skeleton skeleton-line" style="width: 62%;"></view>
+          <view class="skeleton skeleton-line" style="width: 40%;"></view>
+        </view>
+      </view>
+    </view>
   </view>
 
-  <view wx:elif="{{error}}" class="notice notice-warning">{{error}}</view>
-
-  <view wx:elif="{{compIndex < 0}}" class="empty">
-    <view class="empty-icon">🏆</view>
-    <view class="empty-title">请先选择赛事</view>
-    <view class="empty-desc">选择赛事后管理该赛事下的队伍与人员</view>
+  <view wx:elif="{{error}}" class="surface error-state">
+    <view class="empty-icon">!</view>
+    <view class="error-title">队伍信息加载失败</view>
+    <view class="error-desc">{{error}}</view>
+    <view class="retry-link" bindtap="loadCompetitions">重新加载</view>
   </view>
 
-  <!-- 该赛事尚未创建队伍：先建队，再录入运动员/教练/领队 -->
-  <view wx:elif="{{teams.length === 0}}" class="empty team-empty">
-    <view class="empty-icon">📋</view>
-    <view class="empty-title">当前赛事还没有队伍</view>
-    <view class="empty-desc">请先创建队伍，再上传运动员、教练员和领队信息</view>
-    <button class="btn btn-primary" bindtap="onAddTeam">+ 创建队伍</button>
+  <view wx:elif="{{compIndex < 0}}" class="surface">
+    <empty-state icon="赛" title="请先选择赛事" desc="不同赛事的队伍与人员独立管理，选择后即可继续" />
+  </view>
+
+  <view wx:elif="{{teams.length === 0}}" class="surface team-empty">
+    <empty-state icon="队" title="当前赛事还没有队伍" desc="先创建参赛队伍，再上传运动员、教练员和领队信息">
+      <button class="btn btn-primary mt-24" bindtap="onAddTeam">+ 创建队伍</button>
+    </empty-state>
   </view>
 
   <block wx:else>
     <wechat-banner visible="{{wechatVisible}}" title="{{wechatTitle}}" bind:tap="onWechatTap" />
 
-    <!-- 队伍切换 -->
-    <view class="card card-compact">
-      <view class="card-title">我的队伍</view>
-      <view class="chips">
-        <view
-          class="chip {{activeTeamId === item.id ? 'chip-active' : ''}}"
-          wx:for="{{teams}}"
-          wx:key="id"
-          data-id="{{item.id}}"
-          bindtap="onTeamSelect"
-        >{{item.team_name}}</view>
-        <view class="chip chip-add" bindtap="onAddTeam">+ 新建</view>
-        <view wx:if="{{activeTeamId}}" class="chip chip-edit" data-id="{{activeTeamId}}" bindtap="onEditTeam">编辑资料</view>
+    <view class="card team-switch-card">
+      <view class="card-header">
+        <view>
+          <view class="card-title">我的队伍</view>
+          <view class="card-sub team-active-sub">{{teamProfile ? teamProfile.team_name : '请选择队伍'}}{{teamProfile && teamProfile.slogan ? ' · ' + teamProfile.slogan : ''}}</view>
+        </view>
+        <view wx:if="{{activeTeamId}}" class="team-edit-link" data-id="{{activeTeamId}}" bindtap="onEditTeam">编辑资料</view>
       </view>
+      <scroll-view class="team-chip-scroll" scroll-x>
+        <view class="team-chip-row">
+          <view
+            class="chip {{activeTeamId === item.id ? 'chip-active' : ''}}"
+            wx:for="{{teams}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onTeamSelect"
+          >{{item.team_name}}</view>
+          <view class="chip chip-add" bindtap="onAddTeam">+ 新建队伍</view>
+        </view>
+      </scroll-view>
     </view>
 
-    <!-- 统计卡片：与 Web 端三项统计一致 -->
     <view class="summary-grid">
       <view class="summary-card">
         <view class="summary-icon summary-blue">领</view>
@@ -78,15 +109,14 @@
         <view class="segment-item {{activeTab === 'leaders' ? 'segment-item-active' : ''}}" data-tab="leaders" bindtap="onTabChange">领队</view>
       </view>
 
-      <!-- 运动员 -->
       <view wx:if="{{activeTab === 'athletes'}}" class="tab-panel">
         <view class="list-head">
-          <text class="list-title">运动员名单</text>
-          <text class="list-count">{{athletes.length}} 人</text>
+          <view class="list-title">运动员名单</view>
+          <view class="list-count">{{athletes.length}} 人</view>
         </view>
 
-        <view wx:if="{{athletes.length === 0}}" class="empty">
-          <view class="empty-icon">👤</view>
+        <view wx:if="{{athletes.length === 0}}" class="empty compact-empty">
+          <view class="empty-icon">运</view>
           <view class="empty-title">还没有运动员</view>
           <view class="empty-desc">可手动添加，或从往期赛事一键导入</view>
         </view>
@@ -95,11 +125,13 @@
           <image wx:if="{{item.avatarUrl}}" class="person-avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
           <view wx:else class="person-avatar">{{item.name[0]}}</view>
           <view class="person-main">
-            <view class="row-title">{{item.name}}</view>
+            <view class="person-name">{{item.name}}</view>
             <view class="person-sub">{{item.gender === 'male' ? '男' : '女'}} · {{item.birth_date || '未填生日'}}</view>
           </view>
-          <view class="person-edit" data-type="athlete" data-id="{{item.id}}" bindtap="openPanel">编辑</view>
-          <view class="person-del" data-table="athletes" data-id="{{item.id}}" bindtap="onDeleteMember">删除</view>
+          <view class="person-actions">
+            <view class="person-edit" data-type="athlete" data-id="{{item.id}}" bindtap="openPanel">编辑</view>
+            <view class="person-del" data-table="athletes" data-id="{{item.id}}" bindtap="onDeleteMember">删除</view>
+          </view>
         </view>
 
         <view class="tab-actions">
@@ -108,15 +140,14 @@
         </view>
       </view>
 
-      <!-- 教练员 -->
       <view wx:elif="{{activeTab === 'coaches'}}" class="tab-panel">
         <view class="list-head">
-          <text class="list-title">教练员名单</text>
-          <text class="list-count">{{coaches.length}} 人</text>
+          <view class="list-title">教练员名单</view>
+          <view class="list-count">{{coaches.length}} 人</view>
         </view>
 
-        <view wx:if="{{coaches.length === 0}}" class="empty">
-          <view class="empty-icon">🎽</view>
+        <view wx:if="{{coaches.length === 0}}" class="empty compact-empty">
+          <view class="empty-icon">教</view>
           <view class="empty-title">还没有教练员</view>
           <view class="empty-desc">添加后可在本队报名信息中显示</view>
         </view>
@@ -124,10 +155,13 @@
         <view class="person-row" wx:for="{{coaches}}" wx:key="id">
           <view class="person-avatar person-avatar-green">{{item.name[0]}}</view>
           <view class="person-main">
-            <view class="row-title">{{item.name}}</view>
+            <view class="person-name">{{item.name}}</view>
             <view class="person-sub">{{item.phone || '未填联系电话'}}</view>
           </view>
-          <view class="person-del" data-table="coaches" data-id="{{item.id}}" bindtap="onDeleteMember">删除</view>
+          <view class="person-actions">
+            <view class="person-edit" data-type="coach" data-id="{{item.id}}" bindtap="openPanel">编辑</view>
+            <view class="person-del" data-table="coaches" data-id="{{item.id}}" bindtap="onDeleteMember">删除</view>
+          </view>
         </view>
 
         <view class="tab-actions">
@@ -135,15 +169,14 @@
         </view>
       </view>
 
-      <!-- 领队 -->
       <view wx:else class="tab-panel">
         <view class="list-head">
-          <text class="list-title">领队名单</text>
-          <text class="list-count">{{leaders.length}} 人</text>
+          <view class="list-title">领队名单</view>
+          <view class="list-count">{{leaders.length}} 人</view>
         </view>
 
-        <view wx:if="{{leaders.length === 0}}" class="empty">
-          <view class="empty-icon">🧭</view>
+        <view wx:if="{{leaders.length === 0}}" class="empty compact-empty">
+          <view class="empty-icon">领</view>
           <view class="empty-title">还没有领队</view>
           <view class="empty-desc">领队人数上限由赛事管理员设置</view>
         </view>
@@ -151,10 +184,13 @@
         <view class="person-row" wx:for="{{leaders}}" wx:key="id">
           <view class="person-avatar person-avatar-blue">{{item.name[0]}}</view>
           <view class="person-main">
-            <view class="row-title">{{item.name}}</view>
+            <view class="person-name">{{item.name}}</view>
             <view class="person-sub">{{item.position || '未填职位'}}{{item.phone ? ' · ' + item.phone : ''}}</view>
           </view>
-          <view class="person-del" data-table="team_leaders" data-id="{{item.id}}" bindtap="onDeleteMember">删除</view>
+          <view class="person-actions">
+            <view class="person-edit" data-type="leader" data-id="{{item.id}}" bindtap="openPanel">编辑</view>
+            <view class="person-del" data-table="team_leaders" data-id="{{item.id}}" bindtap="onDeleteMember">删除</view>
+          </view>
         </view>
 
         <view class="tab-actions">
@@ -167,12 +203,14 @@
   </block>
 </view>
 
-<!-- 新增成员弹层 -->
 <view class="panel-mask" wx:if="{{panel}}" bindtap="closePanel">
   <view class="panel" catchtap="noop">
-    <view class="panel-title">{{editingMemberId ? '编辑' : '添加'}}{{panel === 'athlete' ? '运动员' : (panel === 'coach' ? '教练员' : '领队')}}</view>
+    <view class="panel-handle"></view>
+    <view class="panel-header">
+      <view class="panel-title">{{editingMemberId ? '编辑' : '添加'}}{{panel === 'athlete' ? '运动员' : (panel === 'coach' ? '教练员' : '领队')}}</view>
+      <view class="panel-close" bindtap="closePanel">×</view>
+    </view>
     <scroll-view class="panel-list" scroll-y>
-      <!-- 运动员照片（对齐网页端编辑运动员弹窗） -->
       <view wx:if="{{panel === 'athlete'}}" class="photo-section">
         <view class="photo-row">
           <view class="photo-block" bindtap="onChooseAvatar">
@@ -181,8 +219,8 @@
             <text class="photo-label">免冠照片</text>
           </view>
           <view class="photo-block" bindtap="onChooseIdCard">
-            <image wx:if="{{idCardTempPath || form.idCardPhoto}}" class="photo-thumb" src="{{idCardTempPath || form.idCardPhoto}}" mode="aspectFill" />
-            <view wx:else class="photo-placeholder">＋</view>
+            <image wx:if="{{idCardTempPath || form.idCardPhoto}}" class="photo-thumb photo-thumb-id" src="{{idCardTempPath || form.idCardPhoto}}" mode="aspectFill" />
+            <view wx:else class="photo-placeholder photo-placeholder-id">＋</view>
             <text class="photo-label">身份证照片</text>
           </view>
         </view>
@@ -197,7 +235,7 @@
       <view class="field" wx:if="{{panel === 'athlete'}}">
         <text class="field-label"><text class="required">*</text>出生日期</text>
         <picker mode="date" value="{{form.birthDate}}" data-field="birthDate" bindchange="onFormInput">
-          <view class="picker">{{form.birthDate || '请选择出生日期'}} ▾</view>
+          <view class="picker">{{form.birthDate || '请选择出生日期'}} <text class="picker-arrow">⌄</text></view>
         </picker>
       </view>
 
@@ -232,10 +270,13 @@
   </view>
 </view>
 
-<!-- 队伍资料弹层（新增 / 编辑） -->
 <view class="panel-mask" wx:if="{{teamDialogOpen}}" bindtap="onCloseTeamDialog">
   <view class="panel" catchtap="noop">
-    <view class="panel-title">{{editingTeamId ? '编辑队伍资料' : '新建队伍'}}</view>
+    <view class="panel-handle"></view>
+    <view class="panel-header">
+      <view class="panel-title">{{editingTeamId ? '编辑队伍资料' : '新建队伍'}}</view>
+      <view class="panel-close" bindtap="onCloseTeamDialog">×</view>
+    </view>
     <scroll-view class="panel-list" scroll-y>
       <view class="field">
         <text class="field-label"><text class="required">*</text>队伍名称</text>
@@ -257,17 +298,20 @@
   </view>
 </view>
 
-<!-- 微信群二维码弹层 -->
 <view class="panel-mask" wx:if="{{wechatPanelOpen}}" bindtap="onCloseWechat">
   <view class="panel" catchtap="noop">
-    <view class="panel-title">报名后请加入微信群</view>
+    <view class="panel-handle"></view>
+    <view class="panel-header">
+      <view class="panel-title">报名后请加入微信群</view>
+      <view class="panel-close" bindtap="onCloseWechat">×</view>
+    </view>
     <view class="panel-sub">{{wechatTitle}}</view>
     <view class="qr-box">
       <image class="qr-img" src="{{wechatQr}}" mode="aspectFit" show-menu-by-longpress="true" />
     </view>
     <view class="qr-tip">长按识别二维码加入群聊</view>
     <view class="panel-footer">
-      <button class="btn btn-primary" bindtap="onCloseWechat">我知道了</button>
+      <button class="btn btn-primary btn-block" bindtap="onCloseWechat">我知道了</button>
     </view>
   </view>
 </view>

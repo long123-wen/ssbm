@@ -1,58 +1,79 @@
 <view class="ev-page {{themeClass}}">
-  <!-- 品牌头 -->
   <view class="ev-hero">
+    <view class="ev-hero-grid"></view>
     <view class="ev-hero-deco deco-a"></view>
     <view class="ev-hero-deco deco-b"></view>
     <view class="ev-hero-inner">
       <view class="ev-brand">
         <view class="ev-brand-mark"><view class="ev-rope"></view></view>
-        <text class="ev-brand-name">跳绳赛事报名</text>
+        <view>
+          <view class="ev-brand-name">跳绳赛事报名</view>
+          <view class="ev-brand-en">JUMP ROPE REGISTRATION</view>
+        </view>
       </view>
-      <view class="ev-greeting">{{contactName ? '你好，' + contactName : '欢迎使用'}}</view>
-      <view class="ev-hero-sub">{{clubName || '选择赛事，开启报名'}}</view>
+      <view class="ev-greeting">{{contactName ? '你好，' + contactName : '欢迎回来'}}</view>
+      <view class="ev-hero-sub">{{clubName || '选择赛事，开启你的比赛之旅'}}</view>
+      <view class="ev-hero-stats">
+        <view class="ev-hero-stat">
+          <text class="ev-hero-stat-num">{{openCount}}</text>
+          <text class="ev-hero-stat-label">场报名中</text>
+        </view>
+        <view class="ev-hero-stat-divider"></view>
+        <view class="ev-hero-stat">
+          <text class="ev-hero-stat-num">{{closedCount}}</text>
+          <text class="ev-hero-stat-label">场已截止</text>
+        </view>
+      </view>
     </view>
   </view>
 
   <view class="ev-body">
-    <!-- 搜索 -->
-    <view wx:if="{{showSearch}}" class="ev-search">
+    <view wx:if="{{showSearch}}" class="ev-search" hover-class="tap-active">
       <view class="ev-search-icon"></view>
       <input class="ev-search-input" placeholder="搜索赛事名称或地点" value="{{search}}" bindinput="onSearchInput" confirm-type="search" />
       <view wx:if="{{search}}" class="ev-search-clear" bindtap="onClearSearch">×</view>
     </view>
 
-    <!-- 分类 -->
-    <view class="ev-tabs">
-      <view
-        wx:for="{{filters}}"
-        wx:key="key"
-        class="ev-tab {{activeFilter === item.key ? 'ev-tab-active' : ''}}"
-        data-key="{{item.key}}"
-        bindtap="onFilterChange"
-      >{{item.label}}</view>
+    <view class="ev-toolbar">
+      <view class="ev-tabs">
+        <view
+          wx:for="{{filters}}"
+          wx:key="key"
+          class="ev-tab {{activeFilter === item.key ? 'ev-tab-active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onFilterChange"
+        >{{item.label}}</view>
+      </view>
+      <text class="ev-total">共 {{totalCount}} 场</text>
     </view>
 
-    <!-- 加载 -->
-    <view wx:if="{{loading}}" class="loading-box">
-      <view class="spinner"></view>
-      <text>加载赛事列表...</text>
+    <view wx:if="{{loading}}" class="ev-skeletons">
+      <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">
+        <view class="skeleton-row">
+          <view class="skeleton skeleton-circle"></view>
+          <view class="skeleton-lines">
+            <view class="skeleton skeleton-line" style="width: 72%;"></view>
+            <view class="skeleton skeleton-line" style="width: 46%;"></view>
+          </view>
+        </view>
+        <view class="skeleton skeleton-line mt-16" style="width: 100%;"></view>
+        <view class="skeleton skeleton-line" style="width: 82%;"></view>
+      </view>
     </view>
 
-    <!-- 错误 -->
-    <view wx:elif="{{error}}" class="alert alert-danger">
-      <text class="alert-icon">!</text>
-      <text class="alert-text">{{error}}</text>
+    <view wx:elif="{{error}}" class="surface error-state">
+      <view class="empty-icon">!</view>
+      <view class="error-title">赛事加载失败</view>
+      <view class="error-desc">{{error}}</view>
+      <view class="retry-link" bindtap="loadData">重新加载</view>
     </view>
 
-    <!-- 空 -->
-    <view wx:elif="{{totalCount === 0}}" class="ev-empty">
-      <view class="ev-empty-icon">🏆</view>
-      <view class="ev-empty-title">{{search ? '没有匹配的赛事' : '暂无赛事'}}</view>
-      <view class="ev-empty-desc">{{search ? '换个关键词试试' : '请稍后再来查看'}}</view>
-      <button wx:if="{{search}}" class="btn btn-ghost btn-sm" bindtap="onClearSearch">清除搜索</button>
+    <view wx:elif="{{totalCount === 0}}" class="surface">
+      <empty-state icon="赛" title="{{search ? '没有匹配的赛事' : '暂无赛事'}}" desc="{{search ? '换个关键词再试试' : '新的赛事正在准备中，请稍后再来'}}">
+        <button wx:if="{{search}}" class="btn btn-ghost btn-sm mt-24" bindtap="onClearSearch">清除搜索</button>
+      </empty-state>
     </view>
 
-    <!-- 赛事列表 -->
     <view wx:else class="ev-list">
       <view
         wx:for="{{displayComps}}"
@@ -60,42 +81,44 @@
         class="ev-card {{currentCompId === item.id ? 'ev-card-current' : ''}}"
         data-id="{{item.id}}"
         bindtap="onSelect"
+        hover-class="ev-card-pressed"
       >
-        <!-- 缩略图 -->
-        <view class="ev-cover">
-          <view class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
-          <view class="ev-cover-badge {{item.statusCls}}">{{item.statusLabel}}</view>
-        </view>
-
-        <!-- 内容 -->
-        <view class="ev-info">
-          <view class="ev-title">{{item.name}}</view>
-          <view wx:if="{{item.subtitle}}" class="ev-subtitle">{{item.subtitle}}</view>
-          <view class="ev-meta">
-            <view class="ev-meta-row">
-              <text class="ev-meta-label">报名</text>
-              <text class="ev-meta-value {{item.canRegister ? 'ev-meta-hot' : ''}}">{{item.regText || '—'}}</text>
+        <view class="ev-card-accent"></view>
+        <view class="ev-card-main">
+          <view class="ev-cover">
+            <view class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
+          </view>
+          <view class="ev-info">
+            <view class="ev-title-row">
+              <view class="ev-title">{{item.name}}</view>
+              <view class="ev-status {{item.statusCls}}">{{item.statusLabel}}</view>
             </view>
-            <view class="ev-meta-row">
-              <text class="ev-meta-label">赛期</text>
-              <text class="ev-meta-value">{{item.eventText}}</text>
-            </view>
-            <view wx:if="{{item.venue}}" class="ev-meta-row">
-              <text class="ev-meta-label">地点</text>
-              <text class="ev-meta-value ev-ellipsis">{{item.venue}}</text>
+            <view wx:if="{{item.subtitle}}" class="ev-subtitle">{{item.subtitle}}</view>
+            <view class="ev-meta">
+              <view class="ev-meta-row">
+                <text class="ev-meta-label">报名</text>
+                <text class="ev-meta-value {{item.canRegister ? 'ev-meta-hot' : ''}}">{{item.regText || '—'}}</text>
+              </view>
+              <view class="ev-meta-row">
+                <text class="ev-meta-label">赛期</text>
+                <text class="ev-meta-value">{{item.eventText}}</text>
+              </view>
+              <view wx:if="{{item.venue}}" class="ev-meta-row">
+                <text class="ev-meta-label">地点</text>
+                <text class="ev-meta-value ev-ellipsis">{{item.venue}}</text>
+              </view>
             </view>
           </view>
         </view>
-
-        <!-- 底部操作 -->
         <view class="ev-card-foot">
-          <text wx:if="{{currentCompId === item.id && item.canRegister}}" class="ev-current-tag">当前赛事</text>
-          <text wx:else class="ev-card-foot-hint">{{item.canRegister ? '点击进入报名' : '该赛事暂不可报名'}}</text>
-          <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名 ›' : '已截止'}}</view>
+          <view class="ev-foot-left">
+            <text wx:if="{{currentCompId === item.id && item.canRegister}}" class="ev-current-tag">当前赛事</text>
+            <text wx:else class="ev-card-foot-hint">{{item.canRegister ? '队伍信息已就绪，可直接报名' : '该赛事暂不可报名'}}</text>
+          </view>
+          <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名' : '已截止'}}<text class="ev-cta-arrow">›</text></view>
         </view>
       </view>
-
-      <view class="ev-list-end">— 共 {{totalCount}} 场赛事 —</view>
+      <view class="ev-list-end">已经到底啦 · 共 {{totalCount}} 场赛事</view>
     </view>
 
     <view class="page-footer"></view>
