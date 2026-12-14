@@ -45,12 +45,6 @@
         <view class="pf-grid-name">微信群</view>
         <view class="pf-grid-desc">{{wechatVisible ? '加入通知群' : '暂无群公告'}}</view>
       </view>
-      <view class="pf-grid-item" bindtap="onChangePassword">
-        <view class="pf-grid-arrow">›</view>
-        <view class="pf-icon pf-icon-pink">钥</view>
-        <view class="pf-grid-name">修改密码</view>
-        <view class="pf-grid-desc">账号安全</view>
-      </view>
     </view>
 
     <!-- ══════════════ 偏好与账号 ══════════════ -->
@@ -66,11 +60,11 @@
         </view>
         <view class="pf-switch {{themeDark ? 'pf-switch-on' : ''}}"><view class="pf-switch-knob"></view></view>
       </view>
-      <view class="pf-setting" bindtap="onSwitchCompetition">
-        <view class="pf-setting-icon pf-icon-comp">赛</view>
+      <view class="pf-setting" bindtap="onChangePassword">
+        <view class="pf-setting-icon pf-icon-pwd">钥</view>
         <view class="pf-setting-main">
-          <view class="pf-setting-name">切换赛事</view>
-          <view class="pf-setting-desc">前往赛事页报名</view>
+          <view class="pf-setting-name">修改密码</view>
+          <view class="pf-setting-desc">账号安全</view>
         </view>
         <view class="pf-setting-arrow">›</view>
       </view>

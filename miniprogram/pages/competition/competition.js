@@ -1,6 +1,7 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 const deadline = require('../../utils/deadline.js');
+const competitionStatus = require('../../utils/competitionStatus.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
 
@@ -60,7 +61,7 @@ Page({
         return;
       }
       const rows = (res.data || []).map((c) => {
-        const status = deadline.getCompetitionDisplayStatus(c);
+        const status = competitionStatus.getDisplayStatus(c);
         const st = STATUS_LABEL[status] || STATUS_LABEL.draft;
         const start = deadline.formatDeadlineValue(c.start_date || '');
         const end = deadline.formatDeadlineValue(c.end_date || '');

@@ -358,6 +358,7 @@
 
 .pf-icon-theme { background: var(--violet-bg); color: var(--violet-fg); }
 .pf-icon-comp { background: var(--info-bg); color: var(--info-fg); }
+.pf-icon-pwd { background: var(--pink-bg); color: var(--pink-fg); }
 .pf-icon-out { background: var(--danger-bg); color: var(--danger-fg); }
 
 .pf-setting-main {

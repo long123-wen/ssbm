@@ -5,7 +5,7 @@
  */
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
-const deadline = require('../../utils/deadline.js');
+const competitionStatus = require('../../utils/competitionStatus.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
 
@@ -71,7 +71,7 @@ Page({
       const prevId = this.data.competition && this.data.competition.id;
       let idx = prevId ? competitions.findIndex((c) => c.id === prevId) : -1;
       if (idx < 0) {
-        const open = competitions.find((c) => deadline.getCompetitionDisplayStatus(c) === 'open');
+        const open = competitions.find((c) => competitionStatus.getDisplayStatus(c) === 'open');
         idx = open ? competitions.indexOf(open) : -1;
       }
       this.setData({ competitions: competitions, compIndex: idx });
