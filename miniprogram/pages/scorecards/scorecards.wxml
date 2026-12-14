@@ -1,6 +1,14 @@
 <!-- 计分表自助生成 —— 对齐 Web 端 ClubScorecards -->
 <view class="page score-page {{themeClass}}">
-  <view wx:if="{{loading && !entries.length}}" class="loading-box">
+  <!-- 赛事选择：先选赛事，再出数据 -->
+  <view class="card comp-pick-card">
+    <view class="card-title">选择赛事</view>
+    <picker mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
+      <view class="picker comp-pick-picker">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事 ▾'}}</view>
+    </picker>
+  </view>
+
+  <view wx:if="{{loading && !entries.length && compIndex >= 0}}" class="loading-box">
     <view class="spinner"></view>
     <text>加载中...</text>
   </view>
@@ -8,6 +16,12 @@
   <view wx:elif="{{error}}" class="alert alert-danger">
     <text class="alert-icon">!</text>
     <text class="alert-text">{{error}}</text>
+  </view>
+
+  <view wx:elif="{{compIndex < 0}}" class="empty">
+    <view class="empty-icon">📋</view>
+    <view class="empty-title">请先选择赛事</view>
+    <view class="empty-desc">选择赛事后查询并导出计分表</view>
   </view>
 
   <block wx:else>

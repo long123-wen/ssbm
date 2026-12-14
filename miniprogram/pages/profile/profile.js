@@ -9,6 +9,8 @@ Page({
 
   data: {
     club: null,
+    accountName: '',
+    contactName: '',
     competition: null,
     teamProfile: null,
     teams: [],
@@ -40,7 +42,12 @@ Page({
   loadData: function () {
     const app = getApp();
     const club = app.globalData.club || api.getStoredUser();
-    this.setData({ club: club, loading: true });
+    this.setData({
+      club: club,
+      accountName: (club && (club.username || club.club_name || club.clubName)) || '队伍账号',
+      contactName: (club && (club.contact_name || club.contactName)) || '',
+      loading: true,
+    });
 
     if (!club) {
       this.setData({ loading: false, teams: [], teamProfile: null, athleteCount: 0 });
@@ -86,13 +93,6 @@ Page({
     });
   },
 
-  /** 公共功能入口都需要先选中赛事 */
-  _requireCompetition: function () {
-    if (this.data.competition) return true;
-    wx.showToast({ title: '请先到「赛事」选择赛事', icon: 'none' });
-    return false;
-  },
-
   /** 切换当前队伍（与 Web 端顶栏队伍切换一致） */
   onSelectTeam: function (e) {
     const id = e.currentTarget.dataset.id;
@@ -104,19 +104,15 @@ Page({
   },
 
   onGoTeam: function () {
-    if (this._requireCompetition()) wx.navigateTo({ url: '/pages/team/team' });
-  },
-
-  onGoRegister: function () {
-    if (this._requireCompetition()) wx.navigateTo({ url: '/pages/register/register' });
+    wx.navigateTo({ url: '/pages/team/team' });
   },
 
   onGoMyRegs: function () {
-    if (this._requireCompetition()) wx.navigateTo({ url: '/pages/myregs/myregs' });
+    wx.navigateTo({ url: '/pages/myregs/myregs' });
   },
 
   onGoScorecards: function () {
-    if (this._requireCompetition()) wx.navigateTo({ url: '/pages/scorecards/scorecards' });
+    wx.navigateTo({ url: '/pages/scorecards/scorecards' });
   },
 
   /** 深浅主题切换 */

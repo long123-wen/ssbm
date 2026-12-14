@@ -5,7 +5,9 @@
  */
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
+const deadline = require('../../utils/deadline.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
+const store = require('../../utils/store.js');
 
 function namesOf(value) {
   if (Array.isArray(value)) return value.filter(Boolean).map(String);
@@ -23,6 +25,8 @@ Page({
   data: {
     loading: true,
     error: '',
+    competitions: [],
+    compIndex: -1,
     competition: null,
     teams: [],
     teamId: '',
@@ -48,18 +52,52 @@ Page({
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    this.init();
+    this.loadCompetitions();
   },
 
   onPullDownRefresh: function () {
-    this.loadEntries().then(() => wx.stopPullDownRefresh());
+    this.loadCompetitions().then(() => wx.stopPullDownRefresh());
+  },
+
+  /** 进入页面先加载赛事列表，选定赛事后才读取计分表数据 */
+  loadCompetitions: function () {
+    this.setData({ loading: true, error: '' });
+    return data.listCompetitions().then((res) => {
+      if (res.error) {
+        this.setData({ loading: false, error: res.error.message || '赛事列表加载失败' });
+        return;
+      }
+      const competitions = res.data || [];
+      const prevId = this.data.competition && this.data.competition.id;
+      let idx = prevId ? competitions.findIndex((c) => c.id === prevId) : -1;
+      if (idx < 0) {
+        const open = competitions.find((c) => deadline.getCompetitionDisplayStatus(c) === 'open');
+        idx = open ? competitions.indexOf(open) : -1;
+      }
+      this.setData({ competitions: competitions, compIndex: idx });
+      if (idx >= 0) {
+        this.setData({ competition: competitions[idx] });
+        return this.init();
+      }
+      this.setData({ loading: false, teams: [], entries: [], displayEntries: [] });
+    });
+  },
+
+  /** 下拉框切换赛事 */
+  onCompetitionChange: function (e) {
+    const idx = Number(e.detail.value);
+    const comp = this.data.competitions[idx];
+    if (!comp) return;
+    store.setCompetition(comp);
+    this.setData({ compIndex: idx, competition: comp, teams: [], teamId: '', entries: [], displayEntries: [] });
+    this.init();
   },
 
   init: function () {
     const app = getApp();
-    const comp = app.globalData.competition;
+    const comp = this.data.competition;
     if (!comp) {
-      this.setData({ loading: false, error: '请先在「赛事」页选择赛事' });
+      this.setData({ loading: false });
       return Promise.resolve();
     }
     this.setData({ loading: true, error: '', competition: comp });

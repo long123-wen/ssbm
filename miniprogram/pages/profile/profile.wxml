@@ -5,61 +5,17 @@
     <view class="pf-hero-deco pf-deco-b"></view>
     <view class="pf-hero-inner">
       <view class="pf-user">
-        <view class="pf-avatar">{{club && club.clubName ? club.clubName[0] : '参'}}</view>
+        <view class="pf-avatar">{{accountName[0] || '参'}}</view>
         <view class="pf-user-info">
-          <view class="pf-user-name">{{club ? club.clubName : '参赛单位'}}</view>
-          <view class="pf-user-sub">{{club && club.contactName ? '联系人 · ' + club.contactName : '跳绳赛事报名'}}</view>
+          <view class="pf-user-name">{{accountName}}</view>
+          <view class="pf-user-sub">{{contactName ? '联系人 · ' + contactName : '跳绳赛事报名'}}</view>
         </view>
-        <view class="pf-hero-tag">俱乐部账号</view>
+        <view class="pf-hero-tag">队伍账号</view>
       </view>
     </view>
   </view>
 
   <view class="pf-body">
-    <!-- ══════════════ 当前赛事 ══════════════ -->
-    <view class="pf-comp">
-      <view class="pf-comp-head">
-        <view class="pf-comp-label"><view class="pf-comp-dot"></view>当前赛事</view>
-        <view class="pf-comp-switch" bindtap="onSwitchCompetition">切换赛事 ›</view>
-      </view>
-
-      <block wx:if="{{competition}}">
-        <view class="pf-comp-name">{{competition.name}}</view>
-        <view wx:if="{{competition.venue}}" class="pf-comp-venue">{{competition.venue}}</view>
-        <view class="pf-stats">
-          <view class="pf-stat">
-            <text class="pf-stat-num">{{teams.length}}</text>
-            <text class="pf-stat-label">队伍</text>
-          </view>
-          <view class="pf-stat-divider"></view>
-          <view class="pf-stat">
-            <text class="pf-stat-num">{{athleteCount}}</text>
-            <text class="pf-stat-label">运动员</text>
-          </view>
-          <view class="pf-stat-divider"></view>
-          <view class="pf-stat pf-stat-wide">
-            <text class="pf-stat-num pf-stat-team">{{teamProfile ? teamProfile.team_name : '未选择'}}</text>
-            <text class="pf-stat-label">当前队伍</text>
-          </view>
-        </view>
-      </block>
-
-      <view wx:else class="pf-comp-empty" bindtap="onSwitchCompetition">
-        尚未选择赛事，点击前往赛事页选择 ›
-      </view>
-    </view>
-
-    <!-- 多队伍快速切换 -->
-    <view wx:if="{{teams.length > 1}}" class="pf-team-chips">
-      <view
-        class="pf-team-chip {{teamProfile && teamProfile.id === item.id ? 'pf-team-chip-active' : ''}}"
-        wx:for="{{teams}}"
-        wx:key="id"
-        data-id="{{item.id}}"
-        bindtap="onSelectTeam"
-      >{{item.team_name}}</view>
-    </view>
-
     <!-- ══════════════ 常用功能 ══════════════ -->
     <view class="pf-section-title">
       <view class="pf-section-bar"></view>常用功能
@@ -70,12 +26,6 @@
         <view class="pf-icon pf-icon-blue">队</view>
         <view class="pf-grid-name">队伍管理</view>
         <view class="pf-grid-desc">人员与资料</view>
-      </view>
-      <view class="pf-grid-item" bindtap="onGoRegister">
-        <view class="pf-grid-arrow">›</view>
-        <view class="pf-icon pf-icon-green">报</view>
-        <view class="pf-grid-name">在线报名</view>
-        <view class="pf-grid-desc">选择项目提交</view>
       </view>
       <view class="pf-grid-item" bindtap="onGoMyRegs">
         <view class="pf-grid-arrow">›</view>

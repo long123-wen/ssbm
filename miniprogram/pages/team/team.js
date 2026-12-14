@@ -1,5 +1,6 @@
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
+const deadline = require('../../utils/deadline.js');
 const wechat = require('../../utils/wechat.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
@@ -70,13 +71,31 @@ Page({
 
   loadData: function () {
     const app = getApp();
-    const comp = app.globalData.competition;
     const club = app.globalData.club || api.getStoredUser();
-    if (!comp || !club) {
-      this.setData({ loading: false, error: '请先选择赛事并登录' });
+    if (!club) {
+      this.setData({ loading: false, error: '请先登录' });
       return Promise.resolve();
     }
-    this.setData({ loading: true, error: '', competition: comp });
+
+    // 队伍管理适用于所有比赛：无需手动选赛事，自动沿用当前赛事（优先正在报名）
+    const ensureCompetition = app.globalData.competition
+      ? Promise.resolve()
+      : data.listCompetitions().then((res) => {
+          if (res.error) return;
+          const rows = res.data || [];
+          const open = rows.find((c) => deadline.getCompetitionDisplayStatus(c) === 'open');
+          const target = open || rows[0];
+          if (target) store.setCompetition(target);
+        });
+
+    this.setData({ loading: true, error: '' });
+    return ensureCompetition.then(() => {
+    const comp = getApp().globalData.competition;
+    if (!comp) {
+      this.setData({ loading: false, error: '暂无可用赛事' });
+      return;
+    }
+    this.setData({ competition: comp });
 
     return Promise.all([
       data.listTeamProfiles(club.id, comp.id),
@@ -101,6 +120,7 @@ Page({
         wechatTitle: wc.title || '',
       });
       return this.loadTeamMembers(active && active.id);
+    });
     });
   },
 

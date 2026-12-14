@@ -122,3 +122,16 @@
 }
 .panel-footer { display: flex; justify-content: flex-end; gap: 12rpx; margin-top: 24rpx; }
 .panel-footer .btn { flex: 1; min-width: 0; padding-left: 0; padding-right: 0; font-size: 24rpx; }
+
+/* 赛事选择卡 */
+.comp-pick-card { padding: 24rpx 28rpx; }
+.comp-pick-card .card-title { margin-bottom: 12rpx; }
+.comp-pick-picker {
+  background: var(--info-bg);
+  color: var(--primary);
+  border: 2rpx solid var(--border);
+  border-radius: 14rpx;
+  padding: 18rpx 24rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+}
