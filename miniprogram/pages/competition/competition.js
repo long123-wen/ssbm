@@ -66,6 +66,7 @@ Page({
         const end = deadline.formatDeadlineValue(c.end_date || '');
         return {
           id: c.id,
+          raw: c,
           name: c.name,
           subtitle: c.subtitle || '',
           venue: c.venue || '',
@@ -110,7 +111,7 @@ Page({
     this.applyFilter();
   },
 
-  /** 选择赛事 → 设置上下文 → 进入报名前的队伍准备 */
+  /** 点击「去报名」→ 设置赛事上下文 → 直达该赛事在线报名界面 */
   onSelect: function (e) {
     const id = e.currentTarget.dataset.id;
     const row = this.data.allRows.find((r) => r.id === id);
@@ -119,9 +120,10 @@ Page({
       wx.showToast({ title: '该赛事当前' + row.statusLabel, icon: 'none' });
       return;
     }
-    store.setCompetition({ id: row.id, name: row.name, venue: row.venue });
+    // 点击「去报名」直接进入该赛事的在线报名界面，不再先跳队伍管理
+    store.setCompetition(row.raw || { id: row.id, name: row.name, venue: row.venue });
     store.refreshTeams().then(function () {
-      wx.navigateTo({ url: '/pages/team/team' });
+      wx.navigateTo({ url: '/pages/register/register' });
     });
   },
 
