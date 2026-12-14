@@ -8,6 +8,7 @@ const reg = require('../../utils/registration.js');
 const competitionStatus = require('../../utils/competitionStatus.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
+const xlsx = require('../../utils/xlsx.js');
 
 const STATUS_META = {
   pending: { label: '待审核', cls: 'badge-warning' },
@@ -54,6 +55,7 @@ Page({
     editCoachId: '_none_',
     editMaxAthletes: 1,
     editSaving: false,
+    exporting: false,
   },
 
   onShow: function () {
@@ -359,29 +361,62 @@ Page({
     });
   },
 
-  /** 导出报名表（小程序复制到剪贴板，可在电脑端粘贴为 CSV） */
+  /** 直接生成标准 .xlsx 并调用微信文档查看器打开 */
   onExport: function () {
     const rows = this.data.registrations;
+    if (this.data.exporting) return;
     if (!rows.length) {
       wx.showToast({ title: '暂无报名记录可导出', icon: 'none' });
       return;
     }
-    const lines = ['序号,竞赛项目,报名分组,参赛运动员,带队教练,报名时间'];
-    rows.forEach((r, index) => {
-      const escape = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      lines.push([
-        index + 1,
-        escape(r.eventName),
-        escape(r.groupName),
-        escape(r.athleteNames.join(' / ')),
-        escape(r.coachName || '—'),
-        escape(String(r.createdAt).slice(0, 10)),
-      ].join(','));
-    });
-    wx.setClipboardData({
-      data: lines.join('\n'),
-      success: () => wx.showToast({ title: '报名表已复制，可粘贴到 Excel', icon: 'success' }),
-    });
+
+    const now = new Date();
+    const pad = (n) => (n < 10 ? '0' + n : String(n));
+    const exportedAt = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+      + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+      + '-' + pad(now.getHours()) + pad(now.getMinutes());
+    const club = getApp().globalData.club || api.getStoredUser() || {};
+    const clubName = club.username || club.club_name || club.clubName || '参赛单位';
+    const competitionName = (this.data.competition && this.data.competition.name) || '赛事';
+    const safeName = (value) => String(value || '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60);
+    const fileName = safeName(clubName + '_' + competitionName + '_报名表_' + stamp) + '.xlsx';
+    const filePath = wx.env.USER_DATA_PATH + '/' + fileName;
+
+    this.setData({ exporting: true });
+    wx.showLoading({ title: '正在生成 Excel', mask: true });
+    try {
+      const buffer = xlsx.buildRegistrationXlsx({
+        title: clubName + ' 报名详情表',
+        eventName: competitionName,
+        exportedAt: exportedAt,
+        rows: rows.map((r) => ({
+          eventName: r.eventName,
+          groupName: r.groupName,
+          athleteNames: r.athleteNames,
+          coachName: r.coachName,
+          createdAt: String(r.createdAt || '').slice(0, 10),
+        })),
+      });
+      wx.getFileSystemManager().writeFileSync(filePath, buffer);
+      wx.hideLoading();
+      this.setData({ exporting: false });
+      wx.openDocument({
+        filePath: filePath,
+        fileType: 'xlsx',
+        showMenu: true,
+        success: () => wx.showToast({ title: '报名表已打开', icon: 'success' }),
+        fail: () => wx.showModal({
+          title: '打开失败',
+          content: 'Excel 文件已生成，但微信未能打开。请重试或更新微信版本。',
+          showCancel: false,
+        }),
+      });
+    } catch (error) {
+      wx.hideLoading();
+      this.setData({ exporting: false });
+      showError('导出失败', error);
+    }
   },
 
   onGoRegister: function () {

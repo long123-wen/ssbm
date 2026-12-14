@@ -26,10 +26,10 @@
     <view class="login-card">
       <view class="login-card-head">
         <view>
-          <view class="login-title">参赛单位登录</view>
-          <view class="login-sub">使用赛事管理方提供的账号登录</view>
+          <view class="login-title">队伍账号登录</view>
+          <view class="login-sub">使用赛事管理方提供的队伍账号登录</view>
         </view>
-        <view class="login-card-icon">登</view>
+        <view class="login-card-icon">队</view>
       </view>
 
       <view class="login-form">

@@ -1,14 +1,26 @@
 .ph {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 20rpx;
-  padding: 12rpx 4rpx 28rpx;
+  gap: 18rpx;
+  padding: 8rpx 4rpx 26rpx 20rpx;
+}
+
+.ph::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14rpx;
+  bottom: 30rpx;
+  width: 6rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, var(--accent), var(--primary));
 }
 
 .ph-icon {
-  width: 76rpx;
-  height: 76rpx;
-  border-radius: 22rpx;
+  width: 66rpx;
+  height: 66rpx;
+  border-radius: 20rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -17,7 +29,7 @@
   color: var(--primary-foreground);
   font-size: 30rpx;
   font-weight: 700;
-  box-shadow: 0 10rpx 24rpx rgba(37, 99, 235, 0.2);
+  box-shadow: 0 10rpx 24rpx rgba(194, 65, 12, 0.2);
 }
 
 .ph-main {
@@ -26,15 +38,15 @@
 }
 
 .ph-title {
-  font-size: 40rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: var(--foreground);
-  letter-spacing: -1rpx;
+  letter-spacing: -0.6rpx;
   line-height: 1.25;
 }
 
 .ph-sub {
-  font-size: 24rpx;
+  font-size: 23rpx;
   color: var(--muted-foreground);
   margin-top: 8rpx;
   line-height: 1.5;

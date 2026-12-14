@@ -66,7 +66,7 @@
             <view class="card-title">报名概览</view>
             <view class="card-sub overview-sub">当前队伍在本赛事下的提交情况</view>
           </view>
-          <button class="btn btn-outline btn-sm" bindtap="onExport">导出报名表</button>
+          <button class="btn btn-outline btn-sm" bindtap="onExport" disabled="{{exporting}}">{{exporting ? '生成中...' : '导出 Excel'}}</button>
         </view>
         <view class="summary-grid summary-two">
           <view class="summary-card summary-blue">

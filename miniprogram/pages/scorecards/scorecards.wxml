@@ -1,6 +1,6 @@
 <!-- 计分表自助生成 —— 按队伍 / 按运动员查询 -->
 <view class="page score-page {{themeClass}}">
-  <page-header title="计分表自助生成" subtitle="查询出场顺序，选择记录后导出原版计分表" icon="表" />
+  <page-header title="计分表" subtitle="查询出场顺序，选择记录后导出原版计分表" icon="表" />
 
   <view class="context-card comp-context">
     <view class="icon-tile icon-brand">赛</view>

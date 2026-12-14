@@ -116,7 +116,7 @@
 .pf-body {
   position: relative;
   z-index: 3;
-  padding: 0 28rpx;
+  padding: 0 32rpx;
   margin-top: -68rpx;
 }
 
