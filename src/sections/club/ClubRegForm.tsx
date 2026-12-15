@@ -343,8 +343,9 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       // 顶部正在显示的赛事（父级预选，如从赛事卡「去报名」直达或顶部切换）必须保留：
       // 即使它已截止，也要让用户看到原项目列表并由 deadlineBlocked 整页置灰，
       // 而不是被过滤掉后误落到别的空赛事、显示「暂未配置项目」。
+      const keepCurrentCompetition = !!competitionId;
       const openComps = comps.filter(c =>
-        isCompetitionRegOpen(c) || isCompetitionSelfEditOpen(c) || (!!competitionId && c.id === competitionId)
+        isCompetitionRegOpen(c) || isCompetitionSelfEditOpen(c) || (keepCurrentCompetition && c.id === competitionId)
       );
       setCompetitions(openComps);
       // 本队已报名的赛事（pending/confirmed），用于优先挑一个还没报名的
