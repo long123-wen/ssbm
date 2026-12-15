@@ -37,8 +37,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--success-fg);
-  color: var(--card);
+  background: var(--wb-success-soft);
+  color: var(--wb-success);
   font-size: var(--wb-fs-icon);
   font-weight: 700;
 }
@@ -203,12 +203,13 @@
   background: var(--card);
   font-size: var(--wb-fs-body);
   font-weight: 700;
-  color: var(--primary-foreground);
+  color: var(--primary-strong);
 }
 
 .checkbox-checked {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--wb-primary-soft-strong);
+  color: var(--primary-strong);
 }
 
 .entry-list {

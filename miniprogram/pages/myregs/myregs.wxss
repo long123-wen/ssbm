@@ -281,11 +281,11 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
-  color: var(--primary-foreground);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
   font-size: var(--wb-fs-body);
   font-weight: 700;
-  box-shadow: 0 8rpx 20rpx rgba(15, 118, 110, 0.18);
+  box-shadow: none;
 }
 
 .athlete-main {

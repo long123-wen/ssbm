@@ -25,11 +25,11 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--wb-primary);
-  color: var(--wb-on-primary);
+  background: var(--wb-primary-soft);
+  color: var(--primary-strong);
   font-size: var(--wb-fs-body);
   font-weight: 600;
-  box-shadow: 0 4rpx 12rpx rgba(15, 118, 110, 0.14);
+  box-shadow: none;
 }
 
 .ph-main {

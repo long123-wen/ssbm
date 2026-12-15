@@ -45,9 +45,9 @@
 }
 
 .team-flow-active .team-flow-dot {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: 0 0 0 7rpx var(--primary-soft);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  box-shadow: 0 0 0 6rpx var(--primary-soft-strong);
 }
 
 .team-flow-line {
@@ -59,7 +59,7 @@
 }
 
 .team-flow-line-done {
-  background: var(--success-fg);
+  background: var(--wb-success-line);
 }
 
 .context-card {
@@ -97,7 +97,7 @@
   padding: 10rpx var(--wb-space-xs);
   border-radius: var(--wb-radius-pill);
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-strong);
   font-size: var(--wb-fs-micro);
   font-weight: 600;
 }
@@ -116,8 +116,8 @@
 
 .chip-add {
   border-style: dashed;
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--wb-primary-soft-strong);
+  color: var(--primary-strong);
   background: var(--primary-soft);
 }
 

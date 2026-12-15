@@ -131,9 +131,10 @@
 }
 
 .type-chip-active {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
+  border-color: var(--wb-primary-soft-strong);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-weight: 600;
 }
 
 .reg-event-grid {
@@ -337,14 +338,14 @@
   justify-content: center;
   flex-shrink: 0;
   background: var(--card);
-  color: var(--primary-foreground);
+  color: var(--primary-strong);
   font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
 .athlete-check-on {
-  border-color: var(--primary);
-  background: var(--primary);
+  border-color: var(--wb-primary-soft-strong);
+  background: var(--primary-soft);
 }
 
 .reg-step-actions {

@@ -242,11 +242,11 @@
 }
 
 .ev-tab-active {
-  background: var(--wb-primary);
-  border-color: var(--wb-primary);
-  color: var(--wb-on-primary);
-  font-weight: 500;
-  box-shadow: 0 4rpx 12rpx rgba(15, 118, 110, 0.14);
+  background: var(--wb-primary-soft);
+  border-color: var(--wb-primary-soft-strong);
+  color: var(--primary-strong);
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .ev-total {
@@ -380,13 +380,13 @@
   font-size: var(--wb-fs-micro);
   font-weight: 500;
   line-height: 1.4;
-  color: #ffffff;
+  color: var(--wb-ink-secondary);
 }
 
-.ev-badge-open { background: var(--wb-success); }
-.ev-badge-draft { background: var(--wb-warning); }
-.ev-badge-closed { background: var(--wb-ink-muted); }
-.ev-badge-done { background: var(--wb-ink-secondary); }
+.ev-badge-open { background: var(--wb-success-soft); color: var(--wb-success); }
+.ev-badge-draft { background: var(--wb-warning-soft); color: var(--wb-warning); }
+.ev-badge-closed { background: var(--wb-surface-variant); color: var(--wb-ink-secondary); }
+.ev-badge-done { background: var(--wb-surface-variant); color: var(--wb-ink-secondary); }
 
 .ev-subtitle {
   margin-top: 8rpx;
@@ -455,7 +455,7 @@
   padding: 6rpx var(--wb-space-xs);
   border-radius: var(--wb-radius-pill);
   background: var(--wb-primary-soft);
-  color: var(--wb-primary);
+  color: var(--primary-strong);
   font-size: var(--wb-fs-micro);
   font-weight: 500;
 }
@@ -485,13 +485,13 @@
 }
 
 .ev-cta-on {
-  background: var(--wb-primary);
-  color: var(--wb-on-primary);
-  box-shadow: 0 4rpx 12rpx rgba(15, 118, 110, 0.14);
+  background: var(--wb-primary-soft);
+  color: var(--primary-strong);
+  box-shadow: none;
 }
 
 .ev-cta-on:active {
-  background: var(--wb-primary-pressed);
+  background: var(--wb-primary-soft-strong);
 }
 
 .ev-cta-off {

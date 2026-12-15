@@ -31,15 +31,15 @@
   justify-content: center;
   font-size: var(--wb-fs-caption);
   font-weight: 700;
-  color: var(--primary-foreground);
+  color: var(--primary-strong);
   flex-shrink: 0;
   margin-top: 2rpx;
   background: var(--card);
 }
 
 .ec-check-on {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--wb-primary-soft-strong);
 }
 
 .ec-main {
