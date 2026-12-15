@@ -339,8 +339,13 @@ export default function ClubRegForm({ club, competitionId, teamProfileId }: Prop
       athleteStore.getByClubAndTeam(club.id, teamProfileId),
       registrationStore.getByClubAndTeam(club.id, teamProfileId),
     ]).then(([comps, aths, regs]) => {
-      // 报名已截止但自助修改窗口仍开放的赛事也要保留，否则用户无法进入表单自助改项/取消
-      const openComps = comps.filter(c => isCompetitionRegOpen(c) || isCompetitionSelfEditOpen(c));
+      // 报名已截止但自助修改窗口仍开放的赛事也要保留，否则用户无法进入表单自助改项/取消。
+      // 顶部正在显示的赛事（父级预选，如从赛事卡「去报名」直达或顶部切换）必须保留：
+      // 即使它已截止，也要让用户看到原项目列表并由 deadlineBlocked 整页置灰，
+      // 而不是被过滤掉后误落到别的空赛事、显示「暂未配置项目」。
+      const openComps = comps.filter(c =>
+        isCompetitionRegOpen(c) || isCompetitionSelfEditOpen(c) || (!!competitionId && c.id === competitionId)
+      );
       setCompetitions(openComps);
       // 本队已报名的赛事（pending/confirmed），用于优先挑一个还没报名的
       const registeredIds = new Set<string>();
