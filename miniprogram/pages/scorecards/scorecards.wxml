@@ -2,17 +2,16 @@
 <view class="page score-page {{themeClass}}">
   <page-header title="计分表" subtitle="查询出场顺序，选择记录后导出原版计分表" icon="表" />
 
-  <view class="context-card comp-context">
-    <view class="icon-tile icon-brand">赛</view>
-    <view class="context-main">
-      <view class="context-label">当前赛事</view>
-      <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
+  <picker class="context-picker" mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
+    <view class="context-card comp-context">
+      <view class="icon-tile icon-brand">赛</view>
+      <view class="context-main">
+        <view class="context-label">当前赛事</view>
+        <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
+      </view>
+      <view class="context-chevron">⌄</view>
     </view>
-    <view class="context-chevron">⌄</view>
-    <picker mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
-      <view class="context-picker-cover"></view>
-    </picker>
-  </view>
+  </picker>
 
   <view wx:if="{{loading && !entries.length}}" class="score-skeletons">
     <view class="skeleton-card">

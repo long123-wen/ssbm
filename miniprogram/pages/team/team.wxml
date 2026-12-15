@@ -1,17 +1,16 @@
 <view class="page team-page {{themeClass}}">
   <page-header title="队伍管理" subtitle="按赛事管理参赛队伍与人员信息" icon="队" />
 
-  <view class="context-card">
-    <view class="icon-tile icon-brand">赛</view>
-    <view class="context-main">
-      <view class="context-label">当前赛事</view>
-      <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
+  <picker class="context-picker" mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
+    <view class="context-card">
+      <view class="icon-tile icon-brand">赛</view>
+      <view class="context-main">
+        <view class="context-label">当前赛事</view>
+        <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
+      </view>
+      <view class="context-chevron">⌄</view>
     </view>
-    <view class="context-chevron">⌄</view>
-    <picker mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
-      <view class="context-picker-cover"></view>
-    </picker>
-  </view>
+  </picker>
 
   <view wx:if="{{loading}}" class="team-skeletons">
     <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">

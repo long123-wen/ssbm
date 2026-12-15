@@ -2,17 +2,16 @@
 <view class="page myregs-page {{themeClass}}">
   <page-header title="我的报名" subtitle="查看已提交项目、审核状态与参赛名单" icon="报" />
 
-  <view class="context-card comp-context">
-    <view class="icon-tile icon-brand">赛</view>
-    <view class="context-main">
-      <view class="context-label">当前赛事</view>
-      <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
+  <picker class="context-picker" mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
+    <view class="context-card comp-context">
+      <view class="icon-tile icon-brand">赛</view>
+      <view class="context-main">
+        <view class="context-label">当前赛事</view>
+        <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
+      </view>
+      <view class="context-chevron">⌄</view>
     </view>
-    <view class="context-chevron">⌄</view>
-    <picker mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
-      <view class="context-picker-cover"></view>
-    </picker>
-  </view>
+  </picker>
 
   <view wx:if="{{loading}}" class="myregs-skeletons">
     <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">
