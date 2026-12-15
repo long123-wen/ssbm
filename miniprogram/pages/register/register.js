@@ -179,7 +179,9 @@ Page({
         category: ev.category || '',
         minAthletes: Number(ev.min_athletes) || 0,
         maxAthletes: Number(ev.max_athletes) || 0,
-        isIndividual: ev.is_individual === undefined ? true : !!ev.is_individual,
+        // D1 存 0/1 数字；Web 端 mapEvent 保留原始值，选人流程用严格比较 !== false。
+        // 切勿用 !! 转布尔：0→false 会把个人项目误判为集体项目。
+        isIndividual: ev.is_individual === undefined || ev.is_individual === null ? true : ev.is_individual,
         groups: groups
           .filter((g) => g.event_id === ev.id)
           .map((g) => ({
@@ -560,7 +562,8 @@ Page({
       wx.showToast({ title: '该项目暂未开放分组', icon: 'none' });
       return;
     }
-    const isTeamEvent = ev.isIndividual === false || Number(ev.maxAthletes) > 1;
+    // 选人流程严格对齐 Web 端：只看 isIndividual === false（D1 存 0/1，0 不当作集体）
+    const isTeamEvent = ev.isIndividual === false;
     const activeGroups = ev.groups.map((g) => {
       const combo = this.comboForGroupFor(ev, g, isTeamEvent);
       const legacyMax = this.limitOf('group', g.id);
@@ -580,6 +583,7 @@ Page({
         gender: g.gender,
         max: max,
         used: used,
+        teamUsed: this.myTeamEntryCount('group', g.id),
         unit: unit,
         limitText: limitText,
         full: this.isGroupFull(ev, g),
@@ -621,8 +625,9 @@ Page({
       return;
     }
     const compDate = (this.data.competition && this.data.competition.start_date) || '';
-    const isTeamEvent = ev.isIndividual === false || Number(ev.maxAthletes) > 1;
-    const isIndividual = !isTeamEvent;
+    // 对齐 Web 端 referenceIsIndividual：严格 !== false，且传给 groupMatcher 必须是布尔
+    const isIndividual = ev.isIndividual !== false;
+    const isTeamEvent = !isIndividual;
 
     const eligible = this.data.athletes
       .filter((a) => gm.isGroupEligible(
@@ -631,7 +636,7 @@ Page({
         a.gender,
         compDate,
         ev.maxAthletes,
-        ev.isIndividual
+        isIndividual
       ));
 
     // 已填报同项目的队员禁用
@@ -652,9 +657,23 @@ Page({
       });
     });
 
-    // 该组别是否已满（集体项目整队已满 → 所有未勾选队员变灰）
+    // 组别动态禁选：对齐 Web 端 isAthleteQuotaReached
+    // 个人项目：本队该组别已报人数 + 本次已选 >= 上限 → 其余未选队员变灰
+    // 集体项目：本队该组别已报满队次 → 无法再新增一队，未选队员变灰
     const activeGroup = this.data.activeGroups.find((g) => g.id === this.data.activeGroupId);
-    const groupFull = !!(activeGroup && activeGroup.full);
+    const selectedCount = this.data.selectedAthleteIds.length;
+    let groupQuotaFull = false;
+    let groupQuotaText = '该组别已满';
+    if (activeGroup && activeGroup.max !== null) {
+      if (isIndividual) {
+        const used = activeGroup.teamUsed !== undefined ? activeGroup.teamUsed : (activeGroup.currentCount || 0);
+        groupQuotaFull = (used + selectedCount) >= activeGroup.max;
+        groupQuotaText = '本队该组别限 ' + activeGroup.max + ' 人已满';
+      } else {
+        groupQuotaFull = activeGroup.used >= activeGroup.max;
+        groupQuotaText = '本队该组别限 ' + activeGroup.max + ' 队次已满';
+      }
+    }
 
     const withDisabled = eligible.map((a) => {
       let lockReason = '';
@@ -666,8 +685,8 @@ Page({
           lockReason = '个人项目已报满' + this._maxIndividual + '项';
         } else if (!isIndividual && this._maxTeam > 0 && c.team >= this._maxTeam) {
           lockReason = '集体项目已报满' + this._maxTeam + '项';
-        } else if (groupFull) {
-          lockReason = activeGroup.max !== null ? ('本队该组别限 ' + activeGroup.max + ' ' + activeGroup.unit + '已满') : '该组别已满';
+        } else if (groupQuotaFull) {
+          lockReason = groupQuotaText;
         }
       }
       return {
@@ -710,7 +729,8 @@ Page({
       }
       list.push(id);
     }
-    this.setData({ selectedAthleteIds: list }, () => this.syncAthleteSelected());
+    // 重新计算禁选态（选满后其余队员应变灰）
+    this.setData({ selectedAthleteIds: list }, () => this.refreshEligibleAthletes());
   },
 
   /** 一键全选符合条件的队员（跳过已填报 / 配额满 / 组别满） */
@@ -720,11 +740,11 @@ Page({
       .filter((a) => !a.disabled)
       .slice(0, max || undefined)
       .map((a) => a.id);
-    this.setData({ selectedAthleteIds: list }, () => this.syncAthleteSelected());
+    this.setData({ selectedAthleteIds: list }, () => this.refreshEligibleAthletes());
   },
 
   onClearAthletes: function () {
-    this.setData({ selectedAthleteIds: [] }, () => this.syncAthleteSelected());
+    this.setData({ selectedAthleteIds: [] }, () => this.refreshEligibleAthletes());
   },
 
   /** 确认选人 → 进入 Step3 确认页 */
@@ -750,7 +770,9 @@ Page({
       wx.showToast({ title: '集体项目至少选择 2 名队员', icon: 'none' });
       return;
     }
-    if (maxA && count > maxA) {
+    // 个人项目 max_athletes=1 是「每条报名 1 人」的规格，不是总人数上限；
+    // 多选会拆成一人一条，故人数上限只约束集体项目（对齐 Web 端 confirmReferenceAdd）。
+    if (!isIndividual && maxA && count > maxA) {
       wx.showToast({ title: '该项目最多 ' + maxA + ' 人', icon: 'none' });
       return;
     }
