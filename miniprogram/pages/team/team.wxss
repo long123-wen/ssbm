@@ -2,66 +2,6 @@
   padding-top: 24rpx;
 }
 
-.team-flow {
-  display: flex;
-  align-items: center;
-  padding: 22rpx 18rpx;
-  margin-bottom: 22rpx;
-  background: var(--card);
-  border: 2rpx solid var(--border);
-  border-radius: 22rpx;
-  box-shadow: var(--shadow-sm);
-}
-
-.team-flow-step {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--wb-space-xxs);
-  color: var(--muted-foreground);
-  font-size: var(--wb-fs-micro);
-  font-weight: 500;
-}
-
-.team-flow-dot {
-  width: 42rpx;
-  height: 42rpx;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--muted);
-  color: var(--muted-foreground);
-  font-size: var(--wb-fs-micro);
-  font-weight: 700;
-  line-height: 1;
-}
-
-.team-flow-active {
-  color: var(--primary);
-  font-weight: 700;
-}
-
-.team-flow-active .team-flow-dot {
-  background: var(--primary-soft);
-  color: var(--primary-strong);
-  box-shadow: 0 0 0 6rpx var(--primary-soft-strong);
-}
-
-.team-flow-line {
-  width: 48rpx;
-  height: 4rpx;
-  margin: 0 6rpx 34rpx;
-  border-radius: var(--wb-radius-pill);
-  background: var(--border);
-}
-
-.team-flow-line-done {
-  background: var(--wb-success-line);
-}
-
 .context-card {
   position: relative;
 }

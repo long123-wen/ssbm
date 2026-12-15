@@ -1,23 +1,6 @@
 <view class="page team-page {{themeClass}}">
   <page-header title="队伍管理" subtitle="按赛事管理参赛队伍与人员信息" icon="队" />
 
-  <view class="team-flow">
-    <view class="team-flow-step team-flow-active">
-      <view class="team-flow-dot">1</view>
-      <text>选择赛事</text>
-    </view>
-    <view class="team-flow-line {{compIndex >= 0 ? 'team-flow-line-done' : ''}}"></view>
-    <view class="team-flow-step {{compIndex >= 0 ? 'team-flow-active' : ''}}">
-      <view class="team-flow-dot">2</view>
-      <text>创建队伍</text>
-    </view>
-    <view class="team-flow-line {{teams.length ? 'team-flow-line-done' : ''}}"></view>
-    <view class="team-flow-step {{teams.length ? 'team-flow-active' : ''}}">
-      <view class="team-flow-dot">3</view>
-      <text>上传人员</text>
-    </view>
-  </view>
-
   <view class="context-card">
     <view class="icon-tile icon-brand">赛</view>
     <view class="context-main">

@@ -40,23 +40,6 @@
       </view>
     </view>
 
-    <view class="stepper reg-stepper">
-      <view class="step {{currentStep === 'catalog' ? 'step-active' : 'step-done'}}">
-        <view class="step-dot">{{currentStep === 'catalog' ? '1' : '✓'}}</view>
-        <text>选择项目</text>
-      </view>
-      <view class="step-line {{currentStep === 'picker' || currentStep === 'completed' ? 'step-line-done' : ''}}"></view>
-      <view class="step {{currentStep === 'picker' ? 'step-active' : (currentStep === 'completed' ? 'step-done' : '')}}">
-        <view class="step-dot">{{currentStep === 'completed' ? '✓' : '2'}}</view>
-        <text>选择队员</text>
-      </view>
-      <view class="step-line {{currentStep === 'completed' ? 'step-line-done' : ''}}"></view>
-      <view class="step {{currentStep === 'completed' ? 'step-active' : ''}}">
-        <view class="step-dot">3</view>
-        <text>确认完成</text>
-      </view>
-    </view>
-
     <view wx:if="{{deadlineInfo && !deadlineInfo.ok}}" class="alert alert-warning">
       <view class="alert-icon">!</view>
       <view class="alert-text">{{deadlineInfo.message}}</view>
