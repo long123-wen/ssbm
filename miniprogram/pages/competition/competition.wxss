@@ -9,14 +9,14 @@
   padding: var(--wb-space-md) var(--wb-space-md) var(--wb-space-section);
   background: var(--hero-from);
   border-radius: 0 0 var(--wb-radius-lg) var(--wb-radius-lg);
-  color: var(--wb-on-primary);
+  color: var(--wb-on-hero);
 }
 
 .ev-hero-grid {
   position: absolute;
   inset: 0;
   opacity: 0.12;
-  background-image: linear-gradient(rgba(255,255,255,.28) 2rpx, transparent 2rpx), linear-gradient(90deg, rgba(255,255,255,.28) 2rpx, transparent 2rpx);
+  background-image: linear-gradient(rgba(26,132,118,.12) 2rpx, transparent 2rpx), linear-gradient(90deg, rgba(26,132,118,.12) 2rpx, transparent 2rpx);
   background-size: 72rpx 72rpx;
   mask-image: linear-gradient(to bottom, rgba(0,0,0,.9), transparent 82%);
 }
@@ -32,8 +32,8 @@
   height: 380rpx;
   right: -160rpx;
   top: -190rpx;
-  background: rgba(255, 255, 255, 0.1);
-  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.52);
+  border: 2rpx solid rgba(26, 132, 118, 0.1);
 }
 
 .deco-b {
@@ -41,7 +41,7 @@
   height: 230rpx;
   right: 100rpx;
   bottom: -170rpx;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(26, 132, 118, 0.05);
 }
 
 .ev-hero-inner {
@@ -64,14 +64,14 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.16);
-  border: 2rpx solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.6);
+  border: 2rpx solid rgba(26, 132, 118, 0.16);
 }
 
 .ev-rope {
   width: 30rpx;
   height: 30rpx;
-  border: 4rpx solid #ffffff;
+  border: 4rpx solid var(--primary);
   border-radius: 50%;
   position: relative;
 }
@@ -84,7 +84,7 @@
   top: 10rpx;
   width: 40rpx;
   height: 4rpx;
-  background: #ffffff;
+  background: var(--primary);
   border-radius: 3rpx;
 }
 
@@ -145,7 +145,7 @@
 .ev-hero-stat-divider {
   width: 2rpx;
   height: 30rpx;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(26, 132, 118, 0.16);
 }
 
 .ev-body {

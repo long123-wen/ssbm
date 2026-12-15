@@ -26,36 +26,36 @@
 
     <view class="pf-grid">
       <view class="pf-grid-item" bindtap="onGoTeam" hover-class="tap-active">
-        <view class="pf-grid-top">
-          <view class="pf-icon pf-icon-blue">队</view>
-          <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-blue">队</view>
+        <view class="pf-grid-main">
+          <view class="pf-grid-name">队伍管理</view>
+          <view class="pf-grid-desc">运动员、教练员与领队</view>
         </view>
-        <view class="pf-grid-name">队伍管理</view>
-        <view class="pf-grid-desc">运动员、教练员与领队</view>
+        <view class="pf-grid-arrow">›</view>
       </view>
       <view class="pf-grid-item" bindtap="onGoMyRegs" hover-class="tap-active">
-        <view class="pf-grid-top">
-          <view class="pf-icon pf-icon-orange">单</view>
-          <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-orange">单</view>
+        <view class="pf-grid-main">
+          <view class="pf-grid-name">我的报名</view>
+          <view class="pf-grid-desc">查看、修改与导出报名</view>
         </view>
-        <view class="pf-grid-name">我的报名</view>
-        <view class="pf-grid-desc">查看、修改与导出报名</view>
+        <view class="pf-grid-arrow">›</view>
       </view>
       <view class="pf-grid-item" bindtap="onGoScorecards" hover-class="tap-active">
-        <view class="pf-grid-top">
-          <view class="pf-icon pf-icon-violet">表</view>
-          <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-violet">表</view>
+        <view class="pf-grid-main">
+          <view class="pf-grid-name">计分表</view>
+          <view class="pf-grid-desc">查询出场顺序并导出</view>
         </view>
-        <view class="pf-grid-name">计分表</view>
-        <view class="pf-grid-desc">查询出场顺序并导出</view>
+        <view class="pf-grid-arrow">›</view>
       </view>
       <view class="pf-grid-item" bindtap="onWechatTap" hover-class="tap-active">
-        <view class="pf-grid-top">
-          <view class="pf-icon pf-icon-cyan">群</view>
-          <view class="pf-grid-arrow">›</view>
+        <view class="pf-icon pf-icon-cyan">群</view>
+        <view class="pf-grid-main">
+          <view class="pf-grid-name">微信群</view>
+          <view class="pf-grid-desc">{{wechatVisible ? '查看报名通知群' : '暂无群公告'}}</view>
         </view>
-        <view class="pf-grid-name">微信群</view>
-        <view class="pf-grid-desc">{{wechatVisible ? '查看报名通知群' : '暂无群公告'}}</view>
+        <view class="pf-grid-arrow">›</view>
       </view>
     </view>
 

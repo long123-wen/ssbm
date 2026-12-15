@@ -10,9 +10,9 @@
   ],
   "window": {
     "navigationBarTitleText": "跳绳赛事报名",
-    "navigationBarBackgroundColor": "#f6faf8",
+    "navigationBarBackgroundColor": "#f8fcfa",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f6faf8",
+    "backgroundColor": "#f8fcfa",
     "backgroundTextStyle": "dark"
   },
   "style": "v2",
@@ -26,8 +26,8 @@
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents",
   "tabBar": {
-    "color": "#6f8a7e",
-    "selectedColor": "#0f766e",
+    "color": "#78968a",
+    "selectedColor": "#1a8476",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [

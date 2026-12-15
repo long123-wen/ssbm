@@ -8,15 +8,15 @@
   overflow: hidden;
   padding: calc(84rpx + env(safe-area-inset-top)) 40rpx 150rpx;
   background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
-  border-radius: 0 0 56rpx 56rpx;
-  color: #ffffff;
+  border-radius: 0 0 var(--wb-radius-lg) var(--wb-radius-lg);
+  color: var(--wb-on-hero);
 }
 
 .login-hero-grid {
   position: absolute;
   inset: 0;
   opacity: 0.11;
-  background-image: linear-gradient(rgba(255,255,255,.3) 2rpx, transparent 2rpx), linear-gradient(90deg, rgba(255,255,255,.3) 2rpx, transparent 2rpx);
+  background-image: linear-gradient(rgba(26,132,118,.12) 2rpx, transparent 2rpx), linear-gradient(90deg, rgba(26,132,118,.12) 2rpx, transparent 2rpx);
   background-size: 76rpx 76rpx;
   mask-image: linear-gradient(to bottom, rgba(0,0,0,.9), transparent 86%);
 }
@@ -32,8 +32,8 @@
   height: 360rpx;
   right: -150rpx;
   top: -160rpx;
-  background: rgba(255, 255, 255, 0.1);
-  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.52);
+  border: 2rpx solid rgba(26, 132, 118, 0.1);
 }
 
 .login-deco-b {
@@ -41,7 +41,7 @@
   height: 210rpx;
   left: -90rpx;
   bottom: -130rpx;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(26, 132, 118, 0.05);
 }
 
 .login-hero-inner {
@@ -87,7 +87,7 @@
   width: 6rpx;
   height: 6rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(26, 132, 118, 0.42);
 }
 
 .login-wrap {
