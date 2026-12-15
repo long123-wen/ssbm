@@ -187,7 +187,7 @@
         <text class="field-label">参赛运动员 <text class="field-count">已选 {{editAthleteIds.length}}/{{editMaxAthletes}}</text></text>
         <view class="chip-grid">
           <view
-            class="chip {{editAthleteIds.indexOf(item.id) >= 0 ? 'chip-active' : ''}}"
+            class="chip {{item.selected ? 'chip-active' : ''}}"
             wx:for="{{editAthletes}}"
             wx:key="id"
             data-id="{{item.id}}"

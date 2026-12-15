@@ -305,13 +305,22 @@ Page({
     const target = this.data.registrations.find((r) => r.id === id);
     if (!target) return;
     const ev = this.data.events.find((x) => x.id === target.eventId);
+    const ids = target.athletes.map(athleteIdOf).filter(Boolean);
     this.setData({
       editOpen: true,
       editTarget: target,
-      editAthleteIds: target.athletes.map(athleteIdOf).filter(Boolean),
+      editAthleteIds: ids,
       editCoachId: target.coachId || '_none_',
       editMaxAthletes: Number(ev && ev.max_athletes) || 1,
-    });
+    }, () => this.syncEditAthleteSelected());
+  },
+
+  /** 同步编辑弹层运动员的 selected 字段（WXML 不能调用 indexOf） */
+  syncEditAthleteSelected: function () {
+    const selected = {};
+    (this.data.editAthleteIds || []).forEach((id) => { selected[id] = true; });
+    const list = (this.data.editAthletes || []).map((a) => ({ ...a, selected: !!selected[a.id] }));
+    this.setData({ editAthletes: list });
   },
 
   onCloseEdit: function () {
@@ -331,7 +340,7 @@ Page({
       }
       list.push(id);
     }
-    this.setData({ editAthleteIds: list });
+    this.setData({ editAthleteIds: list }, () => this.syncEditAthleteSelected());
   },
 
   onSelectCoach: function (e) {

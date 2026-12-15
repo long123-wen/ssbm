@@ -202,14 +202,14 @@
             <text class="reg-tool-count">符合条件 {{eligibleAthletes.length}} 人</text>
           </view>
           <view
-            class="athlete {{selectedAthleteIds.indexOf(item.id) >= 0 ? 'athlete-active' : ''}} {{item.disabled ? 'athlete-disabled' : ''}}"
+            class="athlete {{item.selected ? 'athlete-active' : ''}} {{item.disabled ? 'athlete-disabled' : ''}}"
             wx:for="{{eligibleAthletes}}"
             wx:key="id"
             data-id="{{item.id}}"
             bindtap="onToggleAthlete"
             hover-class="tap-active"
           >
-            <view class="athlete-check {{selectedAthleteIds.indexOf(item.id) >= 0 ? 'athlete-check-on' : ''}}">{{selectedAthleteIds.indexOf(item.id) >= 0 ? '✓' : ''}}</view>
+            <view class="athlete-check {{item.selected ? 'athlete-check-on' : ''}}">{{item.selected ? '✓' : ''}}</view>
             <image wx:if="{{item.avatarUrl}}" class="athlete-avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
             <view wx:else class="athlete-avatar">{{item.name[0]}}</view>
             <view class="athlete-main">
@@ -248,7 +248,7 @@
         </view>
         <view class="reg-review-row reg-review-row-top">
           <text class="reg-review-label">队员</text>
-          <text class="reg-review-value">{{completedAthleteNames.join('、')}}</text>
+          <text class="reg-review-value">{{completedAthleteText}}</text>
         </view>
       </view>
 

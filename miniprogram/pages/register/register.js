@@ -74,6 +74,7 @@ Page({
     completedEventName: '',
     completedGroupName: '',
     completedAthleteNames: [],
+    completedAthleteText: '',
     /** 当前项目人数上限（集体项目有效；个人项目为 0=不限） */
     maxAthletes: 0,
     /** 截止提示 */
@@ -674,10 +675,20 @@ Page({
         avatarUrl: a.avatar_url ? api.mediaUrl(a.avatar_url) : '',
         disabled: !!lockReason,
         lockReason: lockReason,
+        // WXML 不能调用 indexOf，用 JS 维护的 selected 字段驱动选中态
+        selected: this.data.selectedAthleteIds.indexOf(a.id) >= 0,
       };
     });
 
     this.setData({ eligibleAthletes: withDisabled });
+  },
+
+  /** 同步 eligibleAthletes 的 selected 字段（选中态唯一数据源） */
+  syncAthleteSelected: function () {
+    const selected = {};
+    (this.data.selectedAthleteIds || []).forEach((id) => { selected[id] = true; });
+    const list = (this.data.eligibleAthletes || []).map((a) => ({ ...a, selected: !!selected[a.id] }));
+    this.setData({ eligibleAthletes: list });
   },
 
   /** 切换运动员选中 */
@@ -699,7 +710,7 @@ Page({
       }
       list.push(id);
     }
-    this.setData({ selectedAthleteIds: list });
+    this.setData({ selectedAthleteIds: list }, () => this.syncAthleteSelected());
   },
 
   /** 一键全选符合条件的队员（跳过已填报 / 配额满 / 组别满） */
@@ -709,11 +720,11 @@ Page({
       .filter((a) => !a.disabled)
       .slice(0, max || undefined)
       .map((a) => a.id);
-    this.setData({ selectedAthleteIds: list });
+    this.setData({ selectedAthleteIds: list }, () => this.syncAthleteSelected());
   },
 
   onClearAthletes: function () {
-    this.setData({ selectedAthleteIds: [] });
+    this.setData({ selectedAthleteIds: [] }, () => this.syncAthleteSelected());
   },
 
   /** 确认选人 → 进入 Step3 确认页 */
@@ -765,6 +776,7 @@ Page({
       completedEventName: this.data.activeEventName,
       completedGroupName: group ? group.name : '',
       completedAthleteNames: names,
+      completedAthleteText: names.join('、'),
     });
   },
 
