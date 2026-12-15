@@ -7,11 +7,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 20rpx;
-  padding: 22rpx 24rpx;
+  padding: 22rpx var(--wb-space-sm);
   margin-bottom: 22rpx;
   background: var(--card);
   border: 2rpx solid var(--border);
-  border-radius: 24rpx;
+  border-radius: var(--wb-radius-lg);
   box-shadow: var(--shadow-sm);
 }
 
@@ -20,7 +20,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
 }
 
 .reg-context-info {
@@ -29,13 +29,13 @@
 }
 
 .reg-context-label {
-  font-size: 20rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
   margin-bottom: 4rpx;
 }
 
 .reg-context-name {
-  font-size: 26rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 700;
   color: var(--foreground);
 }
@@ -49,11 +49,11 @@
 
 .reg-team-picker {
   max-width: 260rpx;
-  padding: 8rpx 14rpx;
+  padding: var(--wb-space-xxs) 14rpx;
   border-radius: 12rpx;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -62,7 +62,7 @@
 
 .reg-team-arrow {
   margin-left: 6rpx;
-  font-size: 28rpx;
+  font-size: var(--wb-fs-icon);
 }
 
 .reg-stepper {
@@ -74,29 +74,29 @@
 }
 
 .reg-filter {
-  padding: 24rpx;
+  padding: var(--wb-space-sm);
   margin-bottom: 26rpx;
   background: var(--surface-soft);
   border: 2rpx solid var(--border);
-  border-radius: 24rpx;
+  border-radius: var(--wb-radius-lg);
 }
 
 .reg-filter-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
   margin-bottom: 16rpx;
 }
 
 .reg-filter-label {
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 600;
   color: var(--muted-foreground);
 }
 
 .reg-filter-count {
-  font-size: 21rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
 }
 
@@ -114,7 +114,7 @@
 .reg-filter-type {
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
   margin-top: 22rpx;
   padding-top: 22rpx;
   border-top: 2rpx solid var(--border);
@@ -123,10 +123,10 @@
 .type-chip {
   padding: 9rpx 20rpx;
   border: 2rpx solid var(--border);
-  border-radius: 999rpx;
+  border-radius: var(--wb-radius-pill);
   background: var(--card);
   color: var(--muted-foreground);
-  font-size: 22rpx;
+  font-size: var(--wb-fs-micro);
   font-weight: 500;
 }
 
@@ -143,10 +143,10 @@
 }
 
 .reg-event {
-  padding: 24rpx;
+  padding: var(--wb-space-sm);
   background: var(--card);
   border: 2rpx solid var(--border);
-  border-radius: 24rpx;
+  border-radius: var(--wb-radius-lg);
   box-shadow: var(--shadow-sm);
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
@@ -163,7 +163,7 @@
 .reg-event-head {
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
 }
 
 .reg-event-icon {
@@ -176,7 +176,7 @@
   flex-shrink: 0;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 25rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
@@ -187,7 +187,7 @@
 
 .reg-event-name {
   display: block;
-  font-size: 29rpx;
+  font-size: var(--wb-fs-body);
   font-weight: 700;
   color: var(--foreground);
   line-height: 1.4;
@@ -196,13 +196,13 @@
 .reg-event-note {
   display: block;
   margin-top: 4rpx;
-  font-size: 21rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
 }
 
 .reg-event-btn {
   flex-shrink: 0;
-  border-radius: 999rpx;
+  border-radius: var(--wb-radius-pill);
   padding-left: 28rpx;
   padding-right: 28rpx;
 }
@@ -217,7 +217,7 @@
 
 .reg-event-filled {
   margin-left: auto;
-  font-size: 21rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
 }
 
@@ -229,7 +229,7 @@
 
 .reg-event-groups {
   display: block;
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
   line-height: 1.6;
 }
@@ -256,13 +256,18 @@
 
 .reg-athlete-links {
   display: flex;
-  gap: 8rpx;
+  gap: var(--wb-space-xxs);
 }
 
 .reg-link {
-  padding: 8rpx 10rpx;
-  font-size: 23rpx;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88rpx;
+  min-height: 88rpx;
+  padding: 0 10rpx;
+  font-size: var(--wb-fs-caption);
+  font-weight: 500;
   color: var(--primary);
 }
 
@@ -301,7 +306,7 @@
   flex-shrink: 0;
   background: var(--info-bg);
   color: var(--info-fg);
-  font-size: 28rpx;
+  font-size: var(--wb-fs-body);
   font-weight: 700;
 }
 
@@ -311,14 +316,14 @@
 }
 
 .athlete-name {
-  font-size: 28rpx;
+  font-size: var(--wb-fs-body);
   font-weight: 600;
   color: var(--foreground);
 }
 
 .athlete-meta {
   margin-top: 5rpx;
-  font-size: 22rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
 }
 
@@ -333,7 +338,7 @@
   flex-shrink: 0;
   background: var(--card);
   color: var(--primary-foreground);
-  font-size: 25rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
@@ -344,7 +349,7 @@
 
 .reg-step-actions {
   display: flex;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
   margin-top: 34rpx;
 }
 
@@ -355,33 +360,33 @@
 .reg-success-icon {
   width: 112rpx;
   height: 112rpx;
-  margin: 8rpx auto 22rpx;
+  margin: var(--wb-space-xxs) auto 22rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--success-bg);
   color: var(--success-fg);
-  font-size: 52rpx;
+  font-size: var(--wb-fs-metric);
   font-weight: 700;
   box-shadow: 0 0 0 14rpx rgba(34, 197, 94, 0.06);
 }
 
 .reg-success-title {
-  font-size: 36rpx;
+  font-size: var(--wb-fs-title);
   font-weight: 700;
   color: var(--foreground);
 }
 
 .reg-success-sub {
   margin-top: 10rpx;
-  font-size: 24rpx;
+  font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
 }
 
 .reg-review {
   margin-top: 30rpx;
-  padding: 8rpx 24rpx;
+  padding: var(--wb-space-xxs) var(--wb-space-sm);
   background: var(--surface-soft);
   border: 2rpx solid var(--border);
   border-radius: 22rpx;
@@ -394,7 +399,7 @@
   gap: 28rpx;
   padding: 20rpx 0;
   border-bottom: 2rpx solid var(--border);
-  font-size: 25rpx;
+  font-size: var(--wb-fs-caption);
 }
 
 .reg-review-row:last-child {
@@ -422,11 +427,11 @@
   gap: 12rpx;
   flex-shrink: 0;
   max-width: 250rpx;
-  padding: 8rpx 4rpx;
+  padding: var(--wb-space-xxs) 4rpx;
 }
 
 .footer-count {
-  font-size: 40rpx;
+  font-size: var(--wb-fs-display);
   font-weight: 700;
   line-height: 1;
   color: var(--primary);
@@ -439,25 +444,25 @@
 }
 
 .footer-label {
-  font-size: 22rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--foreground);
   font-weight: 600;
 }
 
 .footer-tip {
-  font-size: 18rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
 }
 
 .footer-arrow {
-  font-size: 26rpx;
+  font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
 }
 
 .item {
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
   padding: 22rpx 0;
   border-bottom: 2rpx solid var(--border);
 }
@@ -476,12 +481,12 @@
   flex-shrink: 0;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
 .item-title {
-  font-size: 26rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 600;
   color: var(--foreground);
   line-height: 1.5;
@@ -489,14 +494,18 @@
 
 .item-sub {
   margin-top: 5rpx;
-  font-size: 22rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
 }
 
 .item-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  padding: 10rpx 4rpx 10rpx 14rpx;
-  font-size: 23rpx;
+  min-width: 88rpx;
+  min-height: 88rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 500;
   color: var(--destructive);
 }
@@ -505,11 +514,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24rpx;
-  margin: 12rpx 0 8rpx;
+  padding: var(--wb-space-sm);
+  margin: 12rpx 0 var(--wb-space-xxs);
   background: #ffffff;
   border: 2rpx solid var(--border);
-  border-radius: 24rpx;
+  border-radius: var(--wb-radius-lg);
 }
 
 .qr-img {
@@ -520,6 +529,6 @@
 .qr-tip {
   margin-bottom: 8rpx;
   text-align: center;
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
 }

@@ -2,34 +2,34 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 18rpx;
-  padding: 8rpx 4rpx 26rpx 20rpx;
+  gap: var(--wb-space-xs);
+  padding: var(--wb-space-xxs) 4rpx var(--wb-space-sm) var(--wb-space-xs);
 }
 
 .ph::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 14rpx;
-  bottom: 30rpx;
+  top: 16rpx;
+  bottom: 32rpx;
   width: 6rpx;
-  border-radius: 999rpx;
-  background: linear-gradient(180deg, var(--accent), var(--primary));
+  border-radius: var(--wb-radius-pill);
+  background: var(--wb-primary);
 }
 
 .ph-icon {
-  width: 66rpx;
-  height: 66rpx;
-  border-radius: 20rpx;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: var(--wb-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
-  color: var(--primary-foreground);
-  font-size: 30rpx;
-  font-weight: 700;
-  box-shadow: 0 10rpx 24rpx rgba(194, 65, 12, 0.2);
+  background: var(--wb-primary);
+  color: var(--wb-on-primary);
+  font-size: var(--wb-fs-body);
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(15, 118, 110, 0.14);
 }
 
 .ph-main {
@@ -38,16 +38,16 @@
 }
 
 .ph-title {
-  font-size: 36rpx;
-  font-weight: 700;
-  color: var(--foreground);
+  font-size: var(--wb-fs-title);
+  font-weight: 600;
+  color: var(--wb-ink);
   letter-spacing: -0.6rpx;
-  line-height: 1.25;
+  line-height: 1.35;
 }
 
 .ph-sub {
-  font-size: 23rpx;
-  color: var(--muted-foreground);
+  font-size: var(--wb-fs-caption);
+  color: var(--wb-ink-muted);
   margin-top: 8rpx;
   line-height: 1.5;
 }

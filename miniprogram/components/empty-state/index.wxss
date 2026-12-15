@@ -3,7 +3,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 84rpx 32rpx;
+  padding: 84rpx var(--wb-space-md);
   text-align: center;
 }
 
@@ -21,21 +21,21 @@
 }
 
 .es-icon {
-  font-size: 48rpx;
+  font-size: var(--wb-fs-icon-lg);
   font-weight: 700;
   color: var(--muted-foreground);
   transform: rotate(4deg);
 }
 
 .es-title {
-  font-size: 30rpx;
+  font-size: var(--wb-fs-body);
   font-weight: 700;
   color: var(--foreground);
 }
 
 .es-desc {
   max-width: 520rpx;
-  font-size: 24rpx;
+  font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
   margin-top: 10rpx;
   line-height: 1.7;
@@ -43,10 +43,10 @@
 
 .es-action {
   margin-top: 28rpx;
-  padding: 16rpx 34rpx;
-  border-radius: 999rpx;
+  padding: var(--wb-space-xs) 34rpx;
+  border-radius: var(--wb-radius-pill);
   background: var(--primary);
   color: var(--primary-foreground);
-  font-size: 25rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 600;
 }

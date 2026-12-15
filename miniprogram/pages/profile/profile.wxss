@@ -6,7 +6,7 @@
 .pf-hero {
   position: relative;
   overflow: hidden;
-  padding: 38rpx 32rpx 116rpx;
+  padding: 38rpx var(--wb-space-md) 116rpx;
   background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
   border-radius: 0 0 52rpx 52rpx;
   color: #ffffff;
@@ -51,7 +51,7 @@
 
 .pf-eyebrow {
   margin-bottom: 26rpx;
-  font-size: 18rpx;
+  font-size: var(--wb-fs-micro);
   font-weight: 600;
   letter-spacing: 4rpx;
   opacity: 0.56;
@@ -74,7 +74,7 @@
   background: rgba(255, 255, 255, 0.18);
   border: 3rpx solid rgba(255, 255, 255, 0.42);
   color: #ffffff;
-  font-size: 46rpx;
+  font-size: var(--wb-fs-icon-lg);
   font-weight: 700;
   box-shadow: 0 12rpx 26rpx rgba(2, 8, 23, 0.14);
 }
@@ -85,7 +85,7 @@
 }
 
 .pf-user-name {
-  font-size: 38rpx;
+  font-size: var(--wb-fs-title);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.6rpx;
@@ -96,7 +96,7 @@
 
 .pf-user-sub {
   margin-top: 10rpx;
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   opacity: 0.74;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -105,18 +105,18 @@
 
 .pf-hero-tag {
   flex-shrink: 0;
-  padding: 9rpx 16rpx;
-  border-radius: 999rpx;
+  padding: 9rpx var(--wb-space-xs);
+  border-radius: var(--wb-radius-pill);
   background: rgba(255, 255, 255, 0.14);
   border: 2rpx solid rgba(255, 255, 255, 0.26);
-  font-size: 20rpx;
+  font-size: var(--wb-fs-micro);
   font-weight: 600;
 }
 
 .pf-body {
   position: relative;
   z-index: 3;
-  padding: 0 32rpx;
+  padding: 0 var(--wb-space-md);
   margin-top: -68rpx;
 }
 
@@ -132,7 +132,7 @@
 
 .pf-grid-item {
   width: calc(50% - 9rpx);
-  padding: 24rpx;
+  padding: var(--wb-space-sm);
   background: var(--card);
   border: 2rpx solid var(--border);
   border-radius: 26rpx;
@@ -159,7 +159,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30rpx;
+  font-size: var(--wb-fs-body);
   font-weight: 700;
   line-height: 1;
 }
@@ -170,21 +170,21 @@
 .pf-icon-cyan { background: var(--cyan-bg); color: var(--cyan-fg); }
 
 .pf-grid-arrow {
-  font-size: 34rpx;
+  font-size: var(--wb-fs-icon);
   line-height: 1;
   color: var(--muted-foreground);
   opacity: 0.42;
 }
 
 .pf-grid-name {
-  font-size: 28rpx;
+  font-size: var(--wb-fs-body);
   font-weight: 700;
   color: var(--foreground);
 }
 
 .pf-grid-desc {
   margin-top: 8rpx;
-  font-size: 21rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
   line-height: 1.45;
   min-height: 30rpx;
@@ -203,7 +203,7 @@
   display: flex;
   align-items: center;
   gap: 18rpx;
-  padding: 24rpx 0;
+  padding: var(--wb-space-sm) 0;
   border-bottom: 2rpx solid var(--border);
 }
 
@@ -218,7 +218,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 25rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -233,14 +233,14 @@
 }
 
 .pf-setting-name {
-  font-size: 27rpx;
+  font-size: var(--wb-fs-body);
   font-weight: 600;
   color: var(--foreground);
 }
 
 .pf-setting-desc {
   margin-top: 5rpx;
-  font-size: 21rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
   line-height: 1.45;
 }
@@ -250,7 +250,7 @@
 }
 
 .pf-setting-arrow {
-  font-size: 36rpx;
+  font-size: var(--wb-fs-icon);
   line-height: 1;
   color: var(--muted-foreground);
   opacity: 0.5;
@@ -261,7 +261,7 @@
   width: 82rpx;
   height: 46rpx;
   padding: 4rpx;
-  border-radius: 999rpx;
+  border-radius: var(--wb-radius-pill);
   background: var(--border-strong);
   flex-shrink: 0;
   transition: background-color 180ms ease;
@@ -289,7 +289,7 @@
   align-items: flex-start;
   gap: 18rpx;
   margin-top: 24rpx;
-  padding: 24rpx;
+  padding: var(--wb-space-sm);
   border: 2rpx dashed var(--border-strong);
   border-radius: 22rpx;
   background: var(--surface-soft);
@@ -298,14 +298,14 @@
 .pf-security-icon {
   width: 52rpx;
   height: 52rpx;
-  border-radius: 16rpx;
+  border-radius: var(--wb-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   background: var(--success-bg);
   color: var(--success-fg);
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
@@ -315,14 +315,14 @@
 }
 
 .pf-security-title {
-  font-size: 24rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 600;
   color: var(--foreground);
 }
 
 .pf-security-text {
   margin-top: 6rpx;
-  font-size: 22rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
   line-height: 1.6;
 }
@@ -330,7 +330,7 @@
 .pf-version {
   margin-top: 40rpx;
   text-align: center;
-  font-size: 20rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
   opacity: 0.62;
 }
@@ -342,7 +342,7 @@
 .pf-pwd-head {
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
 }
 
 .pf-pwd-icon {
@@ -354,13 +354,13 @@
   justify-content: center;
   background: var(--pink-bg);
   color: var(--pink-fg);
-  font-size: 25rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
 .pf-pwd-title {
   flex: 1;
-  font-size: 31rpx;
+  font-size: var(--wb-fs-title);
   font-weight: 700;
   color: var(--foreground);
 }
@@ -387,15 +387,19 @@
   right: 12rpx;
   top: 50%;
   transform: translateY(-50%);
-  padding: 12rpx;
-  font-size: 22rpx;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88rpx;
+  min-height: 88rpx;
+  font-size: var(--wb-fs-micro);
+  font-weight: 500;
   color: var(--primary);
 }
 
 .pf-pwd-hint {
   margin-top: 10rpx;
-  font-size: 21rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
   line-height: 1.5;
 }

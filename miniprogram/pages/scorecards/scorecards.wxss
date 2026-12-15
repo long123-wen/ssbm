@@ -25,8 +25,8 @@
 .import-notice {
   display: flex;
   align-items: center;
-  gap: 16rpx;
-  padding: 22rpx 24rpx;
+  gap: var(--wb-space-xs);
+  padding: 22rpx var(--wb-space-sm);
 }
 
 .import-check {
@@ -39,18 +39,18 @@
   flex-shrink: 0;
   background: var(--success-fg);
   color: var(--card);
-  font-size: 28rpx;
+  font-size: var(--wb-fs-icon);
   font-weight: 700;
 }
 
 .import-title {
-  font-size: 26rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
 .import-desc {
   margin-top: 4rpx;
-  font-size: 22rpx;
+  font-size: var(--wb-fs-micro);
   opacity: 0.86;
 }
 
@@ -71,12 +71,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
   font-weight: 600;
 }
 
 .picker-arrow {
-  font-size: 34rpx;
+  font-size: var(--wb-fs-icon);
   color: var(--muted-foreground);
   line-height: 1;
 }
@@ -99,12 +99,16 @@
 }
 
 .name-chip {
-  padding: 9rpx 18rpx;
-  border: 2rpx solid var(--border);
-  border-radius: 999rpx;
-  background: var(--surface-soft);
-  font-size: 23rpx;
-  color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  padding: 0 var(--wb-space-sm);
+  border: 2rpx solid var(--wb-divider);
+  border-radius: var(--wb-radius-pill);
+  background: var(--wb-surface-variant);
+  font-size: var(--wb-fs-caption);
+  color: var(--wb-ink-secondary);
 }
 
 .name-chip:active {
@@ -117,7 +121,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24rpx;
+  gap: var(--wb-space-sm);
   padding: 28rpx;
   background: linear-gradient(135deg, var(--card) 0%, var(--primary-soft) 100%);
 }
@@ -128,14 +132,14 @@
 }
 
 .result-kicker {
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 600;
   color: var(--muted-foreground);
 }
 
 .result-number {
   margin-top: 4rpx;
-  font-size: 56rpx;
+  font-size: var(--wb-fs-metric);
   font-weight: 800;
   line-height: 1.1;
   color: var(--primary);
@@ -144,7 +148,7 @@
 
 .result-desc {
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
 }
 
@@ -152,7 +156,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
   flex-shrink: 0;
 }
 
@@ -164,7 +168,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16rpx;
+  gap: var(--wb-space-xs);
   padding: 18rpx 22rpx;
   margin-bottom: 20rpx;
   background: var(--surface-soft);
@@ -176,28 +180,28 @@
   display: flex;
   align-items: center;
   gap: 12rpx;
-  font-size: 24rpx;
+  font-size: var(--wb-fs-caption);
   color: var(--foreground);
 }
 
 .select-clear {
   flex-shrink: 0;
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
   color: var(--primary);
   font-weight: 600;
 }
 
 .checkbox {
-  width: 36rpx;
-  height: 36rpx;
+  width: 40rpx;
+  height: 40rpx;
   border: 2rpx solid var(--border-strong);
-  border-radius: 10rpx;
+  border-radius: var(--wb-radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   background: var(--card);
-  font-size: 24rpx;
+  font-size: var(--wb-fs-body);
   font-weight: 700;
   color: var(--primary-foreground);
 }
@@ -221,11 +225,11 @@
   flex: 1;
   min-height: 300rpx;
   max-height: 48vh;
-  padding: 24rpx;
+  padding: var(--wb-space-sm);
   border: 2rpx solid var(--border);
   border-radius: 20rpx;
   background: var(--surface-soft);
-  font-size: 24rpx;
+  font-size: var(--wb-fs-caption);
   color: var(--foreground);
   line-height: 1.8;
   white-space: pre-wrap;
@@ -245,5 +249,5 @@
   min-width: 0;
   padding-left: 12rpx;
   padding-right: 12rpx;
-  font-size: 23rpx;
+  font-size: var(--wb-fs-caption);
 }
