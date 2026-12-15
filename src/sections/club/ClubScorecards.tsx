@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardCheck, Search, Users, UserRound, Printer, Download, X } from 'lucide-react';
+import { ClipboardCheck, Search, Users, UserRound, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -82,7 +82,6 @@ export default function ClubScorecards({ competitionId, teamProfiles, selectedTe
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [preview, setPreview] = useState<{ url: string; blob: Blob; rows: number } | null>(null);
   const [events, setEvents] = useState<Array<{ name: string; category: string }>>([]);
   const isMobileBrowser = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
@@ -129,71 +128,60 @@ export default function ClubScorecards({ competitionId, teamProfiles, selectedTe
     });
   };
 
-  const generatePreview = async (rows: ScorecardEntry[]) => {
+  // 直接导出：生成 PDF 后立即下载/分享，跳过预览弹窗。
+  const exportScorecards = async (rows: ScorecardEntry[]) => {
     if (!rows.length) { toast.error('请先选择至少一条出场记录'); return; }
     setExporting(true);
     try {
       const bytes = await createFromTemplate(rows);
       const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
-      setPreview(previous => {
-        if (previous) URL.revokeObjectURL(previous.url);
-        return { url, blob, rows: rows.length };
-      });
-    } catch (error) { console.error(error); toast.error('计分表预览生成失败，请重试'); }
-    finally { setExporting(false); }
-  };
-
-  const closePreview = () => {
-    if (preview) URL.revokeObjectURL(preview.url);
-    setPreview(null);
-  };
-
-  const confirmExport = async () => {
-    if (!preview) return;
-    const current = preview;
-    // 移动端不可靠地支持 a[download] 和 iframe 内嵌 PDF，优先使用系统分享/保存面板。
-    if (isMobileBrowser && typeof navigator.share === 'function' && typeof File !== 'undefined') {
-      try {
-        const file = new File([current.blob], '计分表.pdf', { type: 'application/pdf' });
-        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: '计分表.pdf' });
-          toast.success('已打开系统分享/保存面板');
-          return;
+      const cleanup = () => window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      // 移动端不可靠地支持 a[download] 和 iframe 内嵌 PDF，优先使用系统分享/保存面板。
+      if (isMobileBrowser && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+        try {
+          const file = new File([blob], '计分表.pdf', { type: 'application/pdf' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: '计分表.pdf' });
+            toast.success(`已导出 ${rows.length} 条计分表记录`);
+            cleanup();
+            return;
+          }
+        } catch (error: any) {
+          if (error?.name === 'AbortError') return;
         }
-      } catch (error: any) {
-        if (error?.name === 'AbortError') return;
       }
-    }
-    if (!isMobileBrowser) {
-      const anchor = document.createElement('a');
-      anchor.href = current.url;
-      anchor.download = '计分表.pdf';
-      anchor.click();
-      const url = current.url;
-      setPreview(null);
-      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-      toast.success(`已导出 ${current.rows} 条计分表记录`);
-      return;
-    }
-    // 兜底：在用户点击动作内打开 PDF，交给微信/浏览器的原生 PDF 查看器处理保存。
-    const opened = window.open(current.url, '_blank', 'noopener,noreferrer');
-    if (opened) {
-      toast.success('已打开 PDF，请在系统查看器中保存或分享');
-      return;
-    }
-    // 当前页面无法新开窗口时，保留预览并提示用户使用浏览器菜单保存。
-    toast.info('浏览器阻止了新窗口，请点击浏览器右上角菜单选择“在浏览器中打开”后保存');
+      if (!isMobileBrowser) {
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = '计分表.pdf';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        cleanup();
+        toast.success(`已导出 ${rows.length} 条计分表记录`);
+        return;
+      }
+      // 兜底：在用户点击动作内打开 PDF，交给微信/浏览器的原生 PDF 查看器处理保存。
+      const opened = window.open(url, '_blank', 'noopener,noreferrer');
+      if (opened) {
+        toast.success(`已导出 ${rows.length} 条计分表记录，请在系统查看器中保存`);
+        cleanup();
+        return;
+      }
+      cleanup();
+      toast.info('浏览器阻止了新窗口，请点击浏览器右上角菜单选择“在浏览器中打开”后保存');
+    } catch (error) { console.error(error); toast.error('计分表导出失败，请重试'); }
+    finally { setExporting(false); }
   };
 
   return (
     <div className="p-4 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5"><div><h2 className="text-lg sm:text-xl font-bold text-foreground">计分表自助生成</h2><p className="text-xs sm:text-sm text-muted-foreground mt-1">按队伍或运动员查询出场顺序，选择后自动填充并导出打印版 PDF。</p></div>{imported && <div className="inline-flex items-center gap-1.5 rounded-full bg-successbg px-3 py-1 text-xs text-successfg"><ClipboardCheck className="w-3.5 h-3.5" />已加载第 {String(imported.source_order_book_version || '-')} 版数据</div>}</div>
       <Card className="border-border shadow-sm mb-4"><CardContent className="p-4"><div className="flex flex-wrap gap-2 mb-4"><Button variant={mode === 'team' ? 'default' : 'outline'} onClick={() => setMode('team')} className="gap-1.5"><Users className="w-4 h-4" />按队伍查询</Button><Button variant={mode === 'athlete' ? 'default' : 'outline'} onClick={() => setMode('athlete')} className="gap-1.5"><UserRound className="w-4 h-4" />按运动员姓名</Button></div>{mode === 'team' ? <div><Label>选择队伍</Label><select value={teamId} onChange={event => setTeamId(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-card px-3 text-sm">{teamProfiles.map(team => <option key={team.id} value={team.id}>{team.teamName}</option>)}</select></div> : <div><Label>运动员姓名</Label><div className="flex gap-2 mt-1"><Input value={athleteName} onChange={event => setAthleteName(event.target.value)} placeholder="输入姓名，如：周嘉怡" onKeyDown={event => { if (event.key === 'Enter') void load(); }} /><Button onClick={() => void load()} className="gap-1.5"><Search className="w-4 h-4" />查询</Button></div>{allAthleteNames.length > 0 && <div className="flex flex-wrap gap-1.5 mt-2">{allAthleteNames.map(name => <button key={name} onClick={() => { setAthleteName(name); setTimeout(() => void load(), 0); }} className="text-xs rounded-full border border-border px-2.5 py-1 text-muted-foreground hover:border-primary/40 hover:text-primary">{name}</button>)}</div>}</div>}</CardContent></Card>
-      <div className="flex items-center justify-between mb-3"><span className="text-sm text-muted-foreground">{loading ? '正在查询...' : `共 ${displayEntries.length} 条出场记录（仅计数赛项目）`}<span className="ml-3 text-muted-foreground">已选 {selectedCount} 条</span></span><Button onClick={() => void generatePreview(selectedEntries.length ? selectedEntries : displayEntries)} disabled={loading || exporting || !displayEntries.length} className="gap-1.5 bg-primary hover:bg-primary text-primary-foreground"><Printer className="w-4 h-4" />{exporting ? '正在生成预览...' : (selectedCount ? `预览已选 ${selectedCount} 条` : '预览计分表')}</Button></div>
+      <div className="flex items-center justify-between mb-3"><span className="text-sm text-muted-foreground">{loading ? '正在查询...' : `共 ${displayEntries.length} 条出场记录（仅计数赛项目）`}<span className="ml-3 text-muted-foreground">已选 {selectedCount} 条</span></span><Button onClick={() => void exportScorecards(selectedEntries.length ? selectedEntries : displayEntries)} disabled={loading || exporting || !displayEntries.length} className="gap-1.5 bg-primary hover:bg-primary text-primary-foreground"><Download className="w-4 h-4" />{exporting ? '正在生成...' : (selectedCount ? `导出已选 ${selectedCount} 条` : '导出计分表')}</Button></div>
       {displayEntries.length > 0 && <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"><label className="inline-flex cursor-pointer items-center gap-2"><input ref={allRef} type="checkbox" checked={allSelected} onChange={toggleAll} className="h-4 w-4 accent-primary" /><span>{allSelected ? '取消全选' : someSelected ? '全选当前列表' : '全选当前列表'}</span></label><span className="text-xs text-muted-foreground">（{displayEntries.length} 条）</span>{selectedCount > 0 && <button type="button" onClick={() => setSelected({})} className="ml-auto text-xs text-muted-foreground hover:text-primary">清空选择</button>}</div>}
       {!imported ? <div className="rounded-xl border border-dashed border-border bg-card py-14 text-center text-sm text-muted-foreground"><ClipboardCheck className="w-10 h-10 mx-auto mb-3 opacity-30" />管理员尚未导入计分表数据</div> : !displayEntries.length && !loading ? <div className="rounded-xl border border-dashed border-border bg-card py-14 text-center text-sm text-muted-foreground">没有匹配的出场记录</div> : <div className="space-y-2">{displayEntries.map(entry => <label key={entry.id} className={`flex items-start gap-3 rounded-lg border bg-card p-3 cursor-pointer transition-colors ${selected[entry.id] ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/25'}`}><input type="checkbox" checked={!!selected[entry.id]} onChange={event => setSelected(prev => ({ ...prev, [entry.id]: event.target.checked }))} className="mt-1 h-4 w-4 accent-primary" /><div className="min-w-0 flex-1"><div className="font-semibold text-foreground">{entry.event_name}</div><div className="text-sm text-muted-foreground mt-1">{entry.group_name} · {entry.session_label} · {entry.team_name || entry.club_name}</div><div className="text-sm text-muted-foreground mt-1">姓名：{displayNames(entry.athlete_names)}</div></div></label>)}</div>}
-      {preview && <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="计分表导出预览"><div className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-card shadow-2xl"><div className="flex items-center justify-between border-b border-border px-4 py-3"><div><div className="font-semibold text-foreground">计分表预览</div><div className="text-xs text-muted-foreground mt-0.5">请确认文字位置、字号和三联版式无误后再导出</div></div><Button variant="ghost" size="icon" onClick={closePreview} aria-label="关闭预览"><X className="h-5 w-5" /></Button></div>{isMobileBrowser ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 bg-muted p-6 text-center"><div className="rounded-xl bg-card p-5 shadow-sm"><Printer className="mx-auto mb-3 h-10 w-10 text-primary" /><div className="font-semibold text-foreground">手机浏览器不支持页面内嵌 PDF 预览</div><div className="mt-2 text-sm leading-6 text-muted-foreground">点击下方按钮，在微信/系统 PDF 查看器中打开原版三联计分表。</div><Button onClick={() => { const opened = window.open(preview.url, '_blank', 'noopener,noreferrer'); if (!opened) toast.info('请点击浏览器右上角菜单，选择“在浏览器中打开”'); }} className="mt-2 gap-1.5 bg-primary text-primary-foreground hover:bg-primary"><Printer className="h-4 w-4" />打开 PDF 预览</Button></div></div> : <iframe title="计分表 PDF 预览" src={preview.url} className="min-h-0 flex-1 bg-muted" />}<div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3"><Button variant="outline" onClick={closePreview}>返回修改</Button><Button onClick={() => void confirmExport()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary"><Download className="h-4 w-4" />{isMobileBrowser ? '打开系统保存/分享' : '确认并导出 PDF'}</Button></div></div></div>}
     </div>
   );
 }
