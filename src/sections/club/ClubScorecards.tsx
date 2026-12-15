@@ -83,7 +83,6 @@ export default function ClubScorecards({ competitionId, teamProfiles, selectedTe
   const [exporting, setExporting] = useState(false);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [events, setEvents] = useState<Array<{ name: string; category: string }>>([]);
-  const isMobileBrowser = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
   useEffect(() => { setTeamId(selectedTeamId); }, [selectedTeamId]);
   useEffect(() => { void load(); }, [competitionId, mode, teamId]);
@@ -137,40 +136,16 @@ export default function ClubScorecards({ competitionId, teamProfiles, selectedTe
       const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       const cleanup = () => window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-      // 移动端不可靠地支持 a[download] 和 iframe 内嵌 PDF，优先使用系统分享/保存面板。
-      if (isMobileBrowser && typeof navigator.share === 'function' && typeof File !== 'undefined') {
-        try {
-          const file = new File([blob], '计分表.pdf', { type: 'application/pdf' });
-          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: '计分表.pdf' });
-            toast.success(`已导出 ${rows.length} 条计分表记录`);
-            cleanup();
-            return;
-          }
-        } catch (error: any) {
-          if (error?.name === 'AbortError') return;
-        }
-      }
-      if (!isMobileBrowser) {
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = '计分表.pdf';
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        cleanup();
-        toast.success(`已导出 ${rows.length} 条计分表记录`);
-        return;
-      }
-      // 兜底：在用户点击动作内打开 PDF，交给微信/浏览器的原生 PDF 查看器处理保存。
-      const opened = window.open(url, '_blank', 'noopener,noreferrer');
-      if (opened) {
-        toast.success(`已导出 ${rows.length} 条计分表记录，请在系统查看器中保存`);
-        cleanup();
-        return;
-      }
+      // 直接下载：PC 与手机浏览器统一走 a[download]，点击即生成并保存到本地，不跳转页面。
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = '计分表.pdf';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
       cleanup();
-      toast.info('浏览器阻止了新窗口，请点击浏览器右上角菜单选择“在浏览器中打开”后保存');
+      toast.success(`已导出 ${rows.length} 条计分表记录`);
     } catch (error) { console.error(error); toast.error('计分表导出失败，请重试'); }
     finally { setExporting(false); }
   };
