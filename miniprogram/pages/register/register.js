@@ -6,6 +6,24 @@ const gm = require('../../utils/groupMatcher.js');
 const errMsg = require('../../utils/errorMessages.js');
 const wechat = require('../../utils/wechat.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
+const agreement = require('../../utils/agreement.js');
+
+/** 兼容 D1 snake_case 与已映射 camelCase 的赛事字段 */
+function field(row, camel, snake) {
+  if (!row) return undefined;
+  const c = row[camel];
+  if (c !== undefined && c !== null) return c;
+  return row[snake];
+}
+
+/** ISO 时间 → 本地可读（对齐 Web 端 toLocaleString('zh-CN')） */
+function formatSignedAt(raw) {
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return String(raw).slice(0, 16);
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
 
 /**
  * 报名页 —— 对齐 Web 端 src/sections/club/ClubRegForm.tsx
@@ -48,14 +66,43 @@ Page({
     activeEventId: '',
     activeEventName: '',
     activeGroupId: '',
+    /** 当前项目是否个人项目 */
+    activeIsIndividual: true,
+    /** 当前项目最少人数 */
+    activeMinAthletes: 0,
     /** 完成确认页数据 */
     completedEventName: '',
     completedGroupName: '',
     completedAthleteNames: [],
-    /** 当前项目人数上限 */
+    /** 当前项目人数上限（集体项目有效；个人项目为 0=不限） */
     maxAthletes: 0,
     /** 截止提示 */
     deadlineInfo: null,
+    deadlineText: '',
+    deadlineLabel: '',
+    deadlineLevel: '',
+    /** 顶部统计：可报名项目数 / 已填报数 */
+    statProjects: 0,
+    statFilled: 0,
+    /** 责任书 */
+    liabilityRequired: true,
+    agreement: null,
+    agreementLoading: true,
+    submittedLocked: false,
+    showAgreement: false,
+    agreementChecked: false,
+    signerName: '',
+    signerRole: 'leader',
+    signerRoleOptions: agreement.SIGNER_ROLE_OPTIONS,
+    agreementTitle: '',
+    agreementIntro: '',
+    agreementClauses: agreement.AGREEMENT_CLAUSES,
+    agreementConclusion: agreement.AGREEMENT_CONCLUSION,
+    signing: false,
+    /** 限报规则文案 */
+    limitRuleText: '',
+    /** 无运动员提示 */
+    noAthletes: false,
     canSubmit: false,
     submitting: false,
     /** 已填报抽屉 */
@@ -99,12 +146,16 @@ Page({
       data.listRegistrations(clubId, comp.id),
       reg.getEditState(comp.id, app.globalData.teamProfile && app.globalData.teamProfile.id),
       wechat.getWechatConfig(),
+      data.listLimitConfigs(comp.id),
+      data.listTeamEventLimits(comp.id),
     ]).then((res) => {
       const teams = res[0].data || [];
       const events = res[1].data || [];
       const groups = res[2].data || [];
       const athletes = res[3].data || [];
       const registrations = res[4].data || [];
+      const limitConfigs = (res[7] && res[7].data) || [];
+      const comboLimits = (res[8] && res[8].data) || [];
 
       // 恢复当前队伍
       let team = app.globalData.teamProfile;
@@ -113,8 +164,14 @@ Page({
       }
       app.setContext(undefined, team);
 
-      // 组织项目（含分组）
-      // 与 Web 端 store.mapEvent/mapGroup 对齐：转成 camelCase，缺省时 isIndividual=true
+      // 限报配置映射：scope:targetId → max（对齐 Web 端 limitMap）
+      const limitMap = {};
+      limitConfigs.forEach((lc) => {
+        const max = Number(lc.max_registrations);
+        if (lc.scope && lc.target_id && max > 0) limitMap[lc.scope + ':' + lc.target_id] = max;
+      });
+
+      // 组织项目（含分组）—— 与 Web 端 store.mapEvent/mapGroup 对齐
       const allEvents = events.map((ev) => ({
         id: ev.id,
         name: ev.name,
@@ -126,20 +183,20 @@ Page({
           .filter((g) => g.event_id === ev.id)
           .map((g) => ({
             ...g,
+            currentCount: Number(g.current_count) || 0,
             ageMin: g.age_min === null || g.age_min === undefined ? undefined : Number(g.age_min),
             ageMax: g.age_max === null || g.age_max === undefined ? undefined : Number(g.age_max),
             gender: g.gender || undefined,
           })),
       }));
 
-      // 分类选项：全部 + 各分类
       const cats = [];
       events.forEach((ev) => {
         const cat = ev.category || '其它';
         if (!cats.includes(cat)) cats.push(cat);
       });
 
-      // 已选项目：从已有报名回填
+      // 已填报名项（含状态，用于责任书锁定/计数口径）
       const items = registrations.map((r) => ({
         registrationId: r.id,
         eventId: r.event_id,
@@ -150,12 +207,33 @@ Page({
         status: r.status,
       }));
 
+      const submittedLocked = items.some((it) => it.status === 'pending' || it.status === 'confirmed');
+
+      // 每人限报项数（赛事级）
+      const maxIndividual = Number(field(comp, 'maxIndividualEvents', 'max_individual_events')) || 0;
+      const maxTeam = Number(field(comp, 'maxTeamEvents', 'max_team_events')) || 0;
+      const limitRuleParts = [];
+      if (maxIndividual > 0) limitRuleParts.push('个人项目每人最多报' + maxIndividual + '项');
+      if (maxTeam > 0) limitRuleParts.push('集体项目每人最多报' + maxTeam + '项');
+
+      // 截止提示：始终展示倒计时/截止文案（对齐 Web 端 Step1）
       const deadlineInfo = deadline.evaluateDeadline(
         { status: 'open', registration_deadline: comp.registration_deadline, force_open: comp.force_open },
         new Date()
       );
+      const deadlineText = deadlineInfo.message || deadline.formatDeadlineRemaining(deadlineInfo);
+      const deadlineLabel = deadline.formatDeadlineValue(comp.registration_deadline);
+
+      // 责任书：赛事级开关（默认启用）
+      const requiredRaw = field(comp, 'liabilityRequired', 'liability_required');
+      const liabilityRequired = requiredRaw === undefined ? true : (!!requiredRaw && requiredRaw !== false && requiredRaw !== 0 && requiredRaw !== '0');
+      const compName = comp.name || '';
 
       const wc = (res[6] && res[6].data) || {};
+      this._limitMap = limitMap;
+      this._comboLimits = comboLimits;
+      this._maxIndividual = maxIndividual;
+      this._maxTeam = maxTeam;
       this.setData({
         loading: false,
         wechatVisible: !!wc.visible,
@@ -171,13 +249,123 @@ Page({
         items: items,
         currentStep: 'catalog',
         deadlineInfo: deadlineInfo,
+        deadlineText: deadlineText,
+        deadlineLabel: deadlineLabel,
+        deadlineLevel: deadlineInfo.expired || deadlineInfo.level === 'urgent' ? 'danger' : (deadlineInfo.level === 'warning' ? 'warning-level' : 'safe'),
+        statProjects: allEvents.length,
+        statFilled: items.length,
+        limitRuleText: limitRuleParts.join('，'),
+        liabilityRequired: liabilityRequired,
+        submittedLocked: submittedLocked,
+        noAthletes: athletes.length === 0,
+        agreementTitle: agreement.getAgreementTitle(compName),
+        agreementIntro: agreement.getAgreementIntro(compName),
+        signerName: (team && team.leader_name) || (app.globalData.club && app.globalData.club.contact_name) || '',
         canSubmit: deadlineInfo.ok && items.length > 0,
       });
       this.applyFilter();
+      this.loadAgreement(team);
     });
   },
 
-  /** 分类 + 类型筛选（对齐 Web 端 referenceCategory / referenceType） */
+  /** 加载本队责任书签署状态 */
+  loadAgreement: function (team) {
+    const app = getApp();
+    const comp = this.data.competition;
+    const clubId = (app.globalData.club || {}).id;
+    const teamId = (team || this.data.teamProfile || {}).id;
+    if (!comp || !teamId) {
+      this.setData({ agreement: null, agreementLoading: false });
+      return Promise.resolve();
+    }
+    this.setData({ agreementLoading: true });
+    return data.listAgreements(clubId, comp.id, teamId).then((res) => {
+      const rows = (res && res.data) || [];
+      const hit = rows.find((r) => r.team_profile_id === teamId) || null;
+      this.setData({
+        agreement: hit ? {
+          signerName: hit.signer_name || '',
+          signerRole: hit.signer_role || '',
+          signedAt: formatSignedAt(hit.signed_at),
+        } : null,
+        agreementLoading: false,
+      });
+    });
+  },
+
+  /** 打开责任书签署弹窗 */
+  openAgreement: function () {
+    this.setData({ showAgreement: true, agreementChecked: false });
+  },
+
+  closeAgreement: function () {
+    this.setData({ showAgreement: false, agreementChecked: false, signing: false });
+  },
+
+  onAgreementCheck: function () {
+    this.setData({ agreementChecked: !this.data.agreementChecked });
+  },
+
+  onSignerNameInput: function (e) {
+    this.setData({ signerName: e.detail.value });
+  },
+
+  onSignerRoleChange: function (e) {
+    const idx = Number(e.detail.value);
+    const opt = agreement.SIGNER_ROLE_OPTIONS[idx];
+    if (opt) this.setData({ signerRole: opt.value });
+  },
+
+  /** 提交签署（对齐 Web 端 liabilityAgreementStore.sign） */
+  submitAgreement: function () {
+    if (this.data.signing) return;
+    if (!this.data.agreementChecked) {
+      wx.showToast({ title: '请先勾选同意全部条款', icon: 'none' });
+      return;
+    }
+    const name = String(this.data.signerName || '').trim();
+    if (!name) {
+      wx.showToast({ title: '请填写签署人姓名', icon: 'none' });
+      return;
+    }
+    const app = getApp();
+    const comp = this.data.competition;
+    const team = this.data.teamProfile;
+    const clubId = (app.globalData.club || {}).id;
+    if (!comp || !team || !clubId) {
+      wx.showToast({ title: '赛事或队伍信息缺失，请刷新重试', icon: 'none' });
+      return;
+    }
+    this.setData({ signing: true });
+    data.signAgreement({
+      clubId: clubId,
+      competitionId: comp.id,
+      teamProfileId: team.id,
+      signerName: name,
+      signerRole: this.data.signerRole,
+      agreementVersion: agreement.AGREEMENT_VERSION,
+      signedAt: new Date().toISOString(),
+    }).then((res) => {
+      this.setData({ signing: false });
+      if (res && res.error) {
+        // 并发撞唯一约束 → 回读已有记录兜底
+        const msg = String((res.error && res.error.message) || '');
+        if (msg.indexOf('UNIQUE') >= 0 || msg.indexOf('duplicate') >= 0) {
+          this.setData({ showAgreement: false });
+          this.loadAgreement(team);
+          wx.showToast({ title: '责任书已签署', icon: 'success' });
+          return;
+        }
+        wx.showToast({ title: '签署失败：' + msg, icon: 'none' });
+        return;
+      }
+      this.setData({ showAgreement: false });
+      this.loadAgreement(team);
+      wx.showToast({ title: '责任书已签署，可以提交报名', icon: 'success' });
+    });
+  },
+
+  /** 分类 + 类型筛选 */
   applyFilter: function () {
     const cat = this.data.activeCategory;
     const type = this.data.activeType;
@@ -191,21 +379,26 @@ Page({
         return type === '集体' ? isTeamEvent : !isTeamEvent;
       })
       .map((ev) => {
-        // 集体项目按「队次」计数，个人项目按「项」计数；均只统计本队
         const isTeamEvent = ev.isIndividual === false || Number(ev.maxAthletes) > 1;
-        const filled = items.filter((it) => it.eventId === ev.id).length;
+        const filled = this.myTeamEntryCount('event', ev.id);
         const filledUnit = isTeamEvent ? '队次' : '项';
         const groupNames = ev.groups.map((g) => g.name).join('、');
+        // 项目维度限报（旧 limit_configs）
+        const evLimit = this.limitOf('event', ev.id);
+        // 组合限报：集体项目整项目（groupId=''）
+        const comboEvMax = this.comboLimitOf(ev.id, '');
+        const eventLimit = isTeamEvent ? (comboEvMax !== null ? comboEvMax : evLimit) : null;
+        const allFull = this.isEventFull(ev);
         return {
           id: ev.id,
           name: ev.name,
           groups: ev.groups,
           typeText: isTeamEvent ? '每队最多 ' + (ev.maxAthletes || 1) + ' 人' : '个人项目',
-          eventLimit: null,
+          eventLimit: eventLimit,
           filled: filled,
           filledUnit: filledUnit,
           groupNames: groupNames || '暂未配置',
-          allFull: ev.groups.length === 0,
+          allFull: allFull,
         };
       });
 
@@ -222,6 +415,89 @@ Page({
     this.applyFilter();
   },
 
+  /** 限报配置查询（null = 不限） */
+  limitOf: function (scope, targetId) {
+    const v = this._limitMap && this._limitMap[scope + ':' + targetId];
+    return typeof v === 'number' && v > 0 ? v : null;
+  },
+
+  /** 组合限报查询（team_event_limits，全局规则 team_key='*'） */
+  comboLimitOf: function (eventId, groupId) {
+    const list = this._comboLimits || [];
+    const hit = list.find((l) => l.event_id === eventId && (l.group_id || '') === (groupId || ''));
+    const max = hit && Number(hit.max_registrations);
+    return max > 0 ? max : null;
+  },
+
+  /** 本队在某项目/组别的已报数量（去重，口径与 Web 端 myTeamEntryCount 一致） */
+  myTeamEntryCount: function (scope, targetId) {
+    const items = this.data.items || [];
+    const seen = {};
+    let n = 0;
+    items.forEach((r) => {
+      if (scope === 'event' ? r.eventId !== targetId : r.groupId !== targetId) return;
+      // 与 Web 端一致：已提交只算 pending/confirmed；本次暂存的 draft 计入
+      if (r.registrationId && r.status !== 'pending' && r.status !== 'confirmed') return;
+      const ids = (r.athleteIds || []).slice().sort().join(',');
+      const key = r.eventId + '|' + (r.groupId || '') + '|' + ids;
+      if (seen[key]) return;
+      seen[key] = 1;
+      n += 1;
+    });
+    return n;
+  },
+
+  /** 组合限报实际生效值（具体组别优先，集体回退整项目） */
+  comboForGroup: function (grp, isTeamEvent) {
+    let max = this.comboLimitOf(this.data.activeEventId, grp.id);
+    let used = this.myTeamEntryCount('group', grp.id);
+    let unit = isTeamEvent ? '队次' : '人';
+    if (max === null && isTeamEvent) {
+      max = this.comboLimitOf(this.data.activeEventId, '');
+      used = this.myTeamEntryCount('event', this.data.activeEventId);
+    }
+    if (max === null) return null;
+    return { max: max, used: used, unit: unit };
+  },
+
+  /** 项目是否已满（对齐 Web 端 isEventFull） */
+  isEventFull: function (ev) {
+    const isTeamEvent = ev.isIndividual === false || Number(ev.maxAthletes) > 1;
+    if (isTeamEvent) {
+      const comboMax = this.comboLimitOf(ev.id, '');
+      if (comboMax !== null && this.myTeamEntryCount('event', ev.id) >= comboMax) return true;
+    }
+    const max = this.limitOf('event', ev.id);
+    if (max !== null) {
+      if (isTeamEvent) return this.myTeamEntryCount('event', ev.id) >= max;
+      return ev.groups.reduce((n, g) => n + (g.currentCount || 0), 0) >= max;
+    }
+    return ev.groups.length > 0 && ev.groups.every((g) => this.isGroupFull(ev, g));
+  },
+
+  /** 组别是否已满（对齐 Web 端 isGroupFull，添加项目时达到上限即拦截） */
+  isGroupFull: function (ev, grp) {
+    const isTeamEvent = ev.isIndividual === false || Number(ev.maxAthletes) > 1;
+    const combo = this.comboForGroupFor(ev, grp, isTeamEvent);
+    if (combo && combo.used >= combo.max) return true;
+    const max = this.limitOf('group', grp.id);
+    if (max === null) return false;
+    if (isTeamEvent) return this.myTeamEntryCount('group', grp.id) >= max;
+    return (grp.currentCount || 0) >= max;
+  },
+
+  /** 项目维度组别组合限报（用于 applyFilter 阶段的 isEventFull） */
+  comboForGroupFor: function (ev, grp, isTeamEvent) {
+    let max = this.comboLimitOf(ev.id, grp.id);
+    let used = this.myTeamEntryCount('group', grp.id);
+    if (max === null && isTeamEvent) {
+      max = this.comboLimitOf(ev.id, '');
+      used = this.myTeamEntryCount('event', ev.id);
+    }
+    if (max === null) return null;
+    return { max: max, used: used, unit: isTeamEvent ? '队次' : '人' };
+  },
+
   /** 切换队伍 */
   onTeamChange: function (e) {
     const idx = Number(e.detail.value);
@@ -231,6 +507,7 @@ Page({
     app.setContext(undefined, team);
     this.setData({ teamIndex: idx, teamProfile: team });
     this.reloadTeamData();
+    this.loadAgreement(team);
   },
 
   /** 顶部队伍切换：同步全局状态并重新加载该队伍数据 */
@@ -264,6 +541,9 @@ Page({
       this.setData({
         athletes: res[0].data || [],
         items: items,
+        noAthletes: (res[0].data || []).length === 0,
+        statFilled: items.length,
+        submittedLocked: items.some((it) => it.status === 'pending' || it.status === 'confirmed'),
         canSubmit: this.data.deadlineInfo && this.data.deadlineInfo.ok && items.length > 0,
       });
       this.applyFilter();
@@ -279,21 +559,42 @@ Page({
       wx.showToast({ title: '该项目暂未开放分组', icon: 'none' });
       return;
     }
-    // 已填报过的项目 → 重新选人（覆盖）
-    this.setData({
-      currentStep: 'picker',
-      activeEventId: ev.id,
-      activeEventName: ev.name,
-      activeGroups: ev.groups.map((g) => ({
+    const isTeamEvent = ev.isIndividual === false || Number(ev.maxAthletes) > 1;
+    const activeGroups = ev.groups.map((g) => {
+      const combo = this.comboForGroupFor(ev, g, isTeamEvent);
+      const legacyMax = this.limitOf('group', g.id);
+      let max = combo ? combo.max : legacyMax;
+      let used = combo ? combo.used : (isTeamEvent ? this.myTeamEntryCount('group', g.id) : (g.currentCount || 0));
+      let unit = combo ? combo.unit : (isTeamEvent ? '队次' : '人');
+      let limitText = '不限';
+      if (max !== null) limitText = '限 ' + max + ' ' + unit + ' · 已报 ' + used;
+      return {
         id: g.id,
         name: g.name,
         min_athletes: g.min_athletes,
         max_athletes: g.max_athletes,
-        full: false,
-      })),
+        currentCount: g.currentCount || 0,
+        ageMin: g.ageMin,
+        ageMax: g.ageMax,
+        gender: g.gender,
+        max: max,
+        used: used,
+        unit: unit,
+        limitText: limitText,
+        full: this.isGroupFull(ev, g),
+      };
+    });
+    this.setData({
+      currentStep: 'picker',
+      activeEventId: ev.id,
+      activeEventName: ev.name,
+      activeGroups: activeGroups,
       activeGroupId: '',
       selectedAthleteIds: [],
-      maxAthletes: ev.maxAthletes || 0,
+      activeIsIndividual: !isTeamEvent,
+      activeMinAthletes: ev.minAthletes || 0,
+      // 对齐 Web 端：个人项目 0=不限，集体项目受 maxAthletes 限制
+      maxAthletes: isTeamEvent ? (ev.maxAthletes || 1) : 0,
     });
     this.refreshEligibleAthletes();
   },
@@ -301,40 +602,80 @@ Page({
   /** 选组别 */
   onSelectGroup: function (e) {
     const gid = e.currentTarget.dataset.id;
+    const grp = this.data.activeGroups.find((g) => g.id === gid);
+    if (grp && grp.full) {
+      wx.showToast({ title: '该组别已报满', icon: 'none' });
+      return;
+    }
     this.setData({ activeGroupId: gid, selectedAthleteIds: [] });
     this.refreshEligibleAthletes();
   },
 
-  /** 按当前组别过滤可选队员（对齐 Web 端 eligibleAthletes） */
+  /** 按当前组别过滤可选队员（对齐 Web 端 eligibleAthletes + 禁选原因） */
   refreshEligibleAthletes: function () {
     const ev = this.data.allEvents.find((x) => x.id === this.data.activeEventId);
-    const group = ev && ev.groups.find((g) => g.id === this.data.activeGroupId);
-    if (!ev || !group) {
+    const grp = ev && ev.groups.find((g) => g.id === this.data.activeGroupId);
+    if (!ev || !grp) {
       this.setData({ eligibleAthletes: [] });
       return;
     }
     const compDate = (this.data.competition && this.data.competition.start_date) || '';
+    const isTeamEvent = ev.isIndividual === false || Number(ev.maxAthletes) > 1;
+    const isIndividual = !isTeamEvent;
 
-    // 与 Web 端 referenceEligibleAthletes 完全一致：
-    // 个人项目精确匹配本组；2-4 人小集体可升组不可降组；5 人及以上大集体只校验性别。
     const eligible = this.data.athletes
-      .filter((a) =>
-        gm.isGroupEligible(
-          { ageMin: group.ageMin, ageMax: group.ageMax, gender: group.gender },
-          a.birth_date,
-          a.gender,
-          compDate,
-          ev.maxAthletes,
-          ev.isIndividual
-        )
-      )
-      .map((a) => ({ ...a, disabled: false }));
+      .filter((a) => gm.isGroupEligible(
+        { ageMin: grp.ageMin, ageMax: grp.ageMax, gender: grp.gender },
+        a.birth_date,
+        a.gender,
+        compDate,
+        ev.maxAthletes,
+        ev.isIndividual
+      ));
 
-    // 已填报的队员禁用（同一项目不能重复报）
-    const filledIds = this.data.items
+    // 已填报同项目的队员禁用
+    const filledIds = {};
+    this.data.items
       .filter((it) => it.eventId === ev.id)
-      .reduce((acc, it) => acc.concat(it.athleteIds || []), []);
-    const withDisabled = eligible.map((a) => ({ ...a, disabled: filledIds.indexOf(a.id) >= 0 }));
+      .forEach((it) => (it.athleteIds || []).forEach((id) => { filledIds[id] = 1; }));
+
+    // 每人限报项数配额（对齐 Web 端 quotaCountByAthlete）
+    const quota = {};
+    this.data.items.forEach((r) => {
+      if (r.registrationId && r.status !== 'pending' && r.status !== 'confirmed') return;
+      const rEv = this.data.allEvents.find((x) => x.id === r.eventId);
+      const type = rEv && rEv.isIndividual === false ? 'team' : 'individual';
+      (r.athleteIds || []).forEach((id) => {
+        if (!quota[id]) quota[id] = { individual: 0, team: 0 };
+        quota[id][type] += 1;
+      });
+    });
+
+    // 该组别是否已满（集体项目整队已满 → 所有未勾选队员变灰）
+    const activeGroup = this.data.activeGroups.find((g) => g.id === this.data.activeGroupId);
+    const groupFull = !!(activeGroup && activeGroup.full);
+
+    const withDisabled = eligible.map((a) => {
+      let lockReason = '';
+      if (filledIds[a.id]) {
+        lockReason = '已填报该项目';
+      } else {
+        const c = quota[a.id] || { individual: 0, team: 0 };
+        if (isIndividual && this._maxIndividual > 0 && c.individual >= this._maxIndividual) {
+          lockReason = '个人项目已报满' + this._maxIndividual + '项';
+        } else if (!isIndividual && this._maxTeam > 0 && c.team >= this._maxTeam) {
+          lockReason = '集体项目已报满' + this._maxTeam + '项';
+        } else if (groupFull) {
+          lockReason = activeGroup.max !== null ? ('本队该组别限 ' + activeGroup.max + ' ' + activeGroup.unit + '已满') : '该组别已满';
+        }
+      }
+      return {
+        ...a,
+        avatarUrl: a.avatar_url ? api.mediaUrl(a.avatar_url) : '',
+        disabled: !!lockReason,
+        lockReason: lockReason,
+      };
+    });
 
     this.setData({ eligibleAthletes: withDisabled });
   },
@@ -344,7 +685,7 @@ Page({
     const id = e.currentTarget.dataset.id;
     const athlete = this.data.eligibleAthletes.find((a) => a.id === id);
     if (athlete && athlete.disabled) {
-      wx.showToast({ title: '该运动员已填报此项目', icon: 'none' });
+      wx.showToast({ title: athlete.lockReason || '该运动员暂不可选', icon: 'none' });
       return;
     }
     const list = this.data.selectedAthleteIds.slice();
@@ -361,7 +702,7 @@ Page({
     this.setData({ selectedAthleteIds: list });
   },
 
-  /** 一键全选符合条件的队员 */
+  /** 一键全选符合条件的队员（跳过已填报 / 配额满 / 组别满） */
   onSelectAll: function () {
     const max = Number(this.data.maxAthletes || 0);
     const list = this.data.eligibleAthletes
@@ -408,7 +749,7 @@ Page({
     }
 
     const chosen = this.data.eligibleAthletes.filter((a) => ids.indexOf(a.id) >= 0);
-    // 与 Web 端 confirmReferenceAdd 一致：集体混合组必须男女都有
+    // 集体混合组必须男女都有
     if (!isIndividual && (group.name || '').indexOf('混合') >= 0) {
       const hasMale = chosen.some((a) => a.gender === 'male');
       const hasFemale = chosen.some((a) => a.gender === 'female');
@@ -419,7 +760,6 @@ Page({
     }
 
     const names = chosen.map((a) => a.name);
-
     this.setData({
       currentStep: 'completed',
       completedEventName: this.data.activeEventName,
@@ -461,6 +801,7 @@ Page({
     this.setData({
       items: items,
       canSubmit: items.length > 0,
+      statFilled: items.length,
       currentStep: 'catalog',
       selectedAthleteIds: [],
     });
@@ -497,13 +838,23 @@ Page({
     const idx = Number(e.currentTarget.dataset.index);
     const items = this.data.items.slice();
     items.splice(idx, 1);
-    this.setData({ items: items, canSubmit: items.length > 0 });
+    this.setData({ items: items, canSubmit: items.length > 0, statFilled: items.length });
     this.applyFilter();
   },
 
   /** 提交报名 */
   onSubmit: function () {
     if (this.data.submitting) return;
+    // 责任书卡点：仅新报名且赛事启用责任书时要求先签署
+    if (this.data.liabilityRequired && !this.data.submittedLocked && !this.data.agreement) {
+      if (this.data.agreementLoading) {
+        wx.showToast({ title: '正在核验责任书状态，请稍后再试', icon: 'none' });
+        return;
+      }
+      this.setData({ showAgreement: true, agreementChecked: false });
+      wx.showToast({ title: '报名前请先签署责任书', icon: 'none' });
+      return;
+    }
     const comp = this.data.competition;
     const team = this.data.teamProfile;
     if (!comp || !team) {
@@ -527,7 +878,6 @@ Page({
       })),
     };
 
-    // 有已提交记录时走 replace（自助修改窗口内），否则走 batch 新增
     const hasExisting = this.data.items.some((it) => it.registrationId);
     const call = hasExisting ? reg.replace : reg.batchCreate;
 
@@ -542,7 +892,6 @@ Page({
         return;
       }
       const count = hasExisting ? (res.data.replaced || 0) : (res.data.created || 0);
-      // 微信群公告开启时，先展示二维码弹层引导入群，再引导查看报名
       if (this.data.wechatVisible) {
         this.setData({
           showWechat: true,

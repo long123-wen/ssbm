@@ -22,7 +22,51 @@
   </view>
 
   <block wx:else>
-    <page-header title="在线报名" subtitle="选择项目、组别与参赛队员" icon="报" />
+    <page-header title="在线报名" subtitle="先选项目和组别，再选择队员，最后统一提交" icon="报" />
+
+    <!-- 顶部统计：对齐 Web 端「N 个可报名项目 · M 项已填报」 -->
+    <view class="reg-statbar">
+      <view class="reg-stat-dot"></view>
+      <text class="reg-stat-text">{{statProjects}} 个可报名项目</text>
+      <text class="reg-stat-sep">·</text>
+      <text class="reg-stat-text">{{statFilled}} 项已填报</text>
+    </view>
+
+    <!-- 责任书签署状态条：仅赛事启用 + 新报名时显示 -->
+    <view wx:if="{{liabilityRequired && !submittedLocked}}" class="reg-notice {{agreement ? 'reg-notice-success' : 'reg-notice-warning'}}">
+      <view class="reg-notice-icon">{{agreement ? '✓' : '!'}}</view>
+      <view class="reg-notice-main">
+        <view class="reg-notice-title">{{agreement ? '责任书已签署' : '报名前须先签署《自愿参赛安全承诺责任书》'}}</view>
+        <view wx:if="{{agreement}}" class="reg-notice-sub">签署人：{{agreement.signerName}} · {{agreement.signedAt}}</view>
+        <view wx:else class="reg-notice-sub">由领队/教练代表本队签署一次，全队生效</view>
+      </view>
+      <view wx:if="{{!agreement}}" class="reg-notice-action" bindtap="openAgreement" hover-class="tap-active">去签署</view>
+    </view>
+
+    <!-- 限报规则 -->
+    <view wx:if="{{limitRuleText}}" class="reg-notice reg-notice-violet">
+      <view class="reg-notice-icon">限</view>
+      <view class="reg-notice-main">
+        <text class="reg-notice-title">限报规则：</text><text class="reg-notice-inline">{{limitRuleText}}</text>
+      </view>
+    </view>
+
+    <!-- 截止倒计时 -->
+    <view wx:if="{{deadlineInfo}}" class="reg-notice reg-notice-{{deadlineLevel}}">
+      <view class="reg-notice-icon">时</view>
+      <view class="reg-notice-main">
+        <text class="reg-notice-title">{{deadlineText}}</text>
+      </view>
+      <text wx:if="{{!deadlineInfo.expired && deadlineLabel}}" class="reg-notice-right">截止日：{{deadlineLabel}}</text>
+    </view>
+
+    <!-- 无运动员提示 -->
+    <view wx:if="{{noAthletes && !loading}}" class="reg-notice reg-notice-warning">
+      <view class="reg-notice-icon">!</view>
+      <view class="reg-notice-main">
+        <view class="reg-notice-title">请先在「我的 → 队伍管理」中添加运动员信息，再进行报名</view>
+      </view>
+    </view>
 
     <view class="reg-context">
       <view class="reg-context-main">
@@ -38,11 +82,6 @@
           <view class="reg-team-picker">{{teamProfile ? teamProfile.team_name : '暂无队伍'}} <text class="reg-team-arrow">⌄</text></view>
         </picker>
       </view>
-    </view>
-
-    <view wx:if="{{deadlineInfo && !deadlineInfo.ok}}" class="alert alert-warning">
-      <view class="alert-icon">!</view>
-      <view class="alert-text">{{deadlineInfo.message}}</view>
     </view>
 
     <wechat-banner visible="{{wechatVisible}}" title="{{wechatTitle}}" bind:tap="onWechatTap" />
@@ -121,61 +160,75 @@
     <view wx:if="{{currentStep === 'picker'}}" class="card reg-card">
       <view class="card-header">
         <view>
-          <view class="card-title">{{activeEventName}}</view>
-          <view class="card-sub">选择组别与参赛队员</view>
+          <view class="card-title">选择报名组别</view>
+          <view class="card-sub">{{activeEventName}}</view>
         </view>
-        <view class="badge badge-primary">第 2 步</view>
+        <view class="reg-close" bindtap="onBackToCatalog" hover-class="tap-active">×</view>
       </view>
 
       <view class="reg-group-block">
-        <text class="reg-filter-label">选择组别</text>
-        <view class="chips mt-12">
+        <view class="reg-filter-label">报名组别</view>
+        <view class="reg-group-grid mt-12">
           <view
-            class="chip {{activeGroupId === item.id ? 'chip-active' : ''}} {{item.full ? 'is-disabled' : ''}}"
+            class="reg-group-card {{activeGroupId === item.id ? 'reg-group-card-active' : ''}} {{item.full ? 'reg-group-card-full' : ''}}"
             wx:for="{{activeGroups}}"
             wx:key="id"
             data-id="{{item.id}}"
             bindtap="onSelectGroup"
-          >{{item.name}}{{item.full ? '（已满）' : ''}}</view>
+            hover-class="tap-active"
+          >
+            <view class="reg-group-name">{{item.name}}</view>
+            <view class="reg-group-limit">{{item.full ? '已满' : item.limitText}}</view>
+          </view>
+          <view wx:if="{{activeGroups.length === 0}}" class="reg-group-empty">该项目暂未配置报名组别</view>
         </view>
       </view>
 
       <view class="reg-group-block">
         <view class="reg-athlete-head">
           <view>
-            <view class="reg-filter-label">参赛队员</view>
-            <view class="reg-filter-count">已选 {{selectedAthleteIds.length}} / {{maxAthletes || '不限'}}</view>
-          </view>
-          <view class="reg-athlete-links">
-            <text class="reg-link" bindtap="onSelectAll">全选</text>
-            <text class="reg-link" bindtap="onClearAthletes">清空</text>
+            <view class="reg-filter-label">{{activeIsIndividual ? '选择报名队员（已选 ' + selectedAthleteIds.length + ' 人）' : '选择报名队员（' + selectedAthleteIds.length + '/' + maxAthletes + '）'}}</view>
+            <view wx:if="{{activeIsIndividual}}" class="reg-athlete-tip">个人项目可一次多选，每人单独成一条报名</view>
+            <view wx:if="{{!activeIsIndividual && activeMinAthletes > 0}}" class="reg-athlete-tip">至少需选 {{activeMinAthletes}} 人</view>
           </view>
         </view>
-        <view
-          class="athlete {{selectedAthleteIds.indexOf(item.id) >= 0 ? 'athlete-active' : ''}} {{item.disabled ? 'athlete-disabled' : ''}}"
-          wx:for="{{eligibleAthletes}}"
-          wx:key="id"
-          data-id="{{item.id}}"
-          bindtap="onToggleAthlete"
-          hover-class="tap-active"
-        >
-          <view class="athlete-avatar">{{item.name[0]}}</view>
-          <view class="athlete-main">
-            <view class="athlete-name">{{item.name}}</view>
-            <view class="athlete-meta">{{item.gender === 'male' ? '男' : '女'}} · {{item.birth_date}}</view>
+
+        <view wx:if="{{activeGroupId === ''}}" class="reg-group-hint">请先选择报名组别，系统将自动筛选符合该组别的运动员</view>
+
+        <block wx:else>
+          <view class="reg-athlete-toolbar">
+            <view wx:if="{{activeIsIndividual}}" class="reg-tool-btn" bindtap="onSelectAll" hover-class="tap-active">全选符合条件{{eligibleAthletes.length ? '（' + eligibleAthletes.length + '）' : ''}}</view>
+            <view class="reg-tool-btn {{selectedAthleteIds.length === 0 ? 'reg-tool-btn-on' : ''}}" bindtap="onClearAthletes" hover-class="tap-active">清空选择</view>
+            <text class="reg-tool-count">符合条件 {{eligibleAthletes.length}} 人</text>
           </view>
-          <view class="athlete-check {{selectedAthleteIds.indexOf(item.id) >= 0 ? 'athlete-check-on' : ''}}">{{selectedAthleteIds.indexOf(item.id) >= 0 ? '✓' : ''}}</view>
-        </view>
-        <view wx:if="{{eligibleAthletes.length === 0}}" class="empty compact-empty">
-          <view class="empty-icon">运</view>
-          <view class="empty-title">暂无符合条件的运动员</view>
-          <view class="empty-desc">请先到「我的 → 队伍管理」添加运动员</view>
-        </view>
+          <view
+            class="athlete {{selectedAthleteIds.indexOf(item.id) >= 0 ? 'athlete-active' : ''}} {{item.disabled ? 'athlete-disabled' : ''}}"
+            wx:for="{{eligibleAthletes}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onToggleAthlete"
+            hover-class="tap-active"
+          >
+            <view class="athlete-check {{selectedAthleteIds.indexOf(item.id) >= 0 ? 'athlete-check-on' : ''}}">{{selectedAthleteIds.indexOf(item.id) >= 0 ? '✓' : ''}}</view>
+            <image wx:if="{{item.avatarUrl}}" class="athlete-avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+            <view wx:else class="athlete-avatar">{{item.name[0]}}</view>
+            <view class="athlete-main">
+              <view class="athlete-name">{{item.name}}</view>
+              <view class="athlete-meta">{{item.gender === 'male' ? '男' : '女'}}</view>
+            </view>
+            <view wx:if="{{item.disabled && item.lockReason}}" class="athlete-lock">{{item.lockReason}}</view>
+          </view>
+          <view wx:if="{{eligibleAthletes.length === 0}}" class="empty compact-empty">
+            <view class="empty-icon">运</view>
+            <view class="empty-title">暂无符合条件的运动员</view>
+            <view class="empty-desc">请先到「我的 → 队伍管理」添加运动员</view>
+          </view>
+        </block>
       </view>
 
       <view class="reg-step-actions">
-        <button class="btn btn-outline grow" bindtap="onBackToCatalog">上一步</button>
-        <button class="btn btn-primary grow" bindtap="onConfirmAthletes" disabled="{{!selectedAthleteIds.length}}">确定{{selectedAthleteIds.length ? '（' + selectedAthleteIds.length + '）' : ''}}</button>
+        <button class="btn btn-outline grow" bindtap="onBackToCatalog">返回</button>
+        <button class="btn btn-primary grow" bindtap="onConfirmAthletes" disabled="{{!selectedAthleteIds.length}}">{{activeIsIndividual && selectedAthleteIds.length > 1 ? '确认添加 ' + selectedAthleteIds.length + ' 人（每人一条报名）' : '确认添加'}}</button>
       </view>
     </view>
 
@@ -268,6 +321,46 @@
     <view class="qr-tip">长按识别二维码加入群聊</view>
     <view class="panel-footer">
       <button class="btn btn-primary btn-block" bindtap="onCloseWechat">我知道了</button>
+    </view>
+  </view>
+</view>
+
+<!-- 责任书签署弹窗（对齐 Web 端 LiabilityAgreementDialog） -->
+<view class="panel-mask" wx:if="{{showAgreement}}" bindtap="closeAgreement">
+  <view class="panel agreement-panel" catchtap="noop">
+    <view class="panel-handle"></view>
+    <view class="panel-header">
+      <view class="panel-title">{{agreementTitle}}</view>
+      <view class="panel-close" bindtap="closeAgreement">×</view>
+    </view>
+    <view class="panel-sub">{{agreementSubtitle || '自愿参赛安全承诺责任书'}}</view>
+    <scroll-view class="panel-list agreement-list" scroll-y>
+      <view class="agreement-intro">{{agreementIntro}}</view>
+      <view class="agreement-clause" wx:for="{{agreementClauses}}" wx:key="no">
+        <text class="agreement-clause-no">{{item.no}}、</text><text class="agreement-clause-text">{{item.text}}</text>
+      </view>
+      <view class="agreement-conclusion">{{agreementConclusion}}</view>
+
+      <view class="agreement-form">
+        <view class="field">
+          <text class="field-label"><text class="required">*</text>签署人姓名</text>
+          <input class="input" placeholder="请输入领队/教练姓名" value="{{signerName}}" bindinput="onSignerNameInput" />
+        </view>
+        <view class="field">
+          <text class="field-label">签署人身份</text>
+          <picker mode="selector" range="{{signerRoleOptions}}" range-key="label" bindchange="onSignerRoleChange">
+            <view class="picker">{{signerRole === 'leader' ? '领队' : (signerRole === 'coach' ? '教练' : '单位负责人')}} <text class="picker-arrow">⌄</text></view>
+          </picker>
+        </view>
+        <view class="agreement-check" bindtap="onAgreementCheck" hover-class="tap-active">
+          <view class="agreement-checkbox {{agreementChecked ? 'agreement-checkbox-on' : ''}}">{{agreementChecked ? '✓' : ''}}</view>
+          <text class="agreement-check-text">我已认真阅读并同意以上全部条款</text>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="panel-footer">
+      <button class="btn btn-secondary" bindtap="closeAgreement">取消</button>
+      <button class="btn btn-primary" bindtap="submitAgreement" disabled="{{signing || !agreementChecked}}">{{signing ? '签署中...' : '确认签署'}}</button>
     </view>
   </view>
 </view>

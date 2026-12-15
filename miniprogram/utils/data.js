@@ -162,6 +162,29 @@ function listAgreements(clubId, competitionId, teamProfileId) {
   return select(TABLES.liability_agreements, '*', filters);
 }
 
+/**
+ * 签署责任书（一队一签，对齐 Web 端 liabilityAgreementStore.sign）。
+ * 写入走通用 insert；若并发撞唯一约束，由调用方回读已有记录兜底。
+ */
+function signAgreement(input) {
+  return api.request('/data/' + TABLES.liability_agreements + '/query', {
+    method: 'POST',
+    data: {
+      action: 'insert',
+      payload: [{
+        club_id: input.clubId,
+        competition_id: input.competitionId,
+        team_profile_id: input.teamProfileId,
+        signer_name: input.signerName,
+        signer_role: input.signerRole,
+        agreement_version: input.agreementVersion,
+        signed_at: input.signedAt,
+      }],
+      single: true,
+    },
+  });
+}
+
 /** 报名草稿（云端草稿） */
 function getDraft(clubId, competitionId, teamProfileId) {
   return select(TABLES.registration_drafts, '*', [
@@ -221,6 +244,7 @@ module.exports = {
   listLimitConfigs: listLimitConfigs,
   listTeamEventLimits: listTeamEventLimits,
   listAgreements: listAgreements,
+  signAgreement: signAgreement,
   getDraft: getDraft,
   saveDraft: saveDraft,
   getWechatConfig: getWechatConfig,

@@ -529,3 +529,331 @@
   font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
 }
+
+/* ===== 对齐 Web 端顶部信息区 ===== */
+.reg-statbar {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 0 4rpx var(--wb-space-xs);
+}
+
+.reg-stat-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: var(--wb-accent);
+  flex-shrink: 0;
+}
+
+.reg-stat-text {
+  font-size: var(--wb-fs-micro);
+  color: var(--muted-foreground);
+}
+
+.reg-stat-sep {
+  font-size: var(--wb-fs-micro);
+  color: var(--muted-foreground);
+}
+
+/* 通用信息条 */
+.reg-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 20rpx var(--wb-space-sm);
+  margin-bottom: var(--wb-space-xs);
+  border: 2rpx solid transparent;
+  border-radius: var(--wb-radius-lg);
+}
+
+.reg-notice-icon {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: var(--wb-fs-caption);
+  font-weight: 700;
+}
+
+.reg-notice-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.reg-notice-title {
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.reg-notice-sub,
+.reg-notice-inline,
+.reg-notice-right {
+  font-size: var(--wb-fs-micro);
+  line-height: 1.5;
+}
+
+.reg-notice-action {
+  flex-shrink: 0;
+  padding: 10rpx 22rpx;
+  border-radius: var(--wb-radius-pill);
+  font-size: var(--wb-fs-micro);
+  font-weight: 700;
+}
+
+.reg-notice-right {
+  flex-shrink: 0;
+  opacity: 0.8;
+  align-self: center;
+}
+
+/* 成功（责任书已签） */
+.reg-notice-success {
+  background: var(--success-bg);
+  border-color: var(--wb-success-soft);
+  color: var(--success-fg);
+}
+.reg-notice-success .reg-notice-icon { background: var(--wb-success-soft); }
+
+/* 警示（未签 / 无运动员） */
+.reg-notice-warning {
+  background: var(--warning-bg);
+  border-color: var(--wb-warning-soft);
+  color: var(--warning-fg);
+}
+.reg-notice-warning .reg-notice-icon { background: var(--wb-warning-soft); }
+.reg-notice-warning .reg-notice-action {
+  background: var(--wb-warning-soft);
+  color: var(--warning-fg);
+}
+
+/* 限报规则（紫） */
+.reg-notice-violet {
+  background: var(--violet-bg);
+  border-color: var(--violet-bg);
+  color: var(--violet-fg);
+}
+.reg-notice-violet .reg-notice-icon { background: var(--violet-fg); color: #ffffff; }
+
+/* 截止倒计时：按紧急程度着色 */
+.reg-notice-safe {
+  background: var(--primary-soft);
+  border-color: var(--wb-primary-soft-strong);
+  color: var(--primary-strong);
+}
+.reg-notice-safe .reg-notice-icon { background: var(--wb-primary-soft-strong); }
+.reg-notice-warning-level {
+  background: var(--warning-bg);
+  border-color: var(--wb-warning-soft);
+  color: var(--warning-fg);
+}
+.reg-notice-warning-level .reg-notice-icon { background: var(--wb-warning-soft); }
+.reg-notice-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.reg-notice-danger .reg-notice-icon { background: var(--wb-danger-soft); }
+
+/* ===== 组别选择 Step3 对齐 Web 端 ===== */
+.reg-close {
+  flex-shrink: 0;
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--wb-fs-title);
+  color: var(--muted-foreground);
+}
+
+.reg-group-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.reg-group-card {
+  flex: 1 1 42%;
+  min-width: 40%;
+  padding: 22rpx 16rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  background: var(--card);
+  border: 2rpx solid var(--border);
+  border-radius: 20rpx;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.reg-group-card-active {
+  border-color: var(--wb-primary-soft-strong);
+  background: var(--primary-soft);
+}
+
+.reg-group-card-full {
+  opacity: 0.46;
+}
+
+.reg-group-name {
+  font-size: var(--wb-fs-body);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.reg-group-card-active .reg-group-name {
+  color: var(--primary-strong);
+}
+
+.reg-group-limit {
+  font-size: var(--wb-fs-micro);
+  color: var(--muted-foreground);
+}
+
+.reg-group-empty {
+  width: 100%;
+  padding: 24rpx 0;
+  text-align: center;
+  font-size: var(--wb-fs-caption);
+  color: var(--warning-fg);
+}
+
+.reg-athlete-tip {
+  margin-top: 6rpx;
+  font-size: var(--wb-fs-micro);
+  color: var(--success-fg);
+}
+
+.reg-group-hint {
+  padding: 40rpx var(--wb-space-sm);
+  text-align: center;
+  font-size: var(--wb-fs-caption);
+  color: var(--warning-fg);
+  background: var(--warning-bg);
+  border: 2rpx dashed var(--wb-warning-soft);
+  border-radius: var(--wb-radius-lg);
+}
+
+.reg-athlete-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+}
+
+.reg-tool-btn {
+  padding: 10rpx 24rpx;
+  border: 2rpx solid var(--wb-success-soft);
+  border-radius: var(--wb-radius-pill);
+  background: var(--success-bg);
+  color: var(--success-fg);
+  font-size: var(--wb-fs-micro);
+  font-weight: 600;
+}
+
+.reg-tool-btn-on {
+  border-color: var(--wb-primary-soft-strong);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.reg-tool-count {
+  font-size: var(--wb-fs-micro);
+  color: var(--muted-foreground);
+}
+
+.athlete-avatar-img {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--muted);
+  border: 2rpx solid var(--border);
+}
+
+.athlete-lock {
+  flex-shrink: 0;
+  max-width: 220rpx;
+  font-size: var(--wb-fs-micro);
+  color: var(--muted-foreground);
+  text-align: right;
+  line-height: 1.4;
+}
+
+/* ===== 责任书签署弹窗 ===== */
+.agreement-panel {
+  max-height: 86vh;
+}
+
+.agreement-list {
+  max-height: 56vh;
+}
+
+.agreement-intro {
+  font-size: var(--wb-fs-caption);
+  line-height: 1.8;
+  color: var(--foreground);
+  margin-bottom: 20rpx;
+}
+
+.agreement-clause {
+  font-size: var(--wb-fs-caption);
+  line-height: 1.8;
+  color: var(--foreground);
+  margin-bottom: 16rpx;
+}
+
+.agreement-clause-no {
+  font-weight: 700;
+}
+
+.agreement-conclusion {
+  font-size: var(--wb-fs-caption);
+  line-height: 1.8;
+  color: var(--foreground);
+  margin: 20rpx 0;
+}
+
+.agreement-form {
+  margin-top: 24rpx;
+  padding-top: 24rpx;
+  border-top: 2rpx solid var(--border);
+}
+
+.agreement-check {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  min-height: 88rpx;
+  margin-top: 8rpx;
+}
+
+.agreement-checkbox {
+  width: 40rpx;
+  height: 40rpx;
+  border: 2rpx solid var(--border-strong);
+  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--primary-strong);
+  font-size: var(--wb-fs-caption);
+  font-weight: 700;
+}
+
+.agreement-checkbox-on {
+  border-color: var(--wb-primary-soft-strong);
+  background: var(--primary-soft);
+}
+
+.agreement-check-text {
+  font-size: var(--wb-fs-caption);
+  color: var(--foreground);
+}
