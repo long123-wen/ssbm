@@ -14,7 +14,6 @@ Page({
     teams: [],
     athleteCount: 0,
     loading: true,
-    themeDark: false,
     /** 修改密码弹层 */
     pwdOpen: false,
     pwdCurrent: '',
@@ -29,7 +28,6 @@ Page({
   },
 
   onShow: function () {
-    this.setData({ themeDark: store.state.themeClass === 'theme-dark' });
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
@@ -77,12 +75,6 @@ Page({
 
   onGoScorecards: function () {
     wx.navigateTo({ url: '/pages/scorecards/scorecards' });
-  },
-
-  /** 深浅主题切换 */
-  onToggleTheme: function () {
-    pageBehavior.methods.onToggleTheme.call(this);
-    this.setData({ themeDark: store.state.themeClass === 'theme-dark' });
   },
 
   /** 修改密码（从赛事页迁入） */

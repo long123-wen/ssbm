@@ -174,6 +174,8 @@
 .pf-icon-orange { background: var(--orange-bg); color: var(--orange-fg); }
 .pf-icon-violet { background: var(--violet-bg); color: var(--violet-fg); }
 .pf-icon-cyan { background: var(--cyan-bg); color: var(--cyan-fg); }
+.pf-icon-pink { background: var(--pink-bg); color: var(--pink-fg); }
+.pf-icon-danger { background: var(--danger-bg); color: var(--danger-fg); }
 
 .pf-grid-main {
   display: flex;
@@ -198,6 +200,10 @@
   color: var(--foreground);
 }
 
+.pf-grid-name-danger {
+  color: var(--destructive);
+}
+
 .pf-grid-desc {
   min-width: 0;
   overflow: hidden;
@@ -205,100 +211,6 @@
   white-space: nowrap;
   font-size: var(--wb-fs-micro);
   color: var(--muted-foreground);
-}
-
-.pf-settings {
-  overflow: hidden;
-  padding: 4rpx 26rpx;
-  background: var(--card);
-  border: 2rpx solid var(--border);
-  border-radius: 28rpx;
-  box-shadow: var(--shadow-sm);
-}
-
-.pf-setting {
-  display: flex;
-  align-items: center;
-  gap: 18rpx;
-  padding: var(--wb-space-sm) 0;
-  border-bottom: 2rpx solid var(--border);
-}
-
-.pf-setting:last-child {
-  border-bottom: none;
-}
-
-.pf-setting-icon {
-  width: 58rpx;
-  height: 58rpx;
-  border-radius: 18rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--wb-fs-caption);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.pf-icon-theme { background: var(--violet-bg); color: var(--violet-fg); }
-.pf-icon-pwd { background: var(--pink-bg); color: var(--pink-fg); }
-.pf-icon-out { background: var(--danger-bg); color: var(--danger-fg); }
-
-.pf-setting-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.pf-setting-name {
-  font-size: var(--wb-fs-body);
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.pf-setting-desc {
-  margin-top: 5rpx;
-  font-size: var(--wb-fs-micro);
-  color: var(--muted-foreground);
-  line-height: 1.45;
-}
-
-.pf-setting-danger .pf-setting-name {
-  color: var(--destructive);
-}
-
-.pf-setting-arrow {
-  font-size: var(--wb-fs-icon);
-  line-height: 1;
-  color: var(--muted-foreground);
-  opacity: 0.5;
-  flex-shrink: 0;
-}
-
-.pf-switch {
-  width: 82rpx;
-  height: 46rpx;
-  padding: 4rpx;
-  border-radius: var(--wb-radius-pill);
-  background: var(--border-strong);
-  flex-shrink: 0;
-  transition: background-color 180ms ease;
-}
-
-.pf-switch-on {
-  background: var(--primary);
-}
-
-.pf-switch-knob {
-  width: 38rpx;
-  height: 38rpx;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 2rpx 6rpx rgba(15, 23, 42, 0.18);
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.pf-switch-on .pf-switch-knob {
-  transform: translateX(36rpx);
 }
 
 .pf-security-tip {

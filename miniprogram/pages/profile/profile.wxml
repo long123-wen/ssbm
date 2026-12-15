@@ -61,35 +61,27 @@
 
     <view class="section-heading">
       <view>
-        <view class="section-title">偏好与账号</view>
-        <view class="section-desc">管理显示方式与登录安全</view>
+        <view class="section-title">账号管理</view>
+        <view class="section-desc">管理密码与登录状态</view>
       </view>
     </view>
 
-    <view class="pf-settings">
-      <view class="pf-setting" bindtap="onToggleTheme" hover-class="tap-active">
-        <view class="pf-setting-icon pf-icon-theme">◐</view>
-        <view class="pf-setting-main">
-          <view class="pf-setting-name">深色模式</view>
-          <view class="pf-setting-desc">{{themeDark ? '已开启，适合夜间使用' : '未开启，使用浅色界面'}}</view>
+    <view class="pf-grid">
+      <view class="pf-grid-item" bindtap="onChangePassword" hover-class="tap-active">
+        <view class="pf-icon pf-icon-pink">钥</view>
+        <view class="pf-grid-main">
+          <view class="pf-grid-name">修改密码</view>
+          <view class="pf-grid-desc">定期更新密码，保护账号安全</view>
         </view>
-        <view class="pf-switch {{themeDark ? 'pf-switch-on' : ''}}"><view class="pf-switch-knob"></view></view>
+        <view class="pf-grid-arrow">›</view>
       </view>
-      <view class="pf-setting" bindtap="onChangePassword" hover-class="tap-active">
-        <view class="pf-setting-icon pf-icon-pwd">钥</view>
-        <view class="pf-setting-main">
-          <view class="pf-setting-name">修改密码</view>
-          <view class="pf-setting-desc">定期更新密码，保护账号安全</view>
+      <view class="pf-grid-item" bindtap="onLogout" hover-class="tap-active">
+        <view class="pf-icon pf-icon-danger">退</view>
+        <view class="pf-grid-main">
+          <view class="pf-grid-name pf-grid-name-danger">退出登录</view>
+          <view class="pf-grid-desc">清除本机登录状态</view>
         </view>
-        <view class="pf-setting-arrow">›</view>
-      </view>
-      <view class="pf-setting pf-setting-danger" bindtap="onLogout" hover-class="tap-active">
-        <view class="pf-setting-icon pf-icon-out">退</view>
-        <view class="pf-setting-main">
-          <view class="pf-setting-name">退出登录</view>
-          <view class="pf-setting-desc">清除本机登录状态</view>
-        </view>
-        <view class="pf-setting-arrow">›</view>
+        <view class="pf-grid-arrow">›</view>
       </view>
     </view>
 
