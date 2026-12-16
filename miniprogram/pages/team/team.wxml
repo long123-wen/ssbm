@@ -104,7 +104,7 @@
         </view>
 
         <view class="person-row" wx:for="{{athletes}}" wx:key="id">
-          <image wx:if="{{item.avatarUrl}}" class="person-avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <image wx:if="{{item.avatarUrl && !item.avatarFailed}}" class="person-avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAvatarError" />
           <view wx:else class="person-avatar">{{item.name[0]}}</view>
           <view class="person-main">
             <view class="person-name">{{item.name}}</view>

@@ -173,6 +173,7 @@ Page({
       const athletes = (res[0].data || []).map((a) => Object.assign({}, a, {
         avatarUrl: api.mediaUrl(a.avatar_url),
         idCardPhotoUrl: api.mediaUrl(a.id_card_photo),
+        avatarFailed: false,
       }));
       this.setData({
         athletes: athletes,
@@ -180,6 +181,16 @@ Page({
         leaders: res[2].data || [],
       });
     });
+  },
+
+  /** 头像加载失败时回退到姓名首字，避免出现空白圆 */
+  onAvatarError: function (e) {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    const athletes = (this.data.athletes || []).map((a) =>
+      a.id === id ? Object.assign({}, a, { avatarFailed: true, avatarUrl: '' }) : a
+    );
+    this.setData({ athletes: athletes });
   },
 
   onTeamSelect: function (e) {

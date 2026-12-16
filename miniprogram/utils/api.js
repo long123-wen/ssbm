@@ -444,11 +444,11 @@ function mediaUrl(urlOrPath) {
   // 统一成 /api/storage/athlete-avatars/object/<key> 结构（后端 objectKey 要求 object 段）
   pathOnly = pathOnly.replace(/^athlete-avatars\/object\//, '');
   pathOnly = pathOnly.replace(/^athlete-avatars\//, '');
-  const base = currentBaseUrl();
-  const viaProxy = base === PROXY_BASE_URL;
+  // 图片必须走真实后端域名：WorkBuddy 代理只转发 data/auth，/api/storage/* 会返回 404 HTML，
+  // 导致 <image> 静默失败变成空白圆。项目域名已备案并加入微信白名单，因此固定用首选直连域名。
+  const base = CANDIDATE_BASE_URLS[0];
   const token = getToken();
   const params = [];
-  if (viaProxy) params.push('sharecode=' + PROXY_SHARE_CODE);
   if (token) params.push('token=' + encodeURIComponent(token));
   return base + '/api/storage/athlete-avatars/object/' + pathOnly + (params.length ? '?' + params.join('&') : '');
 }
