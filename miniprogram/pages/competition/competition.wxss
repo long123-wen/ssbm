@@ -298,15 +298,17 @@
 
 .ev-card-main {
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   gap: var(--wb-space-sm);
   padding: var(--wb-space-sm) var(--wb-space-sm) var(--wb-space-xs);
 }
 
 .ev-cover {
+  position: relative;
   width: 104rpx;
-  min-height: 104rpx;
-  border-radius: 26rpx;
+  height: 104rpx;
+  align-self: flex-start;
+  border-radius: 18rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -317,8 +319,11 @@
 }
 
 .ev-cover-img {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
-  height: 104rpx;
+  height: 100%;
   display: block;
 }
 
