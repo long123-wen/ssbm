@@ -1,6 +1,7 @@
 .login-page {
   min-height: 100vh;
-  background: var(--background);
+  /* 与赛事页 hero 同一套浅薄荷绿，向下柔和过渡到白底，保证全站色调统一 */
+  background: linear-gradient(180deg, var(--hero-from) 0%, var(--hero-to) 32%, var(--background) 74%);
 }
 
 /* 整体垂直居中：品牌区 + 表单卡作为一个整体居中，不再顶到屏幕上沿 */
@@ -23,22 +24,23 @@
   margin-bottom: var(--wb-space-lg);
 }
 
-/* 品牌标识：浅色画布上必须有明确底色，否则图形几乎不可见 */
+/* 品牌标识：与赛事页 hero 同款「浅底 + 深绿线条」，保持全站视觉语言一致 */
 .login-logo {
   width: 96rpx;
   height: 96rpx;
   border-radius: 28rpx;
   margin-bottom: var(--wb-space-sm);
-  background: linear-gradient(135deg, var(--wb-primary) 0%, var(--wb-primary-pressed) 100%);
-  box-shadow: 0 12rpx 26rpx rgba(26, 132, 118, 0.22);
+  background: rgba(255, 255, 255, 0.72);
+  border: 2rpx solid var(--wb-primary-soft-strong);
+  box-shadow: 0 8rpx 20rpx rgba(24, 51, 43, 0.06);
 }
 
 .login-logo .brand-mark {
-  border-color: var(--wb-on-primary);
+  border-color: var(--wb-primary);
 }
 
 .login-logo .brand-cross {
-  background: var(--wb-on-primary);
+  background: var(--wb-primary);
 }
 
 .login-brand-title {
