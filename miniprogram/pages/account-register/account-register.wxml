@@ -64,7 +64,7 @@
             confirm-type="next"
           />
           <view class="pwd-toggle" bindtap="togglePassword">
-            <text class="pwd-eye {{showPassword ? 'eye-off' : ''}}"></text>
+            <image class="pwd-eye" src="{{showPassword ? '/assets/icons/eye-off.png' : '/assets/icons/eye.png'}}" mode="aspectFit" />
           </view>
         </view>
       </view>

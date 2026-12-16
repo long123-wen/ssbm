@@ -129,36 +129,9 @@
 }
 
 .pwd-eye {
-  position: relative;
   display: block;
-  width: 34rpx;
-  height: 22rpx;
-  border: 3rpx solid var(--muted-foreground);
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-}
-
-.pwd-eye::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 8rpx;
-  height: 8rpx;
-  margin: -4rpx 0 0 -4rpx;
-  border-radius: 50%;
-  background: var(--muted-foreground);
-}
-
-.eye-off::before {
-  content: "";
-  position: absolute;
-  left: -6rpx;
-  top: 50%;
-  width: 46rpx;
-  height: 3rpx;
-  border-radius: 3rpx;
-  background: var(--muted-foreground);
-  transform: rotate(-42deg);
+  width: 44rpx;
+  height: 44rpx;
 }
 
 .error-box {

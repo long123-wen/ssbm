@@ -47,7 +47,7 @@
             <view class="login-input-icon">密</view>
             <input class="input login-input pass-input" placeholder="请输入密码" password="{{!showPass}}" value="{{password}}" bindinput="onPasswordInput" confirm-type="done" bindconfirm="onLogin" />
             <view class="pass-toggle" bindtap="togglePass">
-              <text class="pass-eye {{showPass ? 'eye-off' : ''}}"></text>
+              <image class="pass-eye" src="{{showPass ? '/assets/icons/eye-off.png' : '/assets/icons/eye.png'}}" mode="aspectFit" />
             </view>
           </view>
         </view>
