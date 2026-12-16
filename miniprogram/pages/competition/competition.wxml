@@ -97,7 +97,7 @@
             <view wx:if="{{item.subtitle}}" class="ev-subtitle">{{item.subtitle}}</view>
             <view class="ev-meta">
               <view class="ev-meta-row">
-                <text class="ev-meta-label">报名</text>
+                <text class="ev-meta-label">报名截止</text>
                 <text class="ev-meta-value {{item.canRegister ? 'ev-meta-hot' : ''}}">{{item.regText || '—'}}</text>
               </view>
               <view class="ev-meta-row">

@@ -425,9 +425,10 @@
 }
 
 .ev-meta-label {
-  width: 52rpx;
+  width: 104rpx;
   flex-shrink: 0;
   color: var(--muted-foreground);
+  white-space: nowrap;
 }
 
 .ev-meta-value {

@@ -277,6 +277,18 @@ function login(username, password) {
   });
 }
 
+/** 注册参赛单位账号（与 Web 端 clubStore.create 同语义：公开 insert clubs） */
+function registerClub(payload) {
+  return request('/data/clubs/query', {
+    method: 'POST',
+    data: {
+      action: 'insert',
+      payload: [payload],
+      single: true,
+    },
+  });
+}
+
 /** 修改俱乐部账号密码（需原密码） */
 function changePassword(currentPassword, newPassword, confirmPassword) {
   return request('/auth/club/change-password', {
@@ -516,6 +528,7 @@ module.exports = {
   uploadImage: uploadImage,
   query: query,
   login: login,
+  registerClub: registerClub,
   changePassword: changePassword,
   logout: logout,
   uploadFile: uploadFile,

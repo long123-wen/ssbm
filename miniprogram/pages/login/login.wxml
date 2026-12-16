@@ -69,7 +69,7 @@
 
       <view class="login-foot">
         <text class="login-foot-text">还没有账号？</text>
-        <text class="login-foot-link" bindtap="onToRegister">联系管理员开通</text>
+        <text class="login-foot-link" bindtap="onToRegister">立即注册</text>
       </view>
     </view>
     <view class="login-safe">账号仅用于赛事报名与队伍管理，请妥善保管</view>

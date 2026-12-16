@@ -1,0 +1,102 @@
+<view class="reg-page {{themeClass}}">
+  <view class="reg-hero">
+    <view class="reg-hero-deco reg-deco-a"></view>
+    <view class="reg-hero-deco reg-deco-b"></view>
+    <view class="reg-hero-inner">
+      <view class="reg-mark">注</view>
+      <view class="reg-title">注册参赛单位账号</view>
+      <view class="reg-sub">填写信息，完成注册后可在线报名参赛</view>
+    </view>
+  </view>
+
+  <view class="reg-wrap">
+    <view class="reg-card">
+      <view class="reg-required">带 <text class="required-star">*</text> 为必填项</view>
+
+      <view class="field">
+        <text class="label">参赛单位名称 <text class="required-star">*</text></text>
+        <input
+          class="input"
+          placeholder="完整名称，将作为登录账号"
+          value="{{clubName}}"
+          data-key="clubName"
+          bindinput="onFieldInput"
+          confirm-type="next"
+        />
+        <view class="field-hint">登录时使用「参赛单位名称 + 密码」</view>
+      </view>
+
+      <view class="field">
+        <text class="label">联系人姓名 <text class="required-star">*</text></text>
+        <input
+          class="input"
+          placeholder="领队或负责人"
+          value="{{contactName}}"
+          data-key="contactName"
+          bindinput="onFieldInput"
+          confirm-type="next"
+        />
+      </view>
+
+      <view class="field">
+        <text class="label">联系电话 <text class="required-star">*</text></text>
+        <input
+          class="input"
+          type="number"
+          placeholder="手机号码"
+          value="{{phone}}"
+          data-key="phone"
+          bindinput="onFieldInput"
+          confirm-type="next"
+        />
+      </view>
+
+      <view class="field">
+        <text class="label">登录密码 <text class="required-star">*</text></text>
+        <view class="pwd-wrap">
+          <input
+            class="input pwd-input"
+            password="{{!showPassword}}"
+            placeholder="至少6位"
+            value="{{password}}"
+            data-key="password"
+            bindinput="onFieldInput"
+            confirm-type="next"
+          />
+          <view class="pwd-toggle" bindtap="togglePassword">
+            <text class="pwd-eye {{showPassword ? 'eye-off' : ''}}"></text>
+          </view>
+        </view>
+      </view>
+
+      <view class="field">
+        <text class="label">确认密码 <text class="required-star">*</text></text>
+        <input
+          class="input"
+          password="{{!showPassword}}"
+          placeholder="再次输入密码"
+          value="{{confirmPassword}}"
+          data-key="confirmPassword"
+          bindinput="onFieldInput"
+          confirm-type="done"
+          bindconfirm="onRegister"
+        />
+      </view>
+
+      <view wx:if="{{error}}" class="error-box">
+        <text class="error-icon">!</text>
+        <text class="error-text">{{error}}</text>
+      </view>
+
+      <button class="btn btn-primary btn-lg btn-block reg-submit" bindtap="onRegister" disabled="{{loading}}">
+        {{loading ? '注册中...' : '完成注册'}}
+      </button>
+
+      <view class="reg-foot">
+        <text class="reg-foot-text">已有账号？</text>
+        <text class="reg-foot-link" bindtap="onToLogin">立即登录</text>
+      </view>
+    </view>
+    <view class="reg-safe">账号仅用于赛事报名与队伍管理，请妥善保管</view>
+  </view>
+</view>
