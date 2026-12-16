@@ -313,6 +313,13 @@
   flex-shrink: 0;
   background: linear-gradient(145deg, var(--hero-from), var(--hero-to));
   box-shadow: 0 10rpx 22rpx rgba(15, 118, 110, 0.2);
+  overflow: hidden;
+}
+
+.ev-cover-img {
+  width: 100%;
+  height: 104rpx;
+  display: block;
 }
 
 .ev-cover-mark {

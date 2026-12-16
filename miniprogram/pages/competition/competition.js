@@ -73,6 +73,7 @@ Page({
           name: c.name,
           subtitle: c.subtitle || '',
           venue: c.venue || '',
+          logoUrl: api.mediaUrl(c.logo_url || ''),
           statusLabel: st.label,
           statusCls: st.cls,
           canRegister: status === 'open',

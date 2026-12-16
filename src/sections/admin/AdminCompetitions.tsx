@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
-import { Plus, Edit2, Trash2, Calendar, MapPin, Clock, QrCode, Download, Copy } from 'lucide-react';
+import { Plus, Edit2, Trash2, Calendar, MapPin, Clock, QrCode, Download, Copy, ImagePlus, X, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { competitionStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
+import { compressImageFile } from '@/lib/imageCompress';
 import { formatDeadlineValue, toDatetimeLocalValue, getCompetitionDisplayStatus } from '@/lib/deadline';
 import { buildRegistrationUrl } from '@/lib/registrationLink';
 import type { Competition, RegistrationStatus } from '@/types';
@@ -25,7 +27,7 @@ const statusMap: Record<RegistrationStatus, { label: string; color: string }> = 
 
 const emptyForm: Omit<Competition, 'id' | 'createdAt' | 'updatedAt'> = {
   name: '', subtitle: '', venue: '', startDate: '', endDate: '',
-  registrationDeadline: '', status: 'draft', description: '',
+  registrationDeadline: '', status: 'draft', description: '', logoUrl: '',
 };
 
 export default function AdminCompetitions({ activeComp }: { activeComp?: Competition; }) {
@@ -38,6 +40,9 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
   const [qrComp, setQrComp] = useState<Competition | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [qrLoading, setQrLoading] = useState(false);
+  // 赛事图片上传
+  const [logoUploading, setLogoUploading] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   const load = () => competitionStore.getAll().then(setList);
   useEffect(() => { load(); }, []);
@@ -88,6 +93,32 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
     if (comp) { setEditId(comp.id); setForm({ ...comp, registrationDeadline: toDatetimeLocalValue(comp.registrationDeadline) }); }
     else { setEditId(null); setForm({ ...emptyForm }); }
     setOpen(true);
+  };
+
+  // 赛事图片上传：复用 athlete-avatars 存储桶，走 competition-logo/ 公开路径
+  const handleLogoUpload = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { toast.error('请选择图片文件'); return; }
+    setLogoUploading(true);
+    try {
+      const compressed = await compressImageFile(file, 640, 0.82);
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      // 已存在赛事用 compId 做文件名（覆盖旧图）；新建赛事用时间戳，保存时写入 logoUrl
+      const nameKey = editId || `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const fileName = `competition-logo/${nameKey}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from('athlete-avatars')
+        .upload(fileName, compressed, { upsert: true, contentType: compressed.type || 'image/jpeg' });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from('athlete-avatars').getPublicUrl(fileName);
+      setForm(prev => ({ ...prev, logoUrl: urlData.publicUrl }));
+      toast.success('赛事图片已上传');
+    } catch (err: any) {
+      toast.error('图片上传失败：' + (err?.message || '未知错误'));
+    } finally {
+      setLogoUploading(false);
+      if (logoInputRef.current) logoInputRef.current.value = '';
+    }
   };
 
   const handleSave = async () => {
@@ -143,6 +174,9 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
               <Card key={comp.id} className="bg-card border-0 shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between gap-4">
+                    {comp.logoUrl && (
+                      <img src={comp.logoUrl} alt="赛事图片" className="w-16 h-16 rounded-xl object-cover border border-border shrink-0" />
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold text-foreground text-base">{comp.name}</h3>
@@ -231,6 +265,38 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-1 gap-4">
+              <div>
+                <Label>赛事图片 / LOGO</Label>
+                <div className="mt-1 flex items-center gap-3">
+                  <div className="w-20 h-20 rounded-xl border border-border bg-muted flex items-center justify-center overflow-hidden shrink-0">
+                    {form.logoUrl ? (
+                      <img src={form.logoUrl} alt="赛事图片预览" className="w-full h-full object-cover" />
+                    ) : (
+                      <ImagePlus className="w-7 h-7 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                      className="hidden"
+                      onChange={e => void handleLogoUpload(e.target.files?.[0])}
+                    />
+                    <Button type="button" variant="outline" size="sm" disabled={logoUploading}
+                      onClick={() => logoInputRef.current?.click()} className="gap-1.5">
+                      {logoUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
+                      {logoUploading ? '上传中...' : (form.logoUrl ? '更换图片' : '上传图片')}
+                    </Button>
+                    {form.logoUrl && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => f('logoUrl', '')} className="gap-1.5 text-muted-foreground">
+                        <X className="w-3.5 h-3.5" />移除
+                      </Button>
+                    )}
+                    <p className="text-xs text-muted-foreground">建议方形图片，上传后显示在小程序赛事列表卡片上</p>
+                  </div>
+                </div>
+              </div>
               <div>
                 <Label>赛事名称 <span className="text-red-500">*</span></Label>
                 <Input className="mt-1" placeholder="如：2024年全国青少年跳绳锦标赛" value={form.name} onChange={e => f('name', e.target.value)} />

@@ -86,7 +86,8 @@
         <view class="ev-card-accent"></view>
         <view class="ev-card-main">
           <view class="ev-cover">
-            <view class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
+            <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" />
+            <view wx:else class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
           </view>
           <view class="ev-info">
             <view class="ev-title-row">

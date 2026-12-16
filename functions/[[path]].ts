@@ -225,10 +225,12 @@ async function storage(request: Request, env: Env, id: string, segments: string[
     // Athlete photos are private. We require a session and verify that the
     // owner segment of the object key equals the club owner (for club
     // sessions) or accept any admin. ID-card photos use idcard/<clubId>/...,
-    // so the owner segment is the second part. The WeChat group QR is a
-    // public notice and deliberately skipped from session checks.
+    // so the owner segment is the second part. The WeChat group QR and
+    // competition logos are public assets and deliberately skipped from
+    // session checks so unauthenticated visitors can see event covers.
     const pathOnly = key.slice(bucket.length + 1);
-    const isPublicNotice = pathOnly === 'wechat-group/qr.jpg';
+    const isPublicLogo = pathOnly.startsWith('competition-logo/');
+    const isPublicNotice = pathOnly === 'wechat-group/qr.jpg' || isPublicLogo;
     // 小程序 <image> 组件无法携带 Authorization 头，允许用 ?token= 传入会话；
     // withQueryToken 仅在无头且 token 合法时注入，之后仍是同一套会话与归属校验。
     const authRequest = withQueryToken(request);
@@ -248,8 +250,8 @@ async function storage(request: Request, env: Env, id: string, segments: string[
     const headers = responseHeaders(request, env, id);
     object.writeHttpMetadata(headers);
     headers.set('Content-Type', object.httpMetadata?.contentType || headers.get('Content-Type') || 'application/octet-stream');
-    // QR notice may be cached briefly; athlete photos stay private.
-    headers.set('Cache-Control', isPublicNotice ? 'public, max-age=60' : 'private, max-age=300');
+    // Public logos/notices may be cached briefly; athlete photos stay private.
+    headers.set('Cache-Control', isPublicNotice ? 'public, max-age=300' : 'private, max-age=300');
     headers.set('X-Robots-Tag', 'noindex, nofollow');
     if (object.httpEtag) headers.set('ETag', object.httpEtag);
     return new Response(object.body, { status: 200, headers });
