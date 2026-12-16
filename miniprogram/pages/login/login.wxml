@@ -1,37 +1,17 @@
 <view class="login-page {{themeClass}}">
-  <view class="login-hero">
-    <view class="login-hero-grid"></view>
-    <view class="login-deco login-deco-a"></view>
-    <view class="login-deco login-deco-b"></view>
-    <view class="login-hero-inner">
+  <view class="login-main">
+    <view class="login-brand">
       <view class="brand-logo login-logo">
         <view class="brand-mark">
           <view class="brand-cross cross-a"></view>
           <view class="brand-cross cross-b"></view>
         </view>
       </view>
-      <view class="login-hero-title">跳绳赛事报名</view>
-      <view class="login-hero-sub">队伍信息、在线报名、计分表，一站式完成</view>
-      <view class="login-features">
-        <view class="login-feature">队伍管理</view>
-        <view class="login-feature-dot"></view>
-        <view class="login-feature">在线报名</view>
-        <view class="login-feature-dot"></view>
-        <view class="login-feature">计分表导出</view>
-      </view>
+      <view class="login-brand-title">跳绳赛事报名</view>
+      <view class="login-brand-sub">队伍账号登录</view>
     </view>
-  </view>
 
-  <view class="login-wrap">
     <view class="login-card">
-      <view class="login-card-head">
-        <view>
-          <view class="login-title">队伍账号登录</view>
-          <view class="login-sub">使用赛事管理方提供的队伍账号登录</view>
-        </view>
-        <view class="login-card-icon">队</view>
-      </view>
-
       <view class="login-form">
         <view class="field">
           <text class="label">登录账号</text>
@@ -72,6 +52,5 @@
         <text class="login-foot-link" bindtap="onToRegister">立即注册</text>
       </view>
     </view>
-    <view class="login-safe">账号仅用于赛事报名与队伍管理，请妥善保管</view>
   </view>
 </view>
