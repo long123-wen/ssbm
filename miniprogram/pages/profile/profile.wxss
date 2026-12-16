@@ -6,7 +6,7 @@
 .pf-hero {
   position: relative;
   overflow: hidden;
-  padding: var(--wb-space-md) var(--wb-space-md) 72rpx;
+  padding: var(--wb-space-md) var(--wb-space-md) 64rpx;
   background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
   border-radius: 0 0 var(--wb-radius-lg) var(--wb-radius-lg);
   color: var(--wb-on-hero);
@@ -47,15 +47,6 @@
 .pf-hero-inner {
   position: relative;
   z-index: 2;
-}
-
-.pf-eyebrow {
-  margin-bottom: var(--wb-space-sm);
-  font-size: var(--wb-fs-micro);
-  font-weight: 600;
-  letter-spacing: 4rpx;
-  color: var(--wb-primary);
-  opacity: 0.78;
 }
 
 .pf-user {
@@ -143,7 +134,7 @@
   display: flex;
   align-items: center;
   gap: var(--wb-space-xs);
-  min-height: 112rpx;
+  min-height: 96rpx;
   padding: var(--wb-space-xs) var(--wb-space-sm);
   border-bottom: 2rpx solid var(--border);
   transition: background-color 160ms ease;
@@ -177,14 +168,6 @@
 .pf-icon-pink { background: var(--pink-bg); color: var(--pink-fg); }
 .pf-icon-danger { background: var(--danger-bg); color: var(--danger-fg); }
 
-.pf-grid-main {
-  display: flex;
-  align-items: baseline;
-  gap: var(--wb-space-xs);
-  flex: 1;
-  min-width: 0;
-}
-
 .pf-grid-arrow {
   font-size: var(--wb-fs-icon);
   line-height: 1;
@@ -194,7 +177,8 @@
 }
 
 .pf-grid-name {
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
   font-size: var(--wb-fs-body);
   font-weight: 600;
   color: var(--foreground);
@@ -202,66 +186,6 @@
 
 .pf-grid-name-danger {
   color: var(--destructive);
-}
-
-.pf-grid-desc {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--wb-fs-micro);
-  color: var(--muted-foreground);
-}
-
-.pf-security-tip {
-  display: flex;
-  align-items: flex-start;
-  gap: 18rpx;
-  margin-top: 24rpx;
-  padding: var(--wb-space-sm);
-  border: 2rpx dashed var(--border-strong);
-  border-radius: 22rpx;
-  background: var(--surface-soft);
-}
-
-.pf-security-icon {
-  width: 52rpx;
-  height: 52rpx;
-  border-radius: var(--wb-radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: var(--success-bg);
-  color: var(--success-fg);
-  font-size: var(--wb-fs-caption);
-  font-weight: 700;
-}
-
-.pf-security-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.pf-security-title {
-  font-size: var(--wb-fs-caption);
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.pf-security-text {
-  margin-top: 6rpx;
-  font-size: var(--wb-fs-micro);
-  color: var(--muted-foreground);
-  line-height: 1.6;
-}
-
-.pf-version {
-  margin-top: 40rpx;
-  text-align: center;
-  font-size: var(--wb-fs-micro);
-  color: var(--muted-foreground);
-  opacity: 0.62;
 }
 
 .pf-pwd-modal {
