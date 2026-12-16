@@ -1,7 +1,7 @@
 import type { DataQueryRequest, Env, QueryFilter, Row, SessionPrincipal } from './types';
 import { HttpError } from './http';
 import { stripSecrets } from './auth';
-import { collectAthleteAvatarKeys, deleteR2ByKey, deleteR2ByKeys } from './r2';
+import { collectAthletePhotoKeys, deleteR2ByKeys } from './r2';
 
 type WaitUntil = (promise: Promise<unknown>) => void;
 
@@ -432,15 +432,32 @@ async function updateRows(env: Env, config: TableConfig & { name: TableName }, b
 async function collectAthleteAvatarKeysBeforeDelete(env: Env, config: TableConfig & { name: TableName }, filterClauses: string[], filterValues: unknown[]): Promise<string[]> {
   if (config.name !== 'competitions' && config.name !== 'clubs') return [];
   const fkColumn = config.name === 'competitions' ? 'competition_id' : 'club_id';
-  // 只关心有 avatar_url 的运动员；limit 上限取 MAX_ROWS * 5 防爆。
-  const sql = `SELECT avatar_url FROM athletes WHERE ${fkColumn} IN (SELECT id FROM ${config.name} WHERE ${filterClauses.join(' AND ')}) AND avatar_url IS NOT NULL LIMIT 5000`;
+  // 同时收集免冠照与身份证照；只取本桶内 key。limit 上限取 MAX_ROWS * 5 防爆。
+  const sql = `SELECT avatar_url, id_card_photo FROM athletes WHERE ${fkColumn} IN (SELECT id FROM ${config.name} WHERE ${filterClauses.join(' AND ')}) AND (avatar_url IS NOT NULL OR id_card_photo IS NOT NULL) LIMIT 5000`;
   try {
     const result = await env.REGISTRATION_DB.prepare(sql).bind(...filterValues).all<Row>();
-    return collectAthleteAvatarKeys(result.results || [], 'avatar_url');
+    return collectAthletePhotoKeys(result.results || []);
   } catch (err) {
-    console.warn(`[db] failed to collect athlete avatars for cascading delete (table=${config.name}):`, (err as Error)?.message || err);
+    console.warn(`[db] failed to collect athlete photos for cascading delete (table=${config.name}):`, (err as Error)?.message || err);
     return [];
   }
+}
+
+/**
+ * 过滤掉「删除后仍被其他运动员记录引用」的 R2 key。
+ *
+ * 背景（重要）：运动员照片在多赛事间通过「从往期导入」共享同一个 avatar_url。
+ * 如果删除 A 赛事的运动员记录时无条件删掉 R2 对象，B 赛事里引用同一张图的记录
+ * 就会立刻变成空图——这正是线上 54 名运动员头像集体丢失的原因。
+ * 因此删除前必须确认该 key 在全库已无任何引用。
+ */
+async function filterStillReferencedPhotoKeys(env: Env, keys: readonly string[]): Promise<string[]> {
+  if (!keys.length) return [];
+  const rows = await env.REGISTRATION_DB.prepare(
+    `SELECT avatar_url, id_card_photo FROM athletes WHERE avatar_url IS NOT NULL OR id_card_photo IS NOT NULL`,
+  ).all<Row>();
+  const stillUsed = new Set(collectAthletePhotoKeys(rows.results || []));
+  return keys.filter((key) => !stillUsed.has(key));
 }
 
 async function deleteRows(env: Env, config: TableConfig & { name: TableName }, body: DataQueryRequest, session: SessionPrincipal | null, waitUntil?: WaitUntil): Promise<unknown> {
@@ -476,12 +493,22 @@ async function deleteRows(env: Env, config: TableConfig & { name: TableName }, b
   const rows = (result.results || []).map(row => decodeRow(config, row));
 
   // 调度异步 R2 清理：不阻塞主请求，但确保在响应返回后执行。
+  // 关键保护：只删除「删除后全库已无引用」的图片 key。
+  // 照片在多赛事间通过「从往期导入」共享同一 URL，无条件删除会让其它赛事的记录变成空图。
   if (waitUntil && env.REGISTRATION_MEDIA) {
     if (config.name === 'athletes') {
-      const singleKey = collectAthleteAvatarKeys(rows, 'avatar_url')[0];
-      if (singleKey) waitUntil(deleteR2ByKey(env, singleKey));
+      const candidateKeys = collectAthletePhotoKeys(rows);
+      if (candidateKeys.length) {
+        waitUntil((async () => {
+          const removable = await filterStillReferencedPhotoKeys(env, candidateKeys);
+          if (removable.length) await deleteR2ByKeys(env, removable);
+        })());
+      }
     } else if (cascadingKeys.length > 0) {
-      waitUntil(deleteR2ByKeys(env, cascadingKeys));
+      waitUntil((async () => {
+        const removable = await filterStillReferencedPhotoKeys(env, cascadingKeys);
+        if (removable.length) await deleteR2ByKeys(env, removable);
+      })());
     }
   }
 

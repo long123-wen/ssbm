@@ -80,6 +80,27 @@ export function collectAthleteAvatarKeys<T>(rows: readonly T[], urlField: keyof 
 }
 
 /**
+ * 收集一个 row 列表中「免冠照 + 身份证照」两类 R2 key（去重）。
+ *
+ * 背景：运动员照片被拆成两个字段存放在同一个桶里：
+ *   - avatar_url     → athlete-avatars/{clubId}/xxx.jpg
+ *   - id_card_photo  → athlete-avatars/idcard/{clubId}/xxx.jpg
+ * 历史实现只清理 avatar_url，导致证件照成为永远删不掉的孤儿。
+ */
+export function collectAthletePhotoKeys<T>(rows: readonly T[]): string[] {
+  if (!Array.isArray(rows) || rows.length === 0) return [];
+  const keys = new Set<string>();
+  for (const row of rows) {
+    const record = row as Record<string, unknown>;
+    for (const field of ['avatar_url', 'id_card_photo'] as const) {
+      const key = parseAthleteAvatarKey(record?.[field] as string | null | undefined);
+      if (key) keys.add(key);
+    }
+  }
+  return Array.from(keys);
+}
+
+/**
  * 删除单个 R2 对象。失败仅 warn，不抛错（避免主请求因清理失败而失败）。
  */
 export async function deleteR2ByKey(env: Env, key: string): Promise<void> {
