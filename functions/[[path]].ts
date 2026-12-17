@@ -12,6 +12,8 @@ import {
   unpublishScorecardImport,
   getClubScorecardEntries,
   exportClubScorecardPdf,
+  getAdminScorecardEntries,
+  exportAdminScorecardPdf,
   adminManageRegistrations,
   getCurrentOrderBook,
   getOrderConfig,
@@ -432,6 +434,22 @@ export const onRequest: PagesFunction<Env> = async context => {
       const actor = await requireSession(request, env, ['admin']);
       const result = await importScorecardOrderBook(request, env, actor, id);
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+    }
+    if (segments[1] === 'admin' && segments[2] === 'scorecards' && segments[3] === 'entries' && segments.length === 4) {
+      if (request.method !== 'GET') throw new HttpError(405, 'Scorecard method is not allowed', 'METHOD_NOT_ALLOWED');
+      await requireSession(request, env, ['admin']);
+      const result = await getAdminScorecardEntries(request, env);
+      return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+    }
+    if (segments[1] === 'admin' && segments[2] === 'scorecards' && segments[3] === 'export-pdf' && segments.length === 4) {
+      if (request.method !== 'GET') throw new HttpError(405, 'Scorecard method is not allowed', 'METHOD_NOT_ALLOWED');
+      await requireSession(request, env, ['admin']);
+      const bytes = await exportAdminScorecardPdf(request, env);
+      const headers = responseHeaders(request, env, id);
+      headers.set('Content-Type', 'application/pdf');
+      headers.set('Content-Disposition', 'attachment; filename="scorecards.pdf"');
+      headers.set('X-Content-Type-Options', 'nosniff');
+      return new Response(bytes as BodyInit, { status: 200, headers });
     }
     if (segments[1] === 'club' && segments[2] === 'scorecards' && segments[3] === 'entries' && segments.length === 4) {
       if (request.method !== 'GET') throw new HttpError(405, 'Scorecard method is not allowed', 'METHOD_NOT_ALLOWED');

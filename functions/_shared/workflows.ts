@@ -1203,6 +1203,66 @@ export async function getClubScorecardEntries(request: Request, env: Env, actor:
   return { status: 200, data: { import: result.imported, entries: result.entries } };
 }
 
+/**
+ * 管理员端：按队伍查询计分表条目。
+ * 与俱乐部端的区别：不按 actor.userId 过滤 club_id（管理员可查看全部队伍），
+ * 但强制校验 team_profile_id 属于 competition_id，防止跨赛事数据泄露。
+ */
+export async function queryAdminScorecardEntries(
+  env: Env,
+  competitionId: string,
+  teamProfileId: string,
+  athleteName = '',
+): Promise<{ imported: Row | null; entries: Row[] }> {
+  // 归属校验：队伍必须属于该赛事，否则拒绝
+  const team = await env.REGISTRATION_DB.prepare(
+    'SELECT id FROM team_profiles WHERE id = ? AND competition_id = ? LIMIT 1',
+  ).bind(teamProfileId, competitionId).first<Row>();
+  if (!team) throw new HttpError(404, '该队伍不属于当前赛事', 'TEAM_NOT_IN_COMPETITION');
+
+  const imported = await env.REGISTRATION_DB.prepare(
+    `SELECT id, source_order_book_version, entry_count, imported_at
+     FROM scorecard_imports WHERE competition_id = ? AND is_current = 1 AND status = 'published' LIMIT 1`,
+  ).bind(competitionId).first<Row>();
+  if (!imported) return { imported: null, entries: [] };
+
+  const rows = await env.REGISTRATION_DB.prepare(
+    `SELECT id, competition_id, registration_id, team_profile_id, club_name, team_name, event_name, group_name, session_label, session_number, venue_number, athlete_names
+     FROM scorecard_entries
+     WHERE competition_id = ? AND team_profile_id = ? AND scorecard_import_id = ?
+     ORDER BY session_number ASC, venue_number ASC, id ASC`,
+  ).bind(competitionId, teamProfileId, imported.id).all<Row>();
+  const entries = (rows.results || []).map(row => ({ ...row, athlete_names: athleteNames(row.athlete_names) })).filter(row => {
+    if (!athleteName) return true;
+    return (row.athlete_names as string[]).some(name => name.includes(athleteName));
+  });
+  return { imported, entries };
+}
+
+export async function getAdminScorecardEntries(request: Request, env: Env): Promise<{ status: number; data: unknown }> {
+  const url = new URL(request.url);
+  const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId');
+  const teamProfileId = requiredId(url.searchParams.get('teamProfileId'), 'teamProfileId');
+  const athleteName = (url.searchParams.get('athleteName') || '').trim().slice(0, 64);
+  const result = await queryAdminScorecardEntries(env, competitionId, teamProfileId, athleteName);
+  return { status: 200, data: { import: result.imported, entries: result.entries } };
+}
+
+/** 管理员端计分表 PDF 导出：按队伍查询，支持勾选 id 子集，复用三联模板。 */
+export async function exportAdminScorecardPdf(request: Request, env: Env): Promise<Uint8Array> {
+  const url = new URL(request.url);
+  const competitionId = requiredId(url.searchParams.get('competitionId'), 'competitionId');
+  const teamProfileId = requiredId(url.searchParams.get('teamProfileId'), 'teamProfileId');
+  const idsParam = (url.searchParams.get('ids') || '').trim();
+  const selectedIds = new Set(idsParam.split(',').map(v => v.trim()).filter(Boolean));
+  const result = await queryAdminScorecardEntries(env, competitionId, teamProfileId);
+  let rows = result.entries;
+  if (selectedIds.size > 0) rows = rows.filter(row => selectedIds.has(String(row.id)));
+  if (!rows.length) throw new HttpError(422, '没有可导出的计分表记录', 'NO_SCORECARD_ROWS');
+  if (rows.length > 600) throw new HttpError(422, '单次导出不能超过 600 条记录', 'TOO_MANY_ROWS');
+  return await createScorecardPdf(url.origin, rows);
+}
+
 /** 俱乐部端计分表 PDF 导出：与网页端共用查询与三联模板，仅返回二进制 PDF。 */
 export async function exportClubScorecardPdf(
   request: Request,

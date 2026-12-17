@@ -1168,6 +1168,38 @@ export const scorecardStore = {
     if (error) throw error;
     return { imported: data?.import || null, entries: data?.entries || [] };
   },
+  /** 管理员端：按队伍查询计分表条目（可查看本单位以外全部队伍） */
+  async getEntriesForAdmin(competitionId: string, teamProfileId: string): Promise<{ imported: Record<string, unknown> | null; entries: ScorecardEntry[] }> {
+    const params = new URLSearchParams({ competitionId, teamProfileId });
+    const { data, error } = await apiWorkflow<{ import?: Record<string, unknown> | null; entries?: ScorecardEntry[] }>(`/admin/scorecards/entries?${params.toString()}`);
+    if (error) throw error;
+    return { imported: data?.import || null, entries: data?.entries || [] };
+  },
+  /** 管理员端：按队伍导出计分表 PDF。带 X-RJ-Portal=admin 头确保后端选中管理员会话（浏览器可能同时存有 club 端 cookie）。 */
+  async downloadAdminPdf(competitionId: string, teamProfileId: string, ids: string[]): Promise<void> {
+    const params = new URLSearchParams({ competitionId, teamProfileId });
+    if (ids.length) params.set('ids', ids.join(','));
+    const response = await fetch(`/api/admin/scorecards/export-pdf?${params.toString()}`, {
+      headers: { 'X-RJ-Portal': 'admin' },
+      credentials: 'same-origin',
+    });
+    if (!response.ok) {
+      let message = `导出失败（${response.status}）`;
+      try { const body = await response.json(); message = body?.error?.message || message; } catch { /* 非 JSON 错误体 */ }
+      throw new Error(message);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const cleanup = () => window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = '计分表.pdf';
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    cleanup();
+  },
 };
 
 // ========== 管理员账号 ==========
