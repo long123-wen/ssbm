@@ -33,6 +33,8 @@ export default function AdminPersonnel({ competitionId }: Props) {
   const [counts, setCounts] = useState({ athletes: -1, teams: -1, coaches: -1, leaders: -1 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  // 视图切换：accounts=全部注册账号（按账号分组）/ teams=本次赛事参赛队伍（按队伍平铺）
+  const [viewMode, setViewMode] = useState<'accounts' | 'teams'>('accounts');
 
   // ===== UI 状态 =====
   const [expandedClubId, setExpandedClubId] = useState<string | null>(null);
@@ -159,6 +161,26 @@ export default function AdminPersonnel({ competitionId }: Props) {
       c.phone.includes(q)
     );
   }, [clubs, search]);
+
+  // 账号 id → 账号信息（队伍视图展示所属账号用）
+  const clubById = useMemo(() => {
+    const map: Record<string, ClubAccount> = {};
+    clubs.forEach(c => { map[c.id] = c; });
+    return map;
+  }, [clubs]);
+
+  // 参赛队伍视图：只列本次赛事的队伍，可按队名/所属账号/联系人搜索
+  const filteredTeams = useMemo(() => {
+    if (!search.trim()) return teamProfiles;
+    const q = search.trim().toLowerCase();
+    return teamProfiles.filter(t => {
+      const club = clubById[t.clubId];
+      return t.teamName.toLowerCase().includes(q) ||
+        (club?.clubName || '').toLowerCase().includes(q) ||
+        (club?.username || '').toLowerCase().includes(q) ||
+        (club?.phone || '').includes(q);
+    });
+  }, [teamProfiles, search, clubById]);
 
   const getClubStats = (clubId: string) => {
     const ca = allAthletesByClub[clubId] || [];
@@ -388,7 +410,11 @@ export default function AdminPersonnel({ competitionId }: Props) {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-foreground">注册账号及队伍管理</h2>
-          <p className="text-muted-foreground text-sm mt-0.5">管理所有注册账号及其创建的队伍、教练员、运动员和领队</p>
+          <p className="text-muted-foreground text-sm mt-0.5">
+            {viewMode === 'accounts'
+              ? '管理所有注册账号及其创建的队伍、教练员、运动员和领队'
+              : '查看本次比赛的参赛队伍及其运动员、教练员和领队'}
+          </p>
         </div>
         <Button
           size="sm"
@@ -399,23 +425,31 @@ export default function AdminPersonnel({ competitionId }: Props) {
         </Button>
       </div>
 
-      {/* 统计卡 */}
+      {/* 统计卡：注册账号 / 参赛队伍 可点击切换视图 */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         {[
-          { label: '注册账号', count: stats.clubs, icon: <UsersRound className="w-5 h-5" />, color: 'blue' },
-          { label: '参赛队伍', count: stats.teams, icon: <Building2 className="w-5 h-5" />, color: 'amber' },
-          { label: '运动员', count: stats.athletes, icon: <User className="w-5 h-5" />, color: 'blue' },
-          { label: '教练员', count: stats.coaches, icon: <GraduationCap className="w-5 h-5" />, color: 'emerald' },
-          { label: '领队', count: stats.leaders, icon: <UserCheck className="w-5 h-5" />, color: 'violet' },
+          { key: 'accounts', label: '注册账号', count: stats.clubs, icon: <UsersRound className="w-5 h-5" />, color: 'blue', clickable: true },
+          { key: 'teams', label: '参赛队伍', count: stats.teams, icon: <Building2 className="w-5 h-5" />, color: 'amber', clickable: true },
+          { key: 'athletes', label: '运动员', count: stats.athletes, icon: <User className="w-5 h-5" />, color: 'blue', clickable: false },
+          { key: 'coaches', label: '教练员', count: stats.coaches, icon: <GraduationCap className="w-5 h-5" />, color: 'emerald', clickable: false },
+          { key: 'leaders', label: '领队', count: stats.leaders, icon: <UserCheck className="w-5 h-5" />, color: 'violet', clickable: false },
         ].map(s => {
           const bgMap: Record<string, string> = { blue: 'bg-primary/5 text-primary', emerald: 'bg-successbg text-successfg', violet: 'bg-violetbg text-violetfg', amber: 'bg-warningbg text-warningfg' };
+          const active = s.clickable && viewMode === s.key;
           return (
-            <Card key={s.label} className="bg-card border-0 shadow-sm">
+            <Card
+              key={s.key}
+              onClick={s.clickable ? () => { setViewMode(s.key as 'accounts' | 'teams'); setExpandedClubId(null); setExpandedTeamId(null); setSearch(''); } : undefined}
+              className={`bg-card shadow-sm transition-all ${s.clickable ? 'cursor-pointer border-2 hover:shadow-md' : 'border-0'} ${active ? 'border-primary ring-2 ring-primary/20' : 'border-transparent'}`}
+            >
               <CardContent className="p-4 flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${bgMap[s.color]}`}>{s.icon}</div>
                 <div>
                   <div className="text-2xl font-bold text-foreground">{s.count}</div>
-                  <div className="text-sm text-muted-foreground">{s.label}</div>
+                  <div className="text-sm text-muted-foreground flex items-center gap-1">
+                    {s.label}
+                    {s.clickable && <ChevronRight className="w-3 h-3 text-primary" />}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -427,11 +461,18 @@ export default function AdminPersonnel({ competitionId }: Props) {
       <div className="mb-4">
         <div className="relative max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input className="pl-9" placeholder="搜索账号、单位名称、联系人..." value={search} onChange={e => setSearch(e.target.value)} />
+          <Input
+            className="pl-9"
+            placeholder={viewMode === 'accounts' ? '搜索账号、单位名称、联系人...' : '搜索队伍、所属单位、联系人...'}
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
         </div>
       </div>
 
-      {/* 注册账号列表 */}
+      {/* 列表区：按视图切换 */}
+      {viewMode === 'accounts' ? (
+      /* 注册账号列表（按账号分组，含其下队伍） */
       <div className="space-y-3">
         {filteredClubs.length === 0 ? (
           <div className="text-center py-16 text-muted-foreground text-sm border border-dashed border-border rounded-xl">{search ? '未找到匹配的账号' : '暂无注册账号'}</div>
@@ -582,6 +623,91 @@ export default function AdminPersonnel({ competitionId }: Props) {
           })
         )}
       </div>
+      ) : (
+      /* 参赛队伍列表（仅本次赛事，按队伍平铺） */
+      <div className="space-y-3">
+        {filteredTeams.length === 0 ? (
+          <div className="text-center py-16 text-muted-foreground text-sm border border-dashed border-border rounded-xl">
+            {search ? '未找到匹配的队伍' : '本次比赛暂无参赛队伍'}
+          </div>
+        ) : (
+          filteredTeams.map(team => {
+            const club = clubById[team.clubId];
+            const members = getTeamMembers(team.clubId, team.id);
+            const isTeamExpanded = expandedTeamId === team.id;
+
+            return (
+              <div key={team.id} className="bg-card rounded-xl shadow-sm border-0 overflow-hidden">
+                {/* 队伍卡片头部 */}
+                <div className="flex items-center gap-3 sm:gap-4 p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setExpandedTeamId(isTeamExpanded ? null : team.id)}>
+                  <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                    {isTeamExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-warningbg flex items-center justify-center shrink-0">
+                    <Building2 className="w-5 h-5 text-warningfg" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-foreground text-sm">{team.teamName}</div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1"><Building2 className="w-3 h-3" />{club?.clubName || '—'}</span>
+                      {club?.username && <span className="flex items-center gap-1"><UsersRound className="w-3 h-3" />{club.username}</span>}
+                      {club?.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{club.phone}</span>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <Badge className="bg-primary/5 text-primary border-0">{members.athletes.length} 人</Badge>
+                    <Badge className="bg-successbg text-successfg border-0">{members.coaches.length} 教</Badge>
+                    <Badge className="bg-violetbg text-violetfg border-0">{members.leaders.length} 领</Badge>
+                  </div>
+                </div>
+
+                {/* 展开：队伍人员明细 */}
+                {isTeamExpanded && (
+                  <div className="border-t border-border bg-muted/30 px-4 py-3 space-y-3">
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1"><User className="w-3 h-3 text-primary" />运动员 ({members.athletes.length})</div>
+                      {members.athletes.length === 0 ? (
+                        <div className="text-xs text-muted-foreground py-2 pl-1">暂无</div>
+                      ) : (
+                        <div className="space-y-1">
+                          {members.athletes.map(a => (
+                            <PersonRow key={a.id} item={a} type="athlete" onEdit={() => openEdit('athlete', a)} onDelete={() => setDeleteTarget({ type: 'athlete', id: a.id, name: a.name })} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1"><GraduationCap className="w-3 h-3 text-emerald-500" />教练员 ({members.coaches.length})</div>
+                      {members.coaches.length === 0 ? (
+                        <div className="text-xs text-muted-foreground py-2 pl-1">暂无</div>
+                      ) : (
+                        <div className="space-y-1">
+                          {members.coaches.map(c => (
+                            <PersonRow key={c.id} item={c} type="coach" onEdit={() => openEdit('coach', c)} onDelete={() => setDeleteTarget({ type: 'coach', id: c.id, name: c.name })} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1"><UserCheck className="w-3 h-3 text-violet-500" />领队 ({members.leaders.length})</div>
+                      {members.leaders.length === 0 ? (
+                        <div className="text-xs text-muted-foreground py-2 pl-1">暂无</div>
+                      ) : (
+                        <div className="space-y-1">
+                          {members.leaders.map(l => (
+                            <PersonRow key={l.id} item={l} type="leader" onEdit={() => openEdit('leader', l)} onDelete={() => setDeleteTarget({ type: 'leader', id: l.id, name: l.name })} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+      )}
 
       {/* 编辑账号弹窗 */}
       <EditClubDialog club={editingClub} form={editClubForm} setForm={setEditClubForm} onClose={() => setEditingClub(null)} onSave={saveEditClub} />
