@@ -140,87 +140,63 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
     const rows: any[][] = [];
     const merges: XLSX.Range[] = [];
 
-    // 表头固定 6 列：项目始终保留，避免导出后无法识别每行属于哪个比赛项目
-    const headers = ['项目', '年龄分组', '性别分组', '场次', '单位', '运动员'];
+    // 表头固定 5 列：组别直接显示运动员报名时所选的完整组别名，不再拆分年龄/性别
+    const headers = ['项目', '组别', '场次', '单位', '运动员'];
     rows.push(headers);
 
     const EVENT_COL = 0;
-    const AGE_COL = 1;
-    const GENDER_COL = 2;
-    const LEFT_END_COL = 4;
+    const GROUP_COL = 1;
+    const LEFT_END_COL = 3;
 
     tableData.forEach(group => {
-      const groupStartRow = rows.length;
-      const blockStartRows: number[] = [];
-      let blockIdx = -1;
-      let blockCursor = 0;
+      const eventBlockStartRows: number[] = [];
+      let eventBlockIdx = -1;
+      let eventBlockCursor = 0;
 
       group.subGroups.forEach((sg, sgIdx) => {
-        const currentInner = isEventFirst ? sg.ageGroup : sg.eventName;
-        const previousInner = sgIdx > 0
-          ? (isEventFirst ? group.subGroups[sgIdx - 1].ageGroup : group.subGroups[sgIdx - 1].eventName)
-          : null;
-        if (sgIdx === 0 || currentInner !== previousInner) {
-          blockIdx += 1;
-          blockCursor = 0;
-          blockStartRows[blockIdx] = rows.length;
+        // 项目列按连续的同名项目合并
+        if (sgIdx === 0 || group.subGroups[sgIdx - 1].eventName !== sg.eventName) {
+          eventBlockIdx += 1;
+          eventBlockCursor = 0;
+          eventBlockStartRows[eventBlockIdx] = rows.length;
         }
-        const block = group.blocks[blockIdx];
         const sgStartRow = rows.length;
 
         sg.entries.forEach((e, idx) => {
-          // 项目列：项目优先时按整个项目块合并；年龄优先时按项目子块合并
-          const eventCell = isEventFirst
-            ? (sgIdx === 0 && idx === 0 ? group.title : '')
-            : (blockCursor === 0 ? sg.eventName : '');
-          // 年龄分组列：项目优先时按年龄段子块合并；年龄优先时按整个年龄组合并
-          const ageCell = isEventFirst
-            ? (blockCursor === 0 ? sg.ageGroup : '')
-            : (sgIdx === 0 && idx === 0 ? group.title : '');
-
           rows.push([
-            eventCell,
-            ageCell,
-            idx === 0 ? sg.gender : '',
+            eventBlockCursor === 0 ? sg.eventName : '',
+            idx === 0 ? sg.groupName : '',
             e.sessionLabel,
             getUnitName(e),
             e.athletes.join('、'),
           ]);
-          blockCursor += 1;
+          eventBlockCursor += 1;
         });
 
+        // 组别列按每个 subgroup（完整 groupName）合并
         if (sg.entries.length > 1) {
           merges.push({
-            s: { r: sgStartRow, c: GENDER_COL },
-            e: { r: sgStartRow + sg.entries.length - 1, c: GENDER_COL },
+            s: { r: sgStartRow, c: GROUP_COL },
+            e: { r: sgStartRow + sg.entries.length - 1, c: GROUP_COL },
           });
         }
       });
 
-      // 子块列合并（项目优先→年龄段块；年龄优先→项目块）
-      const blockCol = isEventFirst ? AGE_COL : EVENT_COL;
-      group.blocks.forEach((b, i) => {
+      // 项目列按连续项目块合并
+      group.eventBlocks.forEach((b, i) => {
         if (b.rows > 1) {
           merges.push({
-            s: { r: blockStartRows[i], c: blockCol },
-            e: { r: blockStartRows[i] + b.rows - 1, c: blockCol },
+            s: { r: eventBlockStartRows[i], c: EVENT_COL },
+            e: { r: eventBlockStartRows[i] + b.rows - 1, c: EVENT_COL },
           });
         }
       });
-      // 整组列合并（项目优先→项目列；年龄优先→年龄分组列）
-      const wholeCol = isEventFirst ? EVENT_COL : AGE_COL;
-      if (group.totalRows > 1) {
-        merges.push({
-          s: { r: groupStartRow, c: wholeCol },
-          e: { r: groupStartRow + group.totalRows - 1, c: wholeCol },
-        });
-      }
     });
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!merges'] = merges;
     ws['!cols'] = [
-      { wch: 26 }, { wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 22 }, { wch: 28 },
+      { wch: 26 }, { wch: 22 }, { wch: 10 }, { wch: 22 }, { wch: 28 },
     ];
 
     // 边框 + 居中样式（与现有导出保持一致）
@@ -300,133 +276,94 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
     }
   };
 
-  const extractGender = (groupName: string): string => {
-    if (groupName.includes('男子')) return '男子组';
-    if (groupName.includes('女子')) return '女子组';
-    if (groupName.includes('混合')) return '混合组';
-    return groupName;
-  };
-
+  // 仅用于第一层分组标题（规则1年龄优先）；组别列本身直接显示完整 groupName
   const extractAgeGroup = (groupName: string): string => {
     const withoutGender = groupName.replace(/(男子|女子|混合)组?/g, '');
     return withoutGender.endsWith('组') ? withoutGender : withoutGender + '组';
   };
 
-  const genderOrder = (g: string) => g === '男子组' ? 1 : g === '女子组' ? 2 : 3;
-
   /** 获取单位显示名称（优先队伍名，回退俱乐部名） */
   const getUnitName = (e: OrderEntry) => teamMap[e.clubId] || e.clubName;
 
   // ====== 表数据与统计（缓存 entries 派生，entries 未变时复用同一引用） ======
+  // 组别列直接显示运动员报名时所选的完整 groupName（后端原样存入），不再拆成年龄组/性别组两列。
   // 第一层分组跟随编排第一维度：规则1(age)→年龄组；规则2(event)→比赛项目名。
-  // 聚合时始终按后端 start_order 的 push 顺序，避免 U6/U9 同名项目被错误合并。
-  type SubGroup = { eventName: string; gender: string; ageGroup: string; entries: OrderEntry[] };
+  // 聚合时始终按后端 start_order 的 push 顺序，避免同名项目被错误合并。
+  type SubGroup = { eventName: string; groupName: string; entries: OrderEntry[] };
   type TableGroup = {
     title: string;
     subGroups: SubGroup[];
     totalRows: number;
-    blocks: { key: string; rows: number }[];
+    eventBlocks: { key: string; rows: number }[];
   };
   const tableData = useMemo<TableGroup[]>(() => {
     const map = new Map<string, SubGroup[]>();
     entries.forEach(e => {
+      // 年龄组名仅用于第一层分组标题（规则1）；组别列始终用完整 groupName
       const ageGroup = extractAgeGroup(e.groupName);
-      const gender = extractGender(e.groupName);
       const title = isEventFirst ? e.eventName : ageGroup;
       const list = map.get(title) || [];
-      let group = list.find(g =>
-        g.eventName === e.eventName && g.gender === gender && g.ageGroup === ageGroup,
-      );
+      let group = list.find(g => g.eventName === e.eventName && g.groupName === e.groupName);
       if (!group) {
-        group = { eventName: e.eventName, gender, ageGroup, entries: [] };
+        group = { eventName: e.eventName, groupName: e.groupName, entries: [] };
         list.push(group);
       }
       group.entries.push(e);
       map.set(title, list);
     });
     return Array.from(map.entries()).map(([title, subGroups]) => {
-      const blocks: { key: string; rows: number }[] = [];
+      // 项目列按连续同名项目块合并
+      const eventBlocks: { key: string; rows: number }[] = [];
       subGroups.forEach(sg => {
-        const key = isEventFirst ? sg.ageGroup : sg.eventName;
-        const last = blocks[blocks.length - 1];
-        if (last && last.key === key) last.rows += sg.entries.length;
-        else blocks.push({ key, rows: sg.entries.length });
+        const last = eventBlocks[eventBlocks.length - 1];
+        if (last && last.key === sg.eventName) last.rows += sg.entries.length;
+        else eventBlocks.push({ key: sg.eventName, rows: sg.entries.length });
       });
       return {
         title,
         subGroups,
         totalRows: subGroups.reduce((sum, sg) => sum + sg.entries.length, 0),
-        blocks,
+        eventBlocks,
       };
     });
   }, [entries, isEventFirst]);
 
-  // 表头固定 6 列，「项目」列始终保留
-  const tableHeaders = ['项目', '年龄分组', '性别分组', '场次', '单位', '运动员'];
-  const headerWidths = ['w-[18%]', 'w-[10%]', 'w-[8%]', 'w-[10%]', 'w-[22%]', ''];
+  // 表头固定 5 列：「项目」「组别」列保留，组别=运动员报名时所填完整组别
+  const tableHeaders = ['项目', '组别', '场次', '单位', '运动员'];
+  const headerWidths = ['w-[26%]', 'w-[20%]', 'w-[10%]', 'w-[22%]', ''];
 
   /** 生成某一分组的表格行；主预览与 Excel 预览复用，确保两处列结构一致 */
   const renderGroupRows = (group: TableGroup) => {
     const rows: React.ReactNode[] = [];
-    let blockIdx = -1;
-    let blockCursor = 0;
+    let eventBlockIdx = -1;
+    let eventBlockCursor = 0;
 
     group.subGroups.forEach((sg, sgIdx) => {
-      const currentInner = isEventFirst ? sg.ageGroup : sg.eventName;
-      const previousInner = sgIdx > 0
-        ? (isEventFirst ? group.subGroups[sgIdx - 1].ageGroup : group.subGroups[sgIdx - 1].eventName)
-        : null;
-      if (sgIdx === 0 || currentInner !== previousInner) {
-        blockIdx += 1;
-        blockCursor = 0;
+      // 项目列按连续同名项目块合并
+      if (sgIdx === 0 || group.subGroups[sgIdx - 1].eventName !== sg.eventName) {
+        eventBlockIdx += 1;
+        eventBlockCursor = 0;
       }
-      const block = group.blocks[blockIdx];
+      const eventBlock = group.eventBlocks[eventBlockIdx];
       const sgRowCount = sg.entries.length;
 
       sg.entries.forEach((e, idx) => {
         const cells: React.ReactNode[] = [];
-        // 项目优先：项目列整组合并（group.title），年龄分组列按年龄子块合并
-        // 年龄优先：项目列按项目子块合并，年龄分组列整组合并（group.title）
-        if (isEventFirst) {
-          if (sgIdx === 0 && idx === 0) {
-            cells.push(
-              <td key="event" className="px-3 py-2 text-foreground text-sm text-center align-middle font-medium"
-                rowSpan={group.totalRows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
-                {group.title}
-              </td>,
-            );
-          }
-          if (blockCursor === 0) {
-            cells.push(
-              <td key="age" className="px-3 py-2 text-foreground text-sm text-center align-middle font-medium"
-                rowSpan={block.rows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
-                {sg.ageGroup}
-              </td>,
-            );
-          }
-        } else {
-          if (blockCursor === 0) {
-            cells.push(
-              <td key="event" className="px-3 py-2 text-foreground text-sm text-center align-middle font-medium"
-                rowSpan={block.rows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
-                {sg.eventName}
-              </td>,
-            );
-          }
-          if (sgIdx === 0 && idx === 0) {
-            cells.push(
-              <td key="age" className="px-3 py-2 text-foreground text-sm text-center align-middle"
-                rowSpan={group.totalRows} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
-                {group.title}
-              </td>,
-            );
-          }
+        // 项目列：按连续同名项目块合并（规则1首列用 group.title=年龄组；规则2用项目名）
+        if (eventBlockCursor === 0) {
+          cells.push(
+            <td key="event" className="px-3 py-2 text-foreground text-sm text-center align-middle font-medium"
+              rowSpan={eventBlock.rows} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
+              {isEventFirst ? group.title : sg.eventName}
+            </td>,
+          );
         }
+        // 组别列：直接显示报名时所填完整组别，按同名组别合并
         if (idx === 0) {
           cells.push(
-            <td key="gender" className="px-3 py-2 text-foreground text-sm text-center align-middle"
-              rowSpan={sgRowCount} style={{ border: '1px solid #000000', verticalAlign: 'top' }}>
-              {sg.gender}
+            <td key="group" className="px-3 py-2 text-foreground text-sm text-center align-middle"
+              rowSpan={sgRowCount} style={{ border: '1px solid #000000', verticalAlign: 'middle' }}>
+              {sg.groupName}
             </td>,
           );
         }
@@ -444,7 +381,7 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
             {cells}
           </tr>,
         );
-        blockCursor += 1;
+        eventBlockCursor += 1;
       });
     });
     return rows;
