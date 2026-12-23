@@ -103,6 +103,7 @@ const MEDIA: Record<string, string> = {
   OBJECT_NOT_FOUND: '未找到对应的文件',
   INVALID_IMAGE_TYPE: '仅支持 JPEG、PNG、WebP、GIF、AVIF 格式的图片',
   IMAGE_TOO_LARGE: '图片大小超过 10MB 上限',
+  PHOTO_REQUIRED: '运动员免冠照片和身份证照片均为必填，请补齐后重试',
 };
 
 // === 数据库代理 ===

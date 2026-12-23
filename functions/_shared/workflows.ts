@@ -2,6 +2,7 @@ import type { D1PreparedStatement, Env, Row, SessionPrincipal } from './types';
 import { audit } from './auth';
 import { HttpError, readJson } from './http';
 import { assertCompetitionOpen, evaluateSelfEditWindow } from './deadline';
+import { isAthletePhotoUrl } from './db';
 import { createScorecardPdf } from './scorecardPdf';
 
 const MAX_MUTATION_BYTES = 96 * 1024;
@@ -1515,9 +1516,15 @@ export async function inheritClubAthletes(request: Request, env: Env, actor: Ses
   const historyRows = await env.REGISTRATION_DB.prepare(`SELECT id, name, gender, birth_date, id_card, phone, avatar_url, id_card_photo, created_at
     FROM athletes WHERE club_id = ? AND competition_id <> ? ORDER BY created_at ASC`).bind(actor.userId, competitionId).all<Row>();
   const byCard = new Map<string, Row>();
+  let skippedNoPhoto = 0;
   for (const row of historyRows.results || []) {
     const card = String(row.id_card || '');
     if (!card || existingCards.has(card)) continue;
+    // 免冠照与身份证照均为必填：历史无照片记录不得继承到新赛事
+    if (!isAthletePhotoUrl(row.avatar_url) || !isAthletePhotoUrl(row.id_card_photo)) {
+      skippedNoPhoto++;
+      continue;
+    }
     // ORDER BY created_at ASC：后写覆盖先写，最终保留最新一条
     byCard.set(card, row);
   }
@@ -1534,7 +1541,7 @@ export async function inheritClubAthletes(request: Request, env: Env, actor: Ses
   }
   for (let i = 0; i < statements.length; i += 100) await env.REGISTRATION_DB.batch(statements.slice(i, i + 100));
 
-  const data = { competitionId, teamProfileId, copied: statements.length, totalAvailable: byCard.size };
+  const data = { competitionId, teamProfileId, copied: statements.length, totalAvailable: byCard.size, skippedNoPhoto };
   if (statements.length) await audit(env, requestId, request, actor, 'athletes.inherit', 'athletes', competitionId, { copied: statements.length });
   return { status: 200, data };
 }

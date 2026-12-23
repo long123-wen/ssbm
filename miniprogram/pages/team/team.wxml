@@ -206,7 +206,7 @@
             <text class="photo-label">身份证照片</text>
           </view>
         </view>
-        <view class="photo-tip">点击上传；身份证照片仅用于身份核验</view>
+        <view class="photo-tip">免冠照片与身份证照片均为必填；身份证照片仅用于身份核验</view>
       </view>
 
       <view class="field">

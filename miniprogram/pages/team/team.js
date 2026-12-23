@@ -406,6 +406,19 @@ Page({
       wx.showToast({ title: '请输入身份证号', icon: 'none' });
       return;
     }
+    // 免冠照、身份证照必填：新增必须两张都选；编辑时已有旧照或者本次新选也可通过
+    if (type === 'athlete') {
+      const hasOldAvatar = !!(form.avatarUrl || '').split('?')[0];
+      const hasOldIdCard = !!(form.idCardPhoto || '').split('?')[0];
+      if (!this.data.avatarTempPath && !hasOldAvatar) {
+        wx.showToast({ title: '请上传免冠照片（必填）', icon: 'none' });
+        return;
+      }
+      if (!this.data.idCardTempPath && !hasOldIdCard) {
+        wx.showToast({ title: '请上传身份证照片（必填）', icon: 'none' });
+        return;
+      }
+    }
     if (type === 'leader' && !form.phone.trim()) {
       wx.showToast({ title: '请输入联系电话', icon: 'none' });
       return;

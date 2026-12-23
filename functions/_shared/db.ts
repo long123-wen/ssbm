@@ -231,6 +231,28 @@ function validateRequest(body: DataQueryRequest): void {
   }
 }
 
+/**
+ * 运动员照片必填校验（服务端权威口径）。
+ *
+ * 前端「单个新增运动员」表单一直要求免冠照 + 身份证照，但批量导入、小程序、
+ * 直接调用数据接口等路径绕过了前端校验，导致出现「照片全空也能入库」的队伍。
+ * 因此把必填约束下沉到后端通用数据 API：俱乐部写入 athletes 时必须同时带两张照片。
+ * 只校验 URL 形态（非空且指向本系统 athlete-avatars 对象路径），不额外读 R2，
+ * 避免每次保存都产生 R2 请求；历史无照片记录由管理端补传，不自动删除。
+ */
+const ATHLETE_PHOTO_MARK = '/storage/athlete-avatars/object/';
+export function isAthletePhotoUrl(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().includes(ATHLETE_PHOTO_MARK);
+}
+function assertAthletePhotos(row: Row): void {
+  if (!isAthletePhotoUrl(row.avatar_url)) {
+    throw new HttpError(400, 'Athlete avatar photo is required', 'PHOTO_REQUIRED');
+  }
+  if (!isAthletePhotoUrl(row.id_card_photo)) {
+    throw new HttpError(400, 'Athlete ID card photo is required', 'PHOTO_REQUIRED');
+  }
+}
+
 function writableRow(
   config: TableConfig & { name: TableName },
   input: Row,
@@ -265,6 +287,18 @@ function writableRow(
     if (config.name === 'clubs' && actor === 'public') output.is_approved = 1;
   } else if (config.columns.includes('updated_at')) {
     output.updated_at = new Date().toISOString();
+  }
+  // 俱乐部写入运动员：新增必须两张照片齐全；更新若触及照片字段也不允许置空
+  if (config.name === 'athletes' && actor === 'club') {
+    if (isInsert) assertAthletePhotos(output);
+    else {
+      if ('avatar_url' in output && !isAthletePhotoUrl(output.avatar_url)) {
+        throw new HttpError(400, 'Athlete avatar photo is required', 'PHOTO_REQUIRED');
+      }
+      if ('id_card_photo' in output && !isAthletePhotoUrl(output.id_card_photo)) {
+        throw new HttpError(400, 'Athlete ID card photo is required', 'PHOTO_REQUIRED');
+      }
+    }
   }
   return output;
 }
@@ -418,6 +452,22 @@ async function updateRows(env: Env, config: TableConfig & { name: TableName }, b
   const clauses = filtersSql(config, body.filters, values);
   addOwnership(config, session, clauses, values);
   if (!clauses.length) throw new HttpError(400, 'Updates require at least one filter', 'FILTER_REQUIRED');
+  // 俱乐部更新历史无照片运动员时，即使本次只改姓名也必须补齐两张照片，
+  // 堵住「先无照入库、再只改姓名」的绕过路径。
+  if (config.name === 'athletes' && session?.role === 'club') {
+    const checkValues: unknown[] = [];
+    const checkClauses = filtersSql(config, body.filters, checkValues);
+    addOwnership(config, session, checkClauses, checkValues);
+    const existing = await env.REGISTRATION_DB.prepare(
+      `SELECT avatar_url, id_card_photo FROM ${config.name} WHERE ${checkClauses.join(' AND ')} LIMIT 200`,
+    ).bind(...checkValues).all<Row>();
+    for (const row of existing.results || []) {
+      assertAthletePhotos({
+        avatar_url: 'avatar_url' in payload ? payload.avatar_url : row.avatar_url,
+        id_card_photo: 'id_card_photo' in payload ? payload.id_card_photo : row.id_card_photo,
+      });
+    }
+  }
   const result = await env.REGISTRATION_DB.prepare(
     `UPDATE ${config.name} SET ${columns.map(column => `${column} = ?`).join(', ')} WHERE ${clauses.join(' AND ')} RETURNING *`,
   ).bind(...values).all<Row>();

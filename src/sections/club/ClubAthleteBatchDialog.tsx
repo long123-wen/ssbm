@@ -33,6 +33,17 @@ type Stage = 'pick' | 'preview' | 'uploading';
 /** 单次导入上限：后端通用 data API 的 payload 上限是 200 行（INVALID_PAYLOAD） */
 const MAX_ROWS = 200;
 
+/** 免冠照、身份证照均为必填；缺任一张的预览行标红并禁止导入 */
+const PHOTO_ERRORS = ['缺少免冠照片（必填）', '缺少身份证照片（必填）'];
+function withPhotoRules(list: ParsedAthlete[]): ParsedAthlete[] {
+  return list.map(r => {
+    const errors = r.errors.filter(e => !PHOTO_ERRORS.includes(e));
+    if (!r.avatarDataUrl) errors.push(PHOTO_ERRORS[0]);
+    if (!r.idCardDataUrl) errors.push(PHOTO_ERRORS[1]);
+    return { ...r, errors };
+  });
+}
+
 export default function ClubAthleteBatchDialog({
   open, onOpenChange, clubId, competitionId, teamProfileId, onDone,
 }: Props) {
@@ -113,7 +124,7 @@ export default function ClubAthleteBatchDialog({
           : `已从 WPS 云端转存 ${Object.keys(mapping).length} 张图片`);
       }
 
-      setRows(finalRows);
+      setRows(withPhotoRules(finalRows));
       setParseHint(result.headerHint);
       setExcelName(file.name);
       setStage('preview');
@@ -143,7 +154,7 @@ export default function ClubAthleteBatchDialog({
       if (!list.length) { setAlert('没有识别到图片文件'); setBusy(false); return; }
       const merged = [...extraImages, ...list];
       const matched = matchImagesByFileName(rows, merged);
-      setRows(matched.rows);
+      setRows(withPhotoRules(matched.rows));
       setExtraImages(merged);
       setUnmatchedFiles(matched.unmatchedFiles);
     } catch (err: any) {
@@ -176,28 +187,31 @@ export default function ClubAthleteBatchDialog({
       for (let i = 0; i < valid.length; i++) {
         const r = valid[i];
         const base = `${clubId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        if (!r.avatarDataUrl || !r.idCardDataUrl) {
+          throw new Error(`${r.name} 缺少${!r.avatarDataUrl ? '免冠照片' : '身份证照片'}，无法导入`);
+        }
         try {
-          if (r.avatarDataUrl) {
-            const blob = await compressImageFile(dataUrlToBlob(r.avatarDataUrl));
-            const ext = blob.type === 'image/png' ? 'png' : 'jpg';
-            const path = `${base}.${ext}`;
-            const { error } = await supabase.storage.from('athlete-avatars')
-              .upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' });
-            if (error) throw error;
-            avatarUrls.push(supabase.storage.from('athlete-avatars').getPublicUrl(path).data.publicUrl);
-          } else avatarUrls.push('');
-        } catch { avatarUrls.push(''); }
+          const blob = await compressImageFile(dataUrlToBlob(r.avatarDataUrl));
+          const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+          const path = `${base}.${ext}`;
+          const { error } = await supabase.storage.from('athlete-avatars')
+            .upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' });
+          if (error) throw error;
+          avatarUrls.push(supabase.storage.from('athlete-avatars').getPublicUrl(path).data.publicUrl);
+        } catch (err: any) {
+          throw new Error(`${r.name} 的免冠照片上传失败：${err?.message || err?.details || '未知错误'}`);
+        }
         try {
-          if (r.idCardDataUrl) {
-            const blob = await compressImageFile(dataUrlToBlob(r.idCardDataUrl), 1200, 0.85);
-            const ext = blob.type === 'image/png' ? 'png' : 'jpg';
-            const path = `idcard/${clubId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-            const { error } = await supabase.storage.from('athlete-avatars')
-              .upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' });
-            if (error) throw error;
-            idCardUrls.push(supabase.storage.from('athlete-avatars').getPublicUrl(path).data.publicUrl);
-          } else idCardUrls.push('');
-        } catch { idCardUrls.push(''); }
+          const blob = await compressImageFile(dataUrlToBlob(r.idCardDataUrl), 1200, 0.85);
+          const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+          const path = `idcard/${clubId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          const { error } = await supabase.storage.from('athlete-avatars')
+            .upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' });
+          if (error) throw error;
+          idCardUrls.push(supabase.storage.from('athlete-avatars').getPublicUrl(path).data.publicUrl);
+        } catch (err: any) {
+          throw new Error(`${r.name} 的身份证照片上传失败：${err?.message || err?.details || '未知错误'}`);
+        }
         setProgress(Math.round(((i + 1) / valid.length) * 60));
         setProgressText(`上传图片 ${i + 1}/${valid.length}`);
       }
@@ -238,7 +252,7 @@ export default function ClubAthleteBatchDialog({
               <Users className="w-4 h-4 text-primary" />批量上传运动员
             </DialogTitle>
             <DialogDescription>
-              上传 Excel 名单即可一次性导入多人；免冠照、身份证照片可直接内嵌在表格里，也可在下方单独选择图片按姓名或身份证号自动匹配。
+              上传 Excel 名单即可一次性导入多人；<b>免冠照与身份证照片均为必填</b>，可直接内嵌在表格里，也可在下方单独选择图片按姓名或身份证号自动匹配。
             </DialogDescription>
           </DialogHeader>
 
@@ -265,8 +279,8 @@ export default function ClubAthleteBatchDialog({
                 <ul className="text-xs text-warningfg space-y-1 leading-relaxed">
                   <li>• 必需列：<b>姓名</b>、<b>身份证号</b>（性别与出生日期会从身份证号自动推算）</li>
                   <li>• 可选列：性别、出生日期（填写后优先使用填写的值）</li>
-                  <li>• 图片列：免冠照片、身份证照片（把图片直接插进表格对应单元格即可）</li>
-                  <li>• 身份证号填错或缺失的行会被标红并跳过，不影响其他人的导入</li>
+                  <li>• <b>图片列（必填）</b>：免冠照片、身份证照片（把图片直接插进表格对应单元格，或在预览页追加图片自动匹配）</li>
+                  <li>• 身份证号或照片缺失的行会被标红并跳过，补齐后可导入</li>
                 </ul>
                 <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="mt-2.5 gap-1.5 h-8 border-warningbg text-warningfg hover:bg-warningbg">
                   <Download className="w-3.5 h-3.5" />下载 Excel 模板
@@ -312,6 +326,13 @@ export default function ClubAthleteBatchDialog({
                 }`}>
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
                   <span>{photoNote}</span>
+                </div>
+              )}
+
+              {errorRows.some(r => r.errors.some(e => PHOTO_ERRORS.includes(e))) && (
+                <div className="flex items-start gap-2 rounded-lg border border-warningbg bg-warningbg px-3 py-2 text-xs text-warningfg leading-relaxed">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                  <span>有 {errorRows.filter(r => r.errors.some(e => PHOTO_ERRORS.includes(e))).length} 人缺少必填照片（免冠照 / 身份证照），已标红跳过。请点「追加图片」按姓名或身份证号匹配补传后再导入。</span>
                 </div>
               )}
 
