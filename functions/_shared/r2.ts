@@ -8,11 +8,13 @@ import type { Env } from './types';
  *   key    形如 `athlete-avatars/{path}`
  *
  * avatar_url 的多种格式（历史上前后端迁移过）：
- *   1) 新版：https://<host>/storage/athlete-avatars/object/<path>
- *      —— 这是 R2 兼容层的 GET 路径，path = R2 中除桶名后的剩余部分
- *   2) 历史 Supabase：https://<supabase>/storage/v1/object/public/athlete-avatars/<path>
+ *   1) 当前相对路径：/api/storage/athlete-avatars/object/<path>
+ *      —— 不写死域名，按当前访问域名解析；path = R2 中除桶名后的剩余部分
+ *   2) 历史绝对 URL：https://<host>/api/storage/athlete-avatars/object/<path>
+ *      —— 与相对路径等价，同样解析
+ *   3) 历史 Supabase：https://<supabase>/storage/v1/object/public/athlete-avatars/<path>
  *      —— 旧 Supabase Storage 公网 URL（与本项目现网 R2 无关，跳过即可）
- *   3) data:base64 URI / 第三方 URL / null —— 跳过
+ *   4) data:base64 URI / 第三方 URL / null —— 跳过
  *
  * parseAthleteAvatarKey 只在 URL 命中本项目自己服务的 athlete-avatars 桶时才返回 key；
  * 其他情况返回 null，让调用方静默忽略。
@@ -32,11 +34,14 @@ function isSafeKeySegment(value: string): boolean {
  */
 export function parseAthleteAvatarKey(rawUrl: string | null | undefined): string | null {
   if (typeof rawUrl !== 'string' || !rawUrl) return null;
-  // data: / http(s):// 之外直接返回
-  if (rawUrl.startsWith('data:')) return null;
+  // data: / blob: 直接返回
+  if (rawUrl.startsWith('data:') || rawUrl.startsWith('blob:')) return null;
+  // 相对路径（/api/storage/...）用占位 base 解析，使路径提取逻辑统一；
+  // 仅当原始字符串为相对路径时才允许，避免任意字符串被当成 URL。
+  const isRelative = rawUrl.startsWith('/') && !rawUrl.startsWith('//');
   let url: URL;
   try {
-    url = new URL(rawUrl);
+    url = new URL(rawUrl, isRelative ? 'https://media-relative.local' : undefined);
   } catch {
     return null;
   }

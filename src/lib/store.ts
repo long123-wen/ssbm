@@ -3,6 +3,7 @@
 // ========================
 
 import { supabase, TABLES, apiAuth, apiWorkflow } from '@/lib/supabase';
+import { normalizeMediaUrl } from '@/lib/mediaUrl';
 import { toast } from 'sonner';
 import type {
   Competition, Event, EventGroup, ClubAccount,
@@ -1326,7 +1327,7 @@ function mapCompetition(row: Record<string, unknown>): Competition {
     registrationDeadline: row.registration_deadline as string,
     selfEditDeadline: row.self_edit_deadline ? String(row.self_edit_deadline) : undefined,
     status: row.status as RegistrationStatus,
-    description: row.description as string, logoUrl: row.logo_url as string,
+    description: row.description as string, logoUrl: normalizeMediaUrl(row.logo_url as string),
     maxIndividualEvents: row.max_individual_events as number,
     maxTeamEvents: row.max_team_events as number,
     forceOpen: Boolean(row.force_open),
@@ -1371,10 +1372,10 @@ function mapCoachWithClub(row: Record<string, unknown>, clubMap: Map<string, str
   return { id: row.id as string, clubId: row.club_id as string, competitionId: (row.competition_id as string) || undefined, teamProfileId: (row.team_profile_id as string) || undefined, clubName: clubMap.get(row.club_id as string) || '未知俱乐部', name: row.name as string, phone: row.phone as string };
 }
 function mapAthlete(row: Record<string, unknown>): Athlete {
-  return { id: row.id as string, clubId: row.club_id as string, competitionId: (row.competition_id as string) || undefined, teamProfileId: (row.team_profile_id as string) || undefined, name: row.name as string, gender: row.gender as Gender, birthDate: row.birth_date as string, idCard: row.id_card as string, avatarUrl: row.avatar_url as string, idCardPhoto: (row.id_card_photo as string) || undefined };
+  return { id: row.id as string, clubId: row.club_id as string, competitionId: (row.competition_id as string) || undefined, teamProfileId: (row.team_profile_id as string) || undefined, name: row.name as string, gender: row.gender as Gender, birthDate: row.birth_date as string, idCard: row.id_card as string, avatarUrl: normalizeMediaUrl(row.avatar_url as string), idCardPhoto: normalizeMediaUrl(row.id_card_photo as string) };
 }
 function mapAthleteWithClub(row: Record<string, unknown>, clubMap: Map<string, string>): Athlete {
-  return { id: row.id as string, clubId: row.club_id as string, competitionId: (row.competition_id as string) || undefined, teamProfileId: (row.team_profile_id as string) || undefined, clubName: clubMap.get(row.club_id as string) || '未知俱乐部', name: row.name as string, gender: row.gender as Gender, birthDate: row.birth_date as string, idCard: row.id_card as string, avatarUrl: row.avatar_url as string, idCardPhoto: (row.id_card_photo as string) || undefined };
+  return { id: row.id as string, clubId: row.club_id as string, competitionId: (row.competition_id as string) || undefined, teamProfileId: (row.team_profile_id as string) || undefined, clubName: clubMap.get(row.club_id as string) || '未知俱乐部', name: row.name as string, gender: row.gender as Gender, birthDate: row.birth_date as string, idCard: row.id_card as string, avatarUrl: normalizeMediaUrl(row.avatar_url as string), idCardPhoto: normalizeMediaUrl(row.id_card_photo as string) };
 }
 function mapRegistration(row: Record<string, unknown>): Registration {
   const rawAthletes = row.athletes;
@@ -1440,7 +1441,7 @@ function mapTeamProfile(row: Record<string, unknown>): TeamProfile {
   return {
     id: row.id as string, clubId: row.club_id as string, competitionId: row.competition_id as string,
     teamName: row.team_name as string, slogan: (row.slogan as string) || undefined,
-    logoUrl: (row.logo_url as string) || undefined,
+    logoUrl: normalizeMediaUrl(row.logo_url as string),
     maxAthletes: (row.max_athletes as number) || undefined,
     createdAt: row.created_at as string, updatedAt: row.updated_at as string,
   };

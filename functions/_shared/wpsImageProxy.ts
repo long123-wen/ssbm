@@ -117,8 +117,9 @@ export async function fetchWpsImages(
  * 服务端由 URL 反推 key = bucket + 剩余路径，所以这里不能再重复拼 bucket 名。
  */
 function publicMediaUrl(env: Env, key: string): string {
+  // 默认只写相对路径，禁止把当前域名固化进数据库；展示层按访问域名自行解析。
   const base = (env as unknown as { PUBLIC_MEDIA_BASE?: string }).PUBLIC_MEDIA_BASE
-    || 'https://www.dztsbmxt.top/api/storage/athlete-avatars/object';
+    || '/api/storage/athlete-avatars/object';
   // key 形如 athlete-avatars/{clubId}/xxx.jpg 或 athlete-avatars/idcard/{clubId}/xxx.jpg
   const withoutBucket = key.replace(/^athlete-avatars\//, '');
   const encoded = withoutBucket.split('/').filter(Boolean).map(encodeURIComponent).join('/');

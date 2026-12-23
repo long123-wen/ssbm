@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Badge } from '@/components/ui/badge';
 import { athleteStore, coachStore, leaderStore, clubStore, registrationStore, teamProfileStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { extractStorageObjectPath } from '@/lib/mediaUrl';
 import AdminTeamBatchRenameDialog from './AdminTeamBatchRenameDialog';
 import type { Athlete, Coach, TeamLeader, ClubAccount, TeamProfile } from '@/types';
 import { toast } from 'sonner';
@@ -342,12 +343,9 @@ export default function AdminPersonnel({ competitionId }: Props) {
             if (uploadErr) throw uploadErr;
             const { data: urlData } = supabase.storage.from('athlete-avatars').getPublicUrl(fileName);
             avatarUrl = urlData.publicUrl;
-            if (raw.avatarUrl && raw.avatarUrl.includes('athlete-avatars')) {
-              try {
-                const oldPath = new URL(raw.avatarUrl).pathname.split('/athlete-avatars/')[1];
-                if (oldPath) void supabase.storage.from('athlete-avatars').remove([oldPath]);
-              } catch { /* ignore */ }
-            }
+            // 兼容绝对 URL 与相对路径
+            const oldPath = extractStorageObjectPath(raw.avatarUrl);
+            if (oldPath) void supabase.storage.from('athlete-avatars').remove([oldPath]).catch(() => {});
           } catch {
             avatarUrl = await new Promise<string>((resolve) => {
               const reader = new FileReader();

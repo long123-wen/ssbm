@@ -288,7 +288,7 @@ function OverviewHeader({ competition, togglingStatus, onToggleStatus }: Overvie
     ? (competition.forceOpen ? '报名开放中（特殊开放）' : '报名开放中')
     : competition.status === 'open' ? '报名已截止'
     : competition.status === 'closed' ? '报名已截止'
-    : competition.status === 'completed' ? '赛事已结束'
+    : competition.status === 'completed' ? '报名已截止'
     : competition.status === 'draft' ? '草稿' : competition.status;
   const badgeTitle = competition.status !== 'open' ? '点击开放报名'
     : competition.forceOpen ? '点击取消特殊开放，恢复报名截止'

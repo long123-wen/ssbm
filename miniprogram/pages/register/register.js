@@ -219,9 +219,10 @@ Page({
       if (maxIndividual > 0) limitRuleParts.push('个人项目每人最多报' + maxIndividual + '项');
       if (maxTeam > 0) limitRuleParts.push('集体项目每人最多报' + maxTeam + '项');
 
-      // 截止提示：始终展示倒计时/截止文案（对齐 Web 端 Step1）
+      // 截止提示：与后端 evaluateDeadline / Web 端 Step1 同口径，必须传入真实 status
+      // （不能写死 'open'，否则管理员手动关闭赛事后小程序仍会误判为可报名）
       const deadlineInfo = deadline.evaluateDeadline(
-        { status: 'open', registration_deadline: comp.registration_deadline, force_open: comp.force_open },
+        { status: comp && comp.status, registration_deadline: comp && comp.registration_deadline, force_open: comp && comp.force_open },
         new Date()
       );
       const deadlineText = deadlineInfo.message || deadline.formatDeadlineRemaining(deadlineInfo);

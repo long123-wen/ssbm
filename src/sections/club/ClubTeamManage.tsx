@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { CenterAlert } from '@/components/CenterAlert';
 import { leaderStore, coachStore, athleteStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { extractStorageObjectPath } from '@/lib/mediaUrl';
 import { validateIdCard, extractBirthDate, extractGender } from '@/lib/idCardValidator';
 import { compressImageFile } from '@/lib/imageCompress';
 import ClubAthleteBatchDialog from './ClubAthleteBatchDialog';
@@ -258,14 +259,10 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
 
           avatarUrl = urlData.publicUrl;
 
-          // 删除旧照片（如果有）——后台清理，不阻塞保存
-          if (aEdit?.avatarUrl && aEdit.avatarUrl.includes('athlete-avatars')) {
-            try {
-              const oldPath = new URL(aEdit.avatarUrl).pathname.split('/athlete-avatars/')[1];
-              if (oldPath) {
-                void supabase.storage.from('athlete-avatars').remove([oldPath]);
-              }
-            } catch { /* 忽略旧文件删除错误 */ }
+          // 删除旧照片（如果有）——后台清理，不阻塞保存；兼容绝对 URL 与相对路径
+          const oldAvatarPath = extractStorageObjectPath(aEdit?.avatarUrl);
+          if (oldAvatarPath) {
+            void supabase.storage.from('athlete-avatars').remove([oldAvatarPath]).catch(() => {});
           }
         } catch (uploadErr: any) {
           // 不再回退 base64：大图 base64 会让数据库写入触发 413，报出误导性的「上传内容超过大小限制」
@@ -293,13 +290,9 @@ export default function ClubTeamManage({ clubId, competitionId, teamProfileId }:
           if (uploadErr) throw uploadErr;
           const { data: urlData } = supabase.storage.from('athlete-avatars').getPublicUrl(fileName);
           idCardPhoto = urlData.publicUrl;
-          // 删除旧证件照（后台清理，不阻塞）
-          if (aEdit?.idCardPhoto && aEdit.idCardPhoto.includes('athlete-avatars')) {
-            try {
-              const oldPath = new URL(aEdit.idCardPhoto).pathname.split('/athlete-avatars/')[1];
-              if (oldPath) void supabase.storage.from('athlete-avatars').remove([oldPath]);
-            } catch { /* 忽略 */ }
-          }
+          // 删除旧证件照（后台清理，不阻塞）；兼容绝对 URL 与相对路径
+          const oldIdCardPath = extractStorageObjectPath(aEdit?.idCardPhoto);
+          if (oldIdCardPath) void supabase.storage.from('athlete-avatars').remove([oldIdCardPath]).catch(() => {});
         } catch (uploadErr: any) {
           console.error('身份证照片上传失败:', uploadErr);
           throw new Error('身份证照片上传失败，请重试或换一张图片');

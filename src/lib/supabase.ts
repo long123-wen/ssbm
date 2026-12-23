@@ -369,7 +369,8 @@ class StorageBucket {
   }
 
   getPublicUrl(path: string): { data: { publicUrl: string } } {
-    return { data: { publicUrl: publicApiUrl(this.objectPath(path)) } };
+    // 只返回相对路径，禁止把当前域名写死进数据库；展示层由 normalizeMediaUrl 统一归一化
+    return { data: { publicUrl: `${API_BASE_URL}${this.objectPath(path)}` } };
   }
 }
 
