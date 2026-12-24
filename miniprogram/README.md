@@ -64,8 +64,8 @@ npm run mp:gen     # 重新生成 utils/presets.js 等 4 个文件
 1. 打开微信开发者工具 → 导入项目 → 选择 `miniprogram/` 目录
 2. AppID 先用「测试号」，正式发布时换成真实 AppID（`miniprogram/project.config.json`）
 3. 开发者工具需勾选「不校验合法域名」（本地调试用），发布前在微信后台配置 request 合法域名：
-   - `https://www.dztsbmxt.top`（API）
-   - `https://www.dztsbmxt.top`（图片 / 二维码）
+   - `https://www.ropejumpcpy.top`（API）
+   - `https://www.ropejumpcpy.top`（图片 / 二维码）
 
 ### 命令行校验
 
@@ -95,7 +95,7 @@ RJ_TEST_USER='小程序测试单位' RJ_TEST_PASS='RjTest@2026' npm run mp:test
 本项目用到的域名只有一个（三类请求同域）：
 
 ```
-https://www.dztsbmxt.top
+https://www.ropejumpcpy.top
 ```
 
 覆盖 `wx.request`（登录/查询/报名）、`wx.uploadFile`（头像）、`<image src>`（微信群二维码）。

@@ -10,7 +10,7 @@ const http = require('http');
 
 const PROXY = 'https://rope-jump-registration-mp-73436.app.workbuddy.host';
 const SHARE = 'SFXOK6XUSD';
-const DIRECT = 'https://www.dztsbmxt.top';
+const DIRECT = 'https://www.ropejumpcpy.top';
 
 function req(url, method, headers, body) {
   return new Promise((resolve) => {

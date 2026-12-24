@@ -7,29 +7,29 @@
  *
  * 域名说明：
  *  微信要求 request 合法域名必须与「已登记的服务器域名」完全一致（协议+主机名），
- *  且裸域与 www 视为两个不同域名。本项目的裸域 dztsbmxt.top 的 TLS 证书链不完整
- *  （握手失败），只有 www 可用，因此默认且首选 www。
- *  若微信开放平台登记的是裸域，可在此把候选顺序调换，或由 resolveBaseUrl() 自动探测。
+ *  且裸域与 www 视为两个不同域名。当前小程序使用已备案的 www.ropejumpcpy.top
+ *  （CNAME 指向 Cloudflare Pages 生产项目，与网页端共用同一套 D1/R2 后端）。
+ *  旧的 www.dztsbmxt.top 备案期间停止解析，仅作备选；裸域 dztsbmxt.top
+ *  的 TLS 证书链不完整，已移除。
  */
 
 /**
  * 候选后端地址，按优先级排列。
  *
  * 微信要求请求域名必须在「服务器域名」白名单内，且把裸域与 www 视为两个不同域名。
- * 本项目后端在 Cloudflare Pages（www.dztsbmxt.top）。
+ * 本项目后端在 Cloudflare Pages（www.ropejumpcpy.top）。
  *
  * 优先级说明：
- *  1. www 直连 —— 需在 mp.weixin.qq.com「服务器域名」中登记
- *     （小程序已解除第三方代开发授权，可自行配置）
- *  2. 裸域 —— 备选；注意其 TLS 证书链不完整，实际可能握手失败
+ *  1. www.ropejumpcpy.top —— 当前正式使用域名，需在 mp.weixin.qq.com「服务器域名」中登记
+ *  2. www.dztsbmxt.top —— 旧域名，备案恢复后可自动回切
  *  3. 平台反向代理 —— 兜底通道，走第三方平台自有域名（天然在白名单内）
  *
  * resolveBaseUrl() 会依次探测，用「能收到 HTTP 响应」判断是否被放行，
  * 探测成功的域名缓存到 storage，下次启动直接用。
  */
 const CANDIDATE_BASE_URLS = [
+  'https://www.ropejumpcpy.top',
   'https://www.dztsbmxt.top',
-  'https://dztsbmxt.top',
 ];
 
 /**
@@ -46,7 +46,8 @@ const PROXY_SHARE_CODE = 'SFXOK6XUSD';
 
 const TOKEN_KEY = 'rj_club_token';
 const USER_KEY = 'rj_club_user';
-const BASE_URL_KEY = 'rj_base_url';
+// 换主域名后升 key，强制已安装旧版的用户重新探测，避免沿用缓存的旧域名
+const BASE_URL_KEY = 'rj_base_url_v2';
 
 // 微信 wx.request 的 timeout 上限为 60 秒，超过会被客户端截断到 60s。
 const TIMEOUT_MS = 60000;
@@ -427,7 +428,8 @@ function downloadBinary(path, options) {
  * 把数据库中存的照片地址转成小程序 <image> 可直接加载的 URL。
  *
  * 背景：avatar_url / id_card_photo 存的是网页端 getPublicUrl 生成的绝对地址
- * （https://www.dztsbmxt.top/api/storage/athlete-avatars/object/<path>），
+ * （如 https://www.ropejumpcpy.top/api/storage/athlete-avatars/object/<path>，
+ * 或历史绝对 URL），
  * 图片是私有 R2，需要会话鉴权。<image> 组件无法携带 Authorization 头，
  * 后端已支持 ?token= 查询参数鉴权，这里把当前会话 token 拼上去。
  * 代理环境下 token 走 sharecode 网关，同样用 query token 传递。
