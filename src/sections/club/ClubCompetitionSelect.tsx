@@ -29,7 +29,7 @@ const statusLabel: Record<string, { label: string; cls: string }> = {
   open: { label: '报名中', cls: 'bg-successbg text-successfg border-successbg' },
   draft: { label: '筹备中', cls: 'bg-muted text-muted-foreground border-border' },
   closed: { label: '已截止', cls: 'bg-dangerbg text-dangerfg border-dangerbg' },
-  completed: { label: '已截止', cls: 'bg-dangerbg text-dangerfg border-dangerbg' },
+  completed: { label: '已结束', cls: 'bg-primary/10 text-primary border-primary/25' },
 };
 
 interface Props {

@@ -10,7 +10,7 @@ import {
   teamProfileStore,
 } from '@/lib/store';
 import type { TeamProfile } from '@/types';
-import { evaluateDeadline } from '@/lib/deadline';
+import { evaluateDeadline, getCompetitionDisplayStatus } from '@/lib/deadline';
 
 interface OverviewStats {
   openCompetition: any;
@@ -276,19 +276,19 @@ interface OverviewHeaderProps {
 
 function OverviewHeader({ competition, togglingStatus, onToggleStatus }: OverviewHeaderProps) {
   if (!competition) return null;
-  // 展示态与截止时间联动：status=open 但已过报名截止 → 按「报名已截止」展示；
-  // force_open=1（特殊开放）→ 按「报名开放中（特殊开放）」展示
+  // 展示态与截止时间联动：报名截止后、比赛日期未过 → 「报名已截止」；
+  // 超过比赛结束日期 → 「赛事已结束」；force_open=1 → 「报名开放中（特殊开放）」
   const deadlineDecision = evaluateDeadline({
     status: competition.status,
     registration_deadline: competition.registrationDeadline,
     force_open: competition.forceOpen,
   });
   const effectivelyOpen = competition.status === 'open' && deadlineDecision.ok;
+  const displayStatus = getCompetitionDisplayStatus(competition);
   const badgeText = effectivelyOpen
     ? (competition.forceOpen ? '报名开放中（特殊开放）' : '报名开放中')
-    : competition.status === 'open' ? '报名已截止'
-    : competition.status === 'closed' ? '报名已截止'
-    : competition.status === 'completed' ? '报名已截止'
+    : displayStatus === 'completed' ? '赛事已结束'
+    : displayStatus === 'closed' ? '报名已截止'
     : competition.status === 'draft' ? '草稿' : competition.status;
   const badgeTitle = competition.status !== 'open' ? '点击开放报名'
     : competition.forceOpen ? '点击取消特殊开放，恢复报名截止'

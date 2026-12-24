@@ -24,7 +24,7 @@ const statusMap: Record<string, { label: string; cls: string }> = {
   draft: { label: '草稿', cls: 'bg-muted text-muted-foreground' },
   open: { label: '报名中', cls: 'bg-successbg text-successfg' },
   closed: { label: '已截止', cls: 'bg-warningbg text-warningfg' },
-  completed: { label: '已截止', cls: 'bg-warningbg text-warningfg' },
+  completed: { label: '已结束', cls: 'bg-primary/10 text-primary' },
 };
 
 const emptyForm = {

@@ -22,7 +22,7 @@ const statusMap: Record<RegistrationStatus, { label: string; color: string }> = 
   draft: { label: '草稿', color: 'bg-muted text-muted-foreground' },
   open: { label: '报名中', color: 'bg-successbg text-successfg' },
   closed: { label: '已截止', color: 'bg-warningbg text-warningfg' },
-  completed: { label: '已截止', color: 'bg-warningbg text-warningfg' },
+  completed: { label: '已结束', color: 'bg-primary/10 text-primary' },
 };
 
 const emptyForm: Omit<Competition, 'id' | 'createdAt' | 'updatedAt'> = {

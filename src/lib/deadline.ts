@@ -186,11 +186,10 @@ export function isCompetitionRegOpen(comp: {
 /**
  * 赛事卡片展示状态：按真实截止时间动态判定，不直接读静态 status。
  * 解决「报名早已截止/比赛已结束，但 status 还是 open → 卡片仍显示报名中」的问题。
- * 与后端提交校验（evaluateDeadline / assertCompetitionOpen）口径完全一致，
- * 网页端与小程序端统一只对外呈现「报名中 / 已截止」（外加未开放/草稿）：
  * - status=draft/closed/completed → 原样
  * - status=open 且报名未截止（或 force_open 强制开放）→ 报名中
- * - status=open 但报名截止已过 → 已截止（不再因 end_date 另显示「已结束」）
+ * - status=open 但报名截止已过、比赛结束日期也过了 → 已结束
+ * - status=open 但仅报名截止已过 → 已截止
  */
 export type CompetitionDisplayStatus = 'draft' | 'open' | 'closed' | 'completed';
 export function getCompetitionDisplayStatus(
@@ -207,11 +206,15 @@ export function getCompetitionDisplayStatus(
     if (status === 'closed' || status === 'completed' || status === 'draft') return status;
     return 'draft';
   }
-  // status=open：报名开放中（含 force_open 强制开放）→ 报名中；否则一律「已截止」
+  // status=open：报名开放中（含 force_open 强制开放）→ 报名中
   const decision = evaluateDeadline({
     status: 'open',
     registration_deadline: comp.registrationDeadline ?? undefined,
     force_open: comp.forceOpen ?? undefined,
   }, now);
-  return decision.ok ? 'open' : 'closed';
+  if (decision.ok) return 'open';
+  // 报名截止已过：若比赛结束日期也已过 → 已结束，否则已截止
+  const endAt = parseDeadlineAt(comp.endDate);
+  if (endAt && endAt.getTime() <= now.getTime()) return 'completed';
+  return 'closed';
 }

@@ -183,11 +183,17 @@ function getCompetitionDisplayStatus(comp, now = new Date()) {
             return status;
         return 'draft';
     }
-    // status=open：报名开放中（含 force_open 强制开放）→ 报名中；否则一律「已截止」
+    // status=open：报名开放中（含 force_open 强制开放）→ 报名中
     const decision = evaluateDeadline({
         status: 'open',
         registration_deadline: (_a = comp.registrationDeadline) !== null && _a !== void 0 ? _a : undefined,
         force_open: (_b = comp.forceOpen) !== null && _b !== void 0 ? _b : undefined,
     }, now);
-    return decision.ok ? 'open' : 'closed';
+    if (decision.ok)
+        return 'open';
+    // 报名截止已过：若比赛结束日期也已过 → 已结束，否则已截止
+    const endAt = parseDeadlineAt(comp.endDate);
+    if (endAt && endAt.getTime() <= now.getTime())
+        return 'completed';
+    return 'closed';
 }

@@ -5,7 +5,8 @@
  *  1) src/lib/mediaUrl.ts 归一化存量绝对 URL、提取相对路径对象 key
  *  2) functions/_shared/r2.ts 兼容相对路径与绝对 URL 的 R2 key 解析
  *  3) functions/_shared/wpsImageProxy.ts 不再把 www.dztsbmxt.top 写进数据库
- *  4) src/lib/deadline.ts 展示状态按截止时间判定（status=open 但已截止 → closed）
+ *  4) src/lib/deadline.ts 展示状态按截止时间判定（截止后未过比赛日 → closed 已截止；
+ *     超过比赛结束日 → completed 已结束）
  *  5) miniprogram/utils/deadline.js 与 Web 端口径一致
  */
 import { build as esbuild } from 'esbuild';
@@ -90,34 +91,42 @@ console.log('\n[3] WPS 图片代理不再写死绝对域名');
 console.log('\n[4] 赛事展示状态与截止时间口径（Web）');
 {
   const now = new Date('2026-12-23T15:48:00Z');
-  const expired = { status: 'open', registrationDeadline: '2026-12-15T12:00', endDate: '2026-12-22', forceOpen: false };
-  check('status=open 且截止已过 → closed（已截止，而非报名中/已结束）',
-    deadline.getCompetitionDisplayStatus(expired, now) === 'closed',
-    deadline.getCompetitionDisplayStatus(expired, now));
-  check('同一赛事 isCompetitionRegOpen=false', deadline.isCompetitionRegOpen(expired) === false);
+  const finished = { status: 'open', registrationDeadline: '2026-12-15T12:00', endDate: '2026-12-22', forceOpen: false };
+  const onlyClosed = { ...finished, endDate: '2026-12-25' };
+  check('报名截止已过且超过比赛结束日 → completed（已结束）',
+    deadline.getCompetitionDisplayStatus(finished, now) === 'completed',
+    deadline.getCompetitionDisplayStatus(finished, now));
+  check('报名截止已过但比赛日期未过 → closed（已截止）',
+    deadline.getCompetitionDisplayStatus(onlyClosed, now) === 'closed',
+    deadline.getCompetitionDisplayStatus(onlyClosed, now));
+  check('未配置比赛结束日期时按已截止处理',
+    deadline.getCompetitionDisplayStatus({ ...finished, endDate: '' }, now) === 'closed');
+  check('同一赛事 isCompetitionRegOpen=false', deadline.isCompetitionRegOpen(finished) === false);
   check('force_open=true → 仍可报名',
-    deadline.getCompetitionDisplayStatus({ ...expired, forceOpen: true }, now) === 'open'
-    && deadline.isCompetitionRegOpen({ ...expired, forceOpen: true }) === true);
+    deadline.getCompetitionDisplayStatus({ ...finished, forceOpen: true }, now) === 'open'
+    && deadline.isCompetitionRegOpen({ ...finished, forceOpen: true }) === true);
   check('未过截止时间 → open（报名中）',
-    deadline.getCompetitionDisplayStatus({ ...expired, registrationDeadline: '2026-12-31T12:00' }, now) === 'open');
+    deadline.getCompetitionDisplayStatus({ ...finished, registrationDeadline: '2026-12-31T12:00' }, now) === 'open');
   check('status=closed → closed',
-    deadline.getCompetitionDisplayStatus({ ...expired, status: 'closed', registrationDeadline: '2026-12-31T12:00' }, now) === 'closed');
+    deadline.getCompetitionDisplayStatus({ ...finished, status: 'closed', registrationDeadline: '2026-12-31T12:00' }, now) === 'closed');
   check('status=completed → completed（管理员显式置为结束）',
-    deadline.getCompetitionDisplayStatus({ ...expired, status: 'completed' }, now) === 'completed');
+    deadline.getCompetitionDisplayStatus({ ...finished, status: 'completed' }, now) === 'completed');
   check('status=draft → draft',
-    deadline.getCompetitionDisplayStatus({ ...expired, status: 'draft' }, now) === 'draft');
+    deadline.getCompetitionDisplayStatus({ ...finished, status: 'draft' }, now) === 'draft');
 }
 
 console.log('\n[5] 小程序生成版 deadline.js 与 Web 口径一致');
 {
   const mp = require(join(ROOT, 'miniprogram/utils/deadline.js'));
   const now = new Date('2026-12-23T15:48:00Z');
-  const expired = { status: 'open', registrationDeadline: '2026-12-15T12:00', endDate: '2026-12-22', forceOpen: false };
-  check('已截止赛事展示态=closed', mp.getCompetitionDisplayStatus(expired, now) === 'closed');
-  check('已截止赛事不可报名', mp.isCompetitionRegOpen(expired) === false);
+  const finished = { status: 'open', registrationDeadline: '2026-12-15T12:00', endDate: '2026-12-22', forceOpen: false };
+  const onlyClosed = { ...finished, endDate: '2026-12-25' };
+  check('超过比赛日 → completed（已结束）', mp.getCompetitionDisplayStatus(finished, now) === 'completed');
+  check('仅报名截止 → closed（已截止）', mp.getCompetitionDisplayStatus(onlyClosed, now) === 'closed');
+  check('已截止赛事不可报名', mp.isCompetitionRegOpen(onlyClosed) === false);
   check('status=closed 且未过时间也不可报名（不再写死 status=open）',
     mp.evaluateDeadline({ status: 'closed', registration_deadline: '2026-12-31T12:00' }, now).ok === false);
-  check('force_open=true 可报名', mp.getCompetitionDisplayStatus({ ...expired, forceOpen: true }, now) === 'open');
+  check('force_open=true 可报名', mp.getCompetitionDisplayStatus({ ...finished, forceOpen: true }, now) === 'open');
 }
 
 console.log(`\n结果：${pass} 通过 / ${fail} 失败`);
