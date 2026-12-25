@@ -13,7 +13,7 @@ import { compressImageFile } from '@/lib/imageCompress';
 import { extractSheetPhotosDetailed, EXTERNAL_IMAGE_PREFIX } from '@/lib/xlsxPhotos';
 import {
   parseAthletesWorkbook, matchImagesByFileName, dataUrlToBlob,
-  buildTemplateWorkbook, findDuplicateIdCards,
+  buildTemplateWorkbook, buildIssueWorkbook, validateBatchImportRows,
   classifyExternalImages, replaceExternalImages,
   type ParsedAthlete,
 } from '@/lib/athleteBatchImport';
@@ -35,14 +35,6 @@ const MAX_ROWS = 200;
 
 /** 免冠照、身份证照均为必填；缺任一张的预览行标红并禁止导入 */
 const PHOTO_ERRORS = ['缺少免冠照片（必填）', '缺少身份证照片（必填）'];
-function withPhotoRules(list: ParsedAthlete[]): ParsedAthlete[] {
-  return list.map(r => {
-    const errors = r.errors.filter(e => !PHOTO_ERRORS.includes(e));
-    if (!r.avatarDataUrl) errors.push(PHOTO_ERRORS[0]);
-    if (!r.idCardDataUrl) errors.push(PHOTO_ERRORS[1]);
-    return { ...r, errors };
-  });
-}
 
 export default function ClubAthleteBatchDialog({
   open, onOpenChange, clubId, competitionId, teamProfileId, onDone,
@@ -92,11 +84,8 @@ export default function ClubAthleteBatchDialog({
         setBusy(false);
         return;
       }
-      // 同一批次内身份证重复会被数据库唯一约束拒绝，提前标出来
-      const dupIndexes = findDuplicateIdCards(result.rows);
-      let mergedRows = result.rows.map(r => dupIndexes.has(r.rowIndex)
-        ? { ...r, errors: [...r.errors, '身份证号在本表中重复'] }
-        : r);
+      // 基本信息 + 两张必填照片 + 同批次身份证重复，统一前置校验
+      let mergedRows = validateBatchImportRows(result.rows);
 
       // WPS 在线表格的图片是云端外链（不在文件内），浏览器受 CORS 限制取不到，
       // 交给服务端代为下载并存入本系统 R2
@@ -124,7 +113,7 @@ export default function ClubAthleteBatchDialog({
           : `已从 WPS 云端转存 ${Object.keys(mapping).length} 张图片`);
       }
 
-      setRows(withPhotoRules(finalRows));
+      setRows(validateBatchImportRows(finalRows));
       setParseHint(result.headerHint);
       setExcelName(file.name);
       setStage('preview');
@@ -154,7 +143,7 @@ export default function ClubAthleteBatchDialog({
       if (!list.length) { setAlert('没有识别到图片文件'); setBusy(false); return; }
       const merged = [...extraImages, ...list];
       const matched = matchImagesByFileName(rows, merged);
-      setRows(withPhotoRules(matched.rows));
+      setRows(validateBatchImportRows(matched.rows));
       setExtraImages(merged);
       setUnmatchedFiles(matched.unmatchedFiles);
     } catch (err: any) {
@@ -164,15 +153,24 @@ export default function ClubAthleteBatchDialog({
     }
   }, [rows, extraImages]);
 
-  // ---------- 下载模板 ----------
-  const handleDownloadTemplate = () => {
-    const blob = buildTemplateWorkbook();
+  // ---------- 下载模板 / 问题清单 ----------
+  const downloadBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = '运动员批量导入模板.xlsx';
+    a.download = filename;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleDownloadTemplate = async () => {
+    try { downloadBlob(await buildTemplateWorkbook(), '运动员批量导入模板.xlsx'); }
+    catch (err: any) { setAlert('模板生成失败：' + (err?.message || '未知错误')); }
+  };
+
+  const handleDownloadIssues = async () => {
+    try { downloadBlob(await buildIssueWorkbook(rows), '运动员导入问题清单.xlsx'); }
+    catch (err: any) { setAlert('问题清单生成失败：' + (err?.message || '未知错误')); }
   };
 
   // ---------- 提交导入 ----------
@@ -313,6 +311,11 @@ export default function ClubAthleteBatchDialog({
                   ref={imageInputRef} type="file" accept="image/*" multiple className="hidden"
                   onChange={e => { handleImages(e.target.files); e.target.value = ''; }}
                 />
+                {errorRows.length > 0 && (
+                  <Button variant="outline" size="sm" onClick={handleDownloadIssues} className="gap-1.5 h-8">
+                    <Download className="w-3.5 h-3.5" />导出问题清单
+                  </Button>
+                )}
                 {unmatchedFiles.length > 0 && (
                   <span className="text-xs text-warningfg">未匹配 {unmatchedFiles.length} 个图片（{unmatchedFiles.slice(0, 3).join('、')}）</span>
                 )}
@@ -365,7 +368,7 @@ export default function ClubAthleteBatchDialog({
                         <td className="px-3 py-2">
                           {r.errors.length === 0
                             ? <span className="inline-flex items-center gap-1 text-successfg"><CheckCircle2 className="w-3.5 h-3.5" />可导入</span>
-                            : <span className="inline-flex items-start gap-1 text-dangerfg max-w-[220px]"><XCircle className="w-3.5 h-3.5 shrink-0 mt-px" />{r.errors[0]}</span>}
+                            : <span className="inline-flex items-start gap-1 text-dangerfg max-w-[260px]"><XCircle className="w-3.5 h-3.5 shrink-0 mt-px" />{r.errors.join('；')}</span>}
                         </td>
                       </tr>
                     ))}

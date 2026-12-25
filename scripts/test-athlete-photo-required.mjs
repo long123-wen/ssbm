@@ -163,7 +163,8 @@ console.log('\n[3] club 更新运动员不得清空照片或保留历史空照')
 console.log('\n[4] 批量导入 / 小程序 / 继承入口已接入必填约束');
 {
   const batch = readFileSync(join(ROOT, 'src/sections/club/ClubAthleteBatchDialog.tsx'), 'utf8');
-  check('批量导入预览缺照标红', batch.includes('withPhotoRules') && batch.includes('缺少免冠照片（必填）'));
+  const batchLib = readFileSync(join(ROOT, 'src/lib/athleteBatchImport.ts'), 'utf8');
+  check('批量导入预览缺照标红', batch.includes('validateBatchImportRows') && batchLib.includes('缺少免冠照片（必填）') && batchLib.includes('缺少身份证照片（必填）'));
   check('批量导入上传前拦截缺照', batch.includes('缺少${!r.avatarDataUrl ? \'免冠照片\' : \'身份证照片\'}，无法导入'));
   const mp = readFileSync(join(ROOT, 'miniprogram/pages/team/team.js'), 'utf8');
   check('小程序新增/编辑校验两张照片', mp.includes('请上传免冠照片（必填）') && mp.includes('请上传身份证照片（必填）'));

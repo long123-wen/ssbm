@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { athleteStore, coachStore, eventStore, groupStore, registrationStore, teamProfileStore } from '@/lib/store';
 import type { Athlete, Coach, Event, EventGroup, Registration, TeamProfile } from '@/types';
-import * as XLSX from 'xlsx';
 
 export default function AdminRegistrations({ competitionId, eventFilter }: { competitionId: string; eventFilter?: string }) {
   const [list, setList] = useState<Registration[]>([]);
@@ -237,9 +236,20 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
           || reg.athletes.some(athlete => athlete.name.includes(keyword));
       });
 
-      const rows: (string | number)[][] = [
-        ['序号', '参赛单位', '队伍', '竞赛项目', '分组', '运动员', '报名时间'],
-        ...exported.map((reg, index) => [
+      const { exportStyledExcel } = await import('@/lib/excelExport');
+      await exportStyledExcel({
+        sheetName: '报名项目清单',
+        fileName: `报名项目清单_${new Date().toLocaleDateString()}.xlsx`,
+        columns: [
+          { header: '序号', width: 7 },
+          { header: '参赛单位', width: 28 },
+          { header: '队伍', width: 20 },
+          { header: '竞赛项目', width: 24 },
+          { header: '分组', width: 18 },
+          { header: '运动员', width: 28 },
+          { header: '报名时间', width: 22 },
+        ],
+        rows: exported.map((reg, index) => [
           index + 1,
           reg.clubName,
           teamMap[reg.clubId]?.teamName || '-',
@@ -248,12 +258,7 @@ export default function AdminRegistrations({ competitionId, eventFilter }: { com
           reg.athletes.map(athlete => athlete.name).join('、'),
           new Date(reg.createdAt).toLocaleString(),
         ]),
-      ];
-      const sheet = XLSX.utils.aoa_to_sheet(rows);
-      sheet['!cols'] = [{ wch: 7 }, { wch: 28 }, { wch: 20 }, { wch: 24 }, { wch: 18 }, { wch: 28 }, { wch: 22 }];
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, sheet, '报名项目清单');
-      XLSX.writeFile(workbook, `报名项目清单_${new Date().toLocaleDateString()}.xlsx`);
+      });
     } catch (error: any) {
       setActionError(error?.message || '导出失败，请稍后重试');
     } finally {

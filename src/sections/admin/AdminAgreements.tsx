@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import * as XLSX from 'xlsx';
 import { liabilityAgreementStore, teamProfileStore, clubStore, competitionStore } from '@/lib/store';
 import { AGREEMENT_VERSION, getAgreementTitle } from '@/lib/liabilityAgreement';
 import type { LiabilityAgreement } from '@/types';
@@ -70,20 +69,30 @@ export default function AdminAgreements({ competitionId }: { competitionId: stri
 
   const signedCount = teams.filter(t => signedMap.has(t.id)).length;
 
-  const handleExport = () => {
-    const data = rows.map(({ team, agreement }) => ({
-      '参赛单位': clubs.get(team.clubId) || '',
-      '代表队': team.name,
-      '签署状态': agreement ? '已签署' : '未签署',
-      '签署人': agreement?.signerName || '',
-      '签署身份': agreement?.signerRole || '',
-      '签署时间': agreement ? new Date(agreement.signedAt).toLocaleString('zh-CN') : '',
-      '责任书版本': agreement?.agreementVersion || '',
-    }));
-    const ws = XLSX.utils.json_to_sheet(data.length ? data : [{ '提示': '暂无队伍数据' }]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, '责任书签署');
-    XLSX.writeFile(wb, `责任书签署情况_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  const handleExport = async () => {
+    const { exportStyledExcel } = await import('@/lib/excelExport');
+    await exportStyledExcel({
+      sheetName: '责任书签署',
+      fileName: `责任书签署情况_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      columns: [
+        { header: '参赛单位', width: 28 },
+        { header: '代表队', width: 22 },
+        { header: '签署状态', width: 12 },
+        { header: '签署人', width: 12 },
+        { header: '签署身份', width: 14 },
+        { header: '签署时间', width: 22 },
+        { header: '责任书版本', width: 14 },
+      ],
+      rows: rows.map(({ team, agreement }) => [
+        clubs.get(team.clubId) || '',
+        team.name,
+        agreement ? '已签署' : '未签署',
+        agreement?.signerName || '',
+        agreement?.signerRole || '',
+        agreement ? new Date(agreement.signedAt).toLocaleString('zh-CN') : '',
+        agreement?.agreementVersion || '',
+      ]),
+    });
   };
 
   if (loading) {

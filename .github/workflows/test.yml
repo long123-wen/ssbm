@@ -12,10 +12,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  age-bucketing:
-    name: 年龄分组 / 跨组别匹配测试
+  core-regression:
+    name: 核心回归测试
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
 
     steps:
       - name: Checkout
@@ -30,5 +30,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run age bucketing tests
-        run: npm run test:age
+      - name: Run core regression tests
+        run: npm run test:all

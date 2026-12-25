@@ -351,16 +351,86 @@ export function dataUrlToBlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
-/** 生成导入模板（带表头 + 两行示例），供用户下载 */
-export function buildTemplateWorkbook(): Blob {
-  const sheet = XLSX.utils.aoa_to_sheet([
-    ['姓名', '性别', '出生日期', '身份证号', '免冠照片', '身份证照片'],
-    ['张三', '男', '2015-06-01', '371402201506011234', '', ''],
-    ['李四', '女', '2016-03-15', '371402201603152345', '', ''],
-  ]);
-  sheet['!cols'] = [{ wch: 12 }, { wch: 6 }, { wch: 14 }, { wch: 22 }, { wch: 18 }, { wch: 18 }];
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, '运动员名单');
-  const out = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-  return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+const PHOTO_ERRORS = ['缺少免冠照片（必填）', '缺少身份证照片（必填）'] as const;
+const DUP_ID_ERROR = '身份证号在本表中重复';
+
+/**
+ * 导入前统一校验（纯函数）：基本信息、两张必填照片、同批次身份证重复。
+ * 所有校验集中在此，避免批量导入、追加图片等入口各自漏检。
+ */
+export function validateBatchImportRows(rows: ParsedAthlete[]): ParsedAthlete[] {
+  const seen = new Map<string, number>();
+  const dupRows = new Set<number>();
+  for (const r of rows) {
+    if (!r.idCard) continue;
+    const key = r.idCard.toUpperCase();
+    const first = seen.get(key);
+    if (first !== undefined) {
+      dupRows.add(r.rowIndex);
+      dupRows.add(first);
+    } else {
+      seen.set(key, r.rowIndex);
+    }
+  }
+  return rows.map(r => {
+    const errors = r.errors.filter(e => !(PHOTO_ERRORS as readonly string[]).includes(e) && e !== DUP_ID_ERROR && e !== '缺少姓名');
+    if (!String(r.name || '').trim()) errors.push('缺少姓名');
+    if (!r.avatarDataUrl) errors.push(PHOTO_ERRORS[0]);
+    if (!r.idCardDataUrl) errors.push(PHOTO_ERRORS[1]);
+    if (dupRows.has(r.rowIndex)) errors.push(DUP_ID_ERROR);
+    return { ...r, errors: [...new Set(errors)] };
+  });
+}
+
+/** 导出导入问题行清单（含每条错误原因），供队伍按表补齐后重新导入 */
+export async function buildIssueWorkbook(rows: ParsedAthlete[]): Promise<Blob> {
+  const { buildStyledExcelBuffer } = await import('./excelExport');
+  const issues = rows.filter(r => r.errors.length > 0);
+  const buffer = await buildStyledExcelBuffer({
+    sheetName: '待补问题行',
+    fileName: '运动员导入问题清单.xlsx',
+    columns: [
+      { header: 'Excel行号', width: 12 },
+      { header: '姓名', width: 12 },
+      { header: '性别', width: 8 },
+      { header: '出生日期', width: 14, text: true },
+      { header: '身份证号', width: 22, text: true },
+      { header: '免冠照', width: 10 },
+      { header: '身份证照', width: 10 },
+      { header: '错误原因', width: 46 },
+    ],
+    rows: issues.map(r => [
+      r.rowIndex + 1,
+      r.name || '—',
+      r.gender === 'female' ? '女' : '男',
+      r.birthDate || '—',
+      r.idCard || '—',
+      r.avatarDataUrl ? '有' : '缺',
+      r.idCardDataUrl ? '有' : '缺',
+      r.errors.join('；'),
+    ]),
+  });
+  return new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+/** 生成导入模板（带表头 + 两行示例 + 文本格式），供用户下载 */
+export async function buildTemplateWorkbook(): Promise<Blob> {
+  const { buildStyledExcelBuffer } = await import('./excelExport');
+  const buffer = await buildStyledExcelBuffer({
+    sheetName: '运动员名单',
+    fileName: '运动员批量导入模板.xlsx',
+    columns: [
+      { header: '姓名', width: 12 },
+      { header: '性别', width: 8 },
+      { header: '出生日期', width: 14, text: true },
+      { header: '身份证号', width: 22, text: true },
+      { header: '免冠照片', width: 18 },
+      { header: '身份证照片', width: 18 },
+    ],
+    rows: [
+      ['张三', '男', '2015-06-01', '371402201506011234', '', ''],
+      ['李四', '女', '2016-03-15', '371402201603152345', '', ''],
+    ],
+  });
+  return new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }

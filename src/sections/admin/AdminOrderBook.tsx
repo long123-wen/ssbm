@@ -10,7 +10,7 @@ import { competitionStore, eventStore, orderStore, registrationStore, teamProfil
 import type { OrderConfig } from '@/lib/store';
 import { toast } from 'sonner';
 import type { Competition, OrderEntry, TeamProfile } from '@/types';
-import * as XLSX from 'xlsx';
+import type { ExcelMerge } from '@/lib/excelExport';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
@@ -135,18 +135,14 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (!entries.length || !comp) return;
-    const rows: any[][] = [];
-    const merges: XLSX.Range[] = [];
+    const rows: Array<Array<string | number>> = [];
+    const merges: ExcelMerge[] = [];
 
     // 表头固定 5 列：组别直接显示运动员报名时所选的完整组别名，不再拆分年龄/性别
-    const headers = ['项目', '组别', '场次', '单位', '运动员'];
-    rows.push(headers);
-
     const EVENT_COL = 0;
     const GROUP_COL = 1;
-    const LEFT_END_COL = 3;
 
     tableData.forEach(group => {
       const eventBlockStartRows: number[] = [];
@@ -154,13 +150,13 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
       let eventBlockCursor = 0;
 
       group.subGroups.forEach((sg, sgIdx) => {
-        // 项目列按连续的同名项目合并
+        // 项目列按连续的同名项目合并（行号含表头，故 +1）
         if (sgIdx === 0 || group.subGroups[sgIdx - 1].eventName !== sg.eventName) {
           eventBlockIdx += 1;
           eventBlockCursor = 0;
-          eventBlockStartRows[eventBlockIdx] = rows.length;
+          eventBlockStartRows[eventBlockIdx] = rows.length + 1;
         }
-        const sgStartRow = rows.length;
+        const sgStartRow = rows.length + 1;
 
         sg.entries.forEach((e, idx) => {
           rows.push([
@@ -193,41 +189,20 @@ export default function AdminOrderBook({ competitionId }: { competitionId: strin
       });
     });
 
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!merges'] = merges;
-    ws['!cols'] = [
-      { wch: 26 }, { wch: 22 }, { wch: 10 }, { wch: 22 }, { wch: 28 },
-    ];
-
-    // 边框 + 居中样式（与现有导出保持一致）
-    for (let r = 0; r < rows.length; r++) {
-      for (let c = 0; c < headers.length; c++) {
-        const cellRef = XLSX.utils.encode_cell({ r, c });
-        if (!ws[cellRef]) ws[cellRef] = { t: 's', v: '' };
-        const isHeader = r === 0;
-        ws[cellRef].s = {
-          border: {
-            top:    { style: 'thin', color: { rgb: '000000' } },
-            bottom: { style: 'thin', color: { rgb: '000000' } },
-            left:   { style: 'thin', color: { rgb: '000000' } },
-            right:  { style: 'thin', color: { rgb: '000000' } },
-          },
-          alignment: {
-            horizontal: c < LEFT_END_COL ? 'center' : 'left',
-            vertical: 'center',
-            wrapText: true,
-          },
-          ...(isHeader ? {
-            font: { bold: true, sz: 11, color: { rgb: '374151' } },
-            fill: { fgColor: { rgb: 'F1F5F9' } },
-          } : {}),
-        };
-      }
-    }
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, '出场顺序表');
-    XLSX.writeFile(wb, `${comp?.name}_出场顺序表.xlsx`);
+    const { exportStyledExcel } = await import('@/lib/excelExport');
+    await exportStyledExcel({
+      sheetName: '出场顺序表',
+      fileName: `${comp.name}_出场顺序表.xlsx`,
+      columns: [
+        { header: '项目', width: 26 },
+        { header: '组别', width: 22 },
+        { header: '场次', width: 10 },
+        { header: '单位', width: 22 },
+        { header: '运动员', width: 28 },
+      ],
+      rows,
+      merges,
+    });
   };
 
   const handleExportPdf = async (previewOnly = false) => {

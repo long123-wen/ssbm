@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { Download, Trash2, CheckCircle, FileText, Edit3, AlertTriangle, ListTree, Users } from 'lucide-react';
-import * as XLSX from 'xlsx';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -142,15 +141,27 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
     return ev?.maxAthletes || 1;
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!filtered.length) return;
     const comp = selCompId !== 'all' ? competitions.find(c => c.id === selCompId) : null;
-    const rows: Array<Array<string | number>> = [
-      [`${club.clubName} 报名详情表`],
-      [comp ? `赛事：${comp.name}` : '全部赛事', `导出时间：${new Date().toLocaleString()}`, `共 ${filtered.length} 条报名记录`],
-      [],
-      ['序号', '竞赛项目', '报名分组', '参赛运动员', '带队教练', '报名时间'],
-      ...filtered.map((r, index) => [
+    const { exportStyledExcel } = await import('@/lib/excelExport');
+    await exportStyledExcel({
+      sheetName: '报名详情',
+      fileName: `${club.clubName}_报名详情.xlsx`,
+      titleRows: [
+        [`${club.clubName} 报名详情表`],
+        [comp ? `赛事：${comp.name}` : '全部赛事', `导出时间：${new Date().toLocaleString()}`, `共 ${filtered.length} 条报名记录`],
+        [],
+      ],
+      columns: [
+        { header: '序号', width: 6 },
+        { header: '竞赛项目', width: 28 },
+        { header: '报名分组', width: 18 },
+        { header: '参赛运动员', width: 32 },
+        { header: '带队教练', width: 14 },
+        { header: '报名时间', width: 14 },
+      ],
+      rows: filtered.map((r, index) => [
         index + 1,
         r.eventName,
         r.groupName,
@@ -158,14 +169,8 @@ export default function ClubMyRegistrations({ club, competitionId, teamProfileId
         r.coachName || '—',
         new Date(r.createdAt).toLocaleDateString(),
       ]),
-    ];
-    const sheet = XLSX.utils.aoa_to_sheet(rows);
-    sheet['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 18 }, { wch: 32 }, { wch: 14 }, { wch: 14 }];
-    // 标题与说明行不套表格边框，仅数据区是表格
-    sheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, sheet, '报名详情');
-    XLSX.writeFile(workbook, `${club.clubName}_报名详情.xlsx`);
+      merges: [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }],
+    });
   };
 
   return (
