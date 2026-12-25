@@ -819,6 +819,15 @@ export const athleteStore = {
     }
     return map;
   },
+  /** 批量上传运动员照片：一次请求写入多张，显著降低跨境往返次数 */
+  async batchUploadPhotos(items: Array<{ path: string; base64: string; contentType: string }>): Promise<Array<{ index: number; path?: string; publicUrl?: string; ok: boolean; error?: string }>> {
+    if (!items.length) return [];
+    const { data, error } = await apiWorkflow<{
+      results: Array<{ index: number; path?: string; publicUrl?: string; ok: boolean; error?: string }>;
+    }>('/media/batch-upload', { items }, { timeoutMs: 120_000 });
+    if (error || !data) throw error || new Error('批量上传照片失败');
+    return data.results || [];
+  },
   /** 按ID列表批量查询运动员（用于验证等场景） */
   async getByIds(ids: string[]): Promise<Athlete[]> {
     if (ids.length === 0) return [];

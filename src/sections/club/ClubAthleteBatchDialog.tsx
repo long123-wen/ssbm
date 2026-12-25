@@ -7,12 +7,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { supabase } from '@/lib/supabase';
 import { athleteStore } from '@/lib/store';
-import { compressImageFile } from '@/lib/imageCompress';
 import { extractSheetPhotosDetailed, EXTERNAL_IMAGE_PREFIX } from '@/lib/xlsxPhotos';
+import { uploadBatchAthletePhotos } from '@/lib/athletePhotoUpload';
 import {
-  parseAthletesWorkbook, matchImagesByFileName, dataUrlToBlob,
+  parseAthletesWorkbook, matchImagesByFileName,
   buildTemplateWorkbook, buildIssueWorkbook, validateBatchImportRows,
   classifyExternalImages, replaceExternalImages,
   type ParsedAthlete,
@@ -179,50 +178,28 @@ export default function ClubAthleteBatchDialog({
     if (!valid.length) { setAlert('没有可导入的有效数据'); return; }
     setBusy(true); setStage('uploading'); setProgress(0);
     try {
-      // 1) 先批量上传图片，拿到 URL
-      const avatarUrls: string[] = [];
-      const idCardUrls: string[] = [];
-      for (let i = 0; i < valid.length; i++) {
-        const r = valid[i];
-        const base = `${clubId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        if (!r.avatarDataUrl || !r.idCardDataUrl) {
-          throw new Error(`${r.name} 缺少${!r.avatarDataUrl ? '免冠照片' : '身份证照片'}，无法导入`);
-        }
-        try {
-          const blob = await compressImageFile(dataUrlToBlob(r.avatarDataUrl));
-          const ext = blob.type === 'image/png' ? 'png' : 'jpg';
-          const path = `${base}.${ext}`;
-          const { error } = await supabase.storage.from('athlete-avatars')
-            .upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' });
-          if (error) throw error;
-          avatarUrls.push(supabase.storage.from('athlete-avatars').getPublicUrl(path).data.publicUrl);
-        } catch (err: any) {
-          throw new Error(`${r.name} 的免冠照片上传失败：${err?.message || err?.details || '未知错误'}`);
-        }
-        try {
-          const blob = await compressImageFile(dataUrlToBlob(r.idCardDataUrl), 1200, 0.85);
-          const ext = blob.type === 'image/png' ? 'png' : 'jpg';
-          const path = `idcard/${clubId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-          const { error } = await supabase.storage.from('athlete-avatars')
-            .upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' });
-          if (error) throw error;
-          idCardUrls.push(supabase.storage.from('athlete-avatars').getPublicUrl(path).data.publicUrl);
-        } catch (err: any) {
-          throw new Error(`${r.name} 的身份证照片上传失败：${err?.message || err?.details || '未知错误'}`);
-        }
-        setProgress(Math.round(((i + 1) / valid.length) * 60));
-        setProgressText(`上传图片 ${i + 1}/${valid.length}`);
-      }
+      // 1) 并发压缩 + 批量上传图片（12 张/批、3 路并发，失败自动降级单张）
+      setProgressText('压缩并上传照片...');
+      const photoUrls = await uploadBatchAthletePhotos(valid, clubId, (done, total) => {
+        setProgress(Math.round((done / Math.max(1, total)) * 60));
+        setProgressText(`上传图片 ${done}/${total}`);
+      });
 
       // 2) 批量写入数据库（store.batchCreate 内部按后端 200 行上限自动分批）
       setProgressText('写入数据库...');
       setProgress(70);
-      await athleteStore.batchCreate(valid.map((r, i) => ({
-        clubId, competitionId, teamProfileId,
-        name: r.name, gender: r.gender, birthDate: r.birthDate, idCard: r.idCard,
-        avatarUrl: avatarUrls[i] || undefined,
-        idCardPhoto: idCardUrls[i] || undefined,
-      } as any)));
+      await athleteStore.batchCreate(valid.map(r => {
+        const avatarUrl = photoUrls.get(`${r.rowIndex}:avatar`);
+        const idCardPhoto = photoUrls.get(`${r.rowIndex}:idcard`);
+        if (!avatarUrl || !idCardPhoto) {
+          throw new Error(`${r.name} 的照片未全部上传成功，请重试`);
+        }
+        return {
+          clubId, competitionId, teamProfileId,
+          name: r.name, gender: r.gender, birthDate: r.birthDate, idCard: r.idCard,
+          avatarUrl, idCardPhoto,
+        } as any;
+      }));
 
       setProgress(100);
       setProgressText(`完成，成功导入 ${valid.length} 名运动员`);

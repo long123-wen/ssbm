@@ -57,6 +57,7 @@ import {
   supabaseResponse,
 } from './_shared/http';
 import { fetchWpsImages } from './_shared/wpsImageProxy';
+import { processBatchMedia, validateBatchMediaPayload } from './_shared/batchMedia';
 import { adminBatchRenameTeams } from './_shared/adminTeamRename';
 import {
   clearAuthFailures,
@@ -509,6 +510,14 @@ export const onRequest: PagesFunction<Env> = async context => {
       return await changeClubPassword(request, env, id, context.waitUntil.bind(context));
     }
     if (segments[1] === 'auth' && segments[2] === 'session' && segments.length === 3) return await sessionInfo(request, env, id);
+    if (segments[1] === 'media' && segments[2] === 'batch-upload' && segments.length === 3) {
+      if (request.method !== 'POST') throw new HttpError(405, 'Batch upload method is not allowed', 'METHOD_NOT_ALLOWED');
+      const actor = await requireSession(request, env, ['club', 'admin']);
+      const body = await readJson<unknown>(request, 4 * 1024 * 1024);
+      const items = validateBatchMediaPayload(body, actor);
+      const results = await processBatchMedia(env, items, actor, id, request, context.waitUntil.bind(context));
+      return jsonResponse(request, env, id, { data: { results }, error: null });
+    }
     if (segments[1] === 'storage' && segments.length >= 5) {
       return await storage(request, env, id, segments, context.waitUntil.bind(context));
     }
