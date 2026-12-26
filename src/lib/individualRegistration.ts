@@ -1,0 +1,62 @@
+import { apiWorkflow } from '@/lib/supabase';
+import { compressImageFile } from '@/lib/imageCompress';
+
+export type IndividualPhotoKind = 'avatar' | 'idcard';
+
+export interface IndividualRegistrationInput {
+  competitionId: string;
+  name: string;
+  gender: 'male' | 'female';
+  birthDate: string;
+  idCard: string;
+  phone: string;
+  avatarUrl: string;
+  idCardPhoto: string;
+  agreed: boolean;
+  items: Array<{ eventId: string; groupId: string }>;
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function uploadIndividualPhoto(
+  competitionId: string,
+  kind: IndividualPhotoKind,
+  file: File,
+): Promise<string> {
+  if (file.size > 10 * 1024 * 1024) throw new Error('图片不能超过 10 MB');
+  const compressed = await compressImageFile(file, kind === 'idcard' ? 1200 : 480, kind === 'idcard' ? 0.85 : 0.82);
+  if (compressed.size > 3 * 1024 * 1024) throw new Error('图片压缩后仍过大，请换一张图片');
+  const base64 = await blobToBase64(compressed);
+  const { data, error } = await apiWorkflow<{ url: string }>(
+    '/individual/photo',
+    { competitionId, kind, base64, contentType: compressed.type || 'image/jpeg' },
+    { timeoutMs: 60_000 },
+  );
+  if (error || !data?.url) throw error || new Error('照片上传失败，请重试');
+  return data.url;
+}
+
+export async function submitIndividualRegistration(input: IndividualRegistrationInput): Promise<{ created: number; registrationIds: string[] }> {
+  const { data, error } = await apiWorkflow<{ created: number; registrationIds: string[] }>(
+    '/individual/register',
+    input,
+    { timeoutMs: 120_000 },
+  );
+  if (error || !data) throw error || new Error('提交报名失败，请重试');
+  return data;
+}
+
+export function extractIndividualIdCardInfo(idCard: string): { birthDate: string; gender: 'male' | 'female' } | null {
+  if (!/^\d{17}[\dXx]$/.test(idCard)) return null;
+  const birthDate = `${idCard.slice(6, 10)}-${idCard.slice(10, 12)}-${idCard.slice(12, 14)}`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(Date.parse(birthDate))) return null;
+  const gender = Number(idCard[16]) % 2 === 1 ? 'male' : 'female';
+  return { birthDate, gender };
+}

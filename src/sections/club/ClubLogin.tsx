@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, UserRound } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,9 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 interface Props {
   onLogin: (user: string, pass: string) => Promise<boolean>;
   onToRegister: () => void;
+  onToIndividual: () => void;
 }
 
-export default function ClubLogin({ onLogin, onToRegister }: Props) {
+export default function ClubLogin({ onLogin, onToRegister, onToIndividual }: Props) {
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -67,6 +68,13 @@ export default function ClubLogin({ onLogin, onToRegister }: Props) {
               <span className="text-sm text-muted-foreground">还没有账号？</span>
               <button onClick={onToRegister} className="text-sm text-primary hover:text-primary/80 font-medium ml-1 transition-colors">
                 立即注册
+              </button>
+            </div>
+            <div className="mt-5 pt-4 border-t border-border/70">
+              <button onClick={onToIndividual}
+                className="w-full h-11 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-sm font-medium flex items-center justify-center gap-2 transition-colors">
+                <UserRound className="w-4 h-4" />
+                个人报名通道（无需单位账号）
               </button>
             </div>
           </CardContent>

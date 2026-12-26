@@ -17,7 +17,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:age": "esbuild --bundle --platform=node --format=esm --outfile=.test-bundle.mjs scripts/test-age-bucketing.ts && node .test-bundle.mjs",
-    "test:all": "npm run test:age && node scripts/test-athlete-photo-required.mjs && node scripts/test-photo-key-guard.mjs && node scripts/test-p0-media-deadline.mjs && node scripts/test-batch-import.mjs && node scripts/test-batch-photo-upload.mjs",
+    "test:all": "npm run test:age && node scripts/test-athlete-photo-required.mjs && node scripts/test-photo-key-guard.mjs && node scripts/test-p0-media-deadline.mjs && node scripts/test-batch-import.mjs && node scripts/test-batch-photo-upload.mjs && node scripts/test-individual-registration.mjs",
     "mp:gen": "node scripts/gen-miniprogram-presets.mjs && node scripts/gen-miniprogram-groupmatcher.mjs && node scripts/gen-miniprogram-deadline.mjs && node scripts/gen-miniprogram-errormessages.mjs",
     "mp:test": "node miniprogram/test/e2e.js",
     "mp:check": "node scripts/check-miniprogram.mjs",

@@ -27,6 +27,7 @@ import {
   batchCreateClubRegistrations,
   inheritClubAthletes,
 } from './_shared/workflows';
+import { submitIndividualRegistration, uploadIndividualPhoto } from './_shared/individualRegistration';
 import {
   audit,
   changeClubPassword as changeClubPasswordHelper,
@@ -385,6 +386,16 @@ export const onRequest: PagesFunction<Env> = async context => {
       else if (segments.length === 5 && segments[4] === 'resubmit' && request.method === 'POST') result = await resubmitClubRegistration(request, env, actor, segments[3], id);
       else if (segments.length === 4 && request.method === 'DELETE') result = await deleteClubRegistration(request, env, actor, segments[3], id);
       else throw new HttpError(405, 'Registration method is not allowed', 'METHOD_NOT_ALLOWED');
+      return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+    }
+    // 个人报名通道：匿名上传两张必填照片 + 提交个人信息与个人项目（写入同一套业务表）
+    if (segments[1] === 'individual' && segments[2] === 'photo' && segments.length === 3) {
+      if (request.method !== 'POST') throw new HttpError(405, 'Photo method is not allowed', 'METHOD_NOT_ALLOWED');
+      return jsonResponse(request, env, id, { data: (await uploadIndividualPhoto(request, env, id)).data, error: null }, 201);
+    }
+    if (segments[1] === 'individual' && segments[2] === 'register' && segments.length === 3) {
+      if (request.method !== 'POST') throw new HttpError(405, 'Registration method is not allowed', 'METHOD_NOT_ALLOWED');
+      const result = await submitIndividualRegistration(request, env, id);
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
     // 批量规范化参赛队伍名称（管理端）

@@ -14,11 +14,11 @@ const MAX_PAGE_SIZE = 100;
 const MAX_REGISTRATION_ITEMS = 200;
 const ID = /^[a-zA-Z0-9_-]{1,128}$/;
 
-type ClubRegistrationInput = { competitionId: string; eventId: string; groupId: string; athleteIds: string[]; coachId?: string; teamProfileId?: string };
+export type ClubRegistrationInput = { competitionId: string; eventId: string; groupId: string; athleteIds: string[]; coachId?: string; teamProfileId?: string };
 type ClubRegistrationReplaceInput = { competitionId: string; teamProfileId?: string; registrations: ClubRegistrationInput[] };
 
 /** 整单替换场景的只读查询缓存：同一请求内重复查询只打一次 D1，避免 86 项超时。 */
-type RegistrationBuildCache = {
+export type RegistrationBuildCache = {
   competitions: Map<string, Row>;
   eventGroups: Map<string, Row>;
   clubs: Map<string, Row>;
@@ -32,7 +32,7 @@ type RegistrationBuildCache = {
   teamEventLimits: Map<string, Row[]>;
 };
 
-function createRegistrationBuildCache(): RegistrationBuildCache {
+export function createRegistrationBuildCache(): RegistrationBuildCache {
   return {
     competitions: new Map(), eventGroups: new Map(), clubs: new Map(), teams: new Map(),
     coaches: new Map(), athletes: new Map(), limits: new Map(), limitCounts: new Map(),
@@ -351,7 +351,7 @@ async function assertAgreementSigned(env: Env, actor: SessionPrincipal, competit
   }
 }
 
-async function buildClubRegistration(
+export async function buildClubRegistration(
   env: Env,
   actor: SessionPrincipal,
   input: ClubRegistrationInput,
