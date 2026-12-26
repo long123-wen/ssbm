@@ -53,6 +53,38 @@ export async function submitIndividualRegistration(input: IndividualRegistration
   return data;
 }
 
+export interface IndividualQueryResult {
+  found: boolean;
+  name: string;
+  idCardMasked: string;
+  phoneMasked: string;
+  records: Array<{
+    competitionId: string;
+    competitionName: string;
+    startDate: string | null;
+    endDate: string | null;
+    items: Array<{
+      registrationId: string;
+      eventName: string;
+      groupName: string;
+      status: string;
+      statusLabel: string;
+      rejectReason: string | null;
+      createdAt: string;
+    }>;
+  }>;
+}
+
+export async function queryIndividualRegistration(idCard: string, phone: string): Promise<IndividualQueryResult> {
+  const { data, error } = await apiWorkflow<IndividualQueryResult>(
+    '/individual/query',
+    { idCard: idCard.trim().toUpperCase(), phone: phone.trim() },
+    { timeoutMs: 60_000 },
+  );
+  if (error || !data) throw error || new Error('查询失败，请稍后重试');
+  return data;
+}
+
 export function extractIndividualIdCardInfo(idCard: string): { birthDate: string; gender: 'male' | 'female' } | null {
   if (!/^\d{17}[\dXx]$/.test(idCard)) return null;
   const birthDate = `${idCard.slice(6, 10)}-${idCard.slice(10, 12)}-${idCard.slice(12, 14)}`;

@@ -131,18 +131,18 @@ function decodeBase64(raw: string): Uint8Array {
   }
 }
 
-async function checkIpRateLimit(request: Request, env: Env): Promise<void> {
+async function checkPublicRateLimit(request: Request, env: Env, scope: 'photo' | 'query', max: number): Promise<void> {
   if (!env.RATE_LIMIT_KV || env.ENABLE_RATE_LIMIT === '0') return;
   const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0] || 'unknown';
-  const key = `rl:ind_photo:${ip.trim()}`;
+  const key = `rl:ind_${scope}:${ip.trim()}`;
   try {
     const raw = await env.RATE_LIMIT_KV.get(key);
     const now = Math.floor(Date.now() / 1000);
     const state = raw ? JSON.parse(raw) as { count: number; windowStart: number } : { count: 0, windowStart: now };
     const count = now - state.windowStart < RATE_WINDOW_SECONDS ? state.count + 1 : 1;
     await env.RATE_LIMIT_KV.put(key, JSON.stringify({ count, windowStart: now }), { expirationTtl: RATE_WINDOW_SECONDS });
-    if (count > RATE_MAX_PER_IP) {
-      throw new HttpError(429, '提交过于频繁，请稍后再试', 'RATE_LIMITED');
+    if (count > max) {
+      throw new HttpError(429, '操作过于频繁，请稍后再试', 'RATE_LIMITED');
     }
   } catch (err) {
     if (err instanceof HttpError) throw err;
@@ -153,7 +153,7 @@ async function checkIpRateLimit(request: Request, env: Env): Promise<void> {
 /** 匿名照片上传：压缩后以 base64 提交，服务端校验魔数并写入 R2 私有桶 */
 export async function uploadIndividualPhoto(request: Request, env: Env, requestId: string): Promise<{ status: number; data: unknown }> {
   if (!env.REGISTRATION_MEDIA) throw new HttpError(503, '媒体存储尚未启用', 'MEDIA_STORAGE_UNAVAILABLE');
-  await checkIpRateLimit(request, env);
+  await checkPublicRateLimit(request, env, 'photo', RATE_MAX_PER_IP);
   const body = await readJson<Record<string, unknown>>(request, MAX_PHOTO_JSON_BYTES);
   const competitionId = requiredText(body.competitionId, '赛事', 128);
   const comp = await env.REGISTRATION_DB.prepare('SELECT status, registration_deadline, force_open FROM competitions WHERE id = ?').bind(competitionId).first<Row>();
@@ -254,4 +254,93 @@ export async function submitIndividualRegistration(request: Request, env: Env, r
   await env.REGISTRATION_DB.batch(statements);
   await audit(env, requestId, request, null, 'individual.registration.create', 'registrations', prepared.map(p => p.registration.id).join(','), { competitionId: body.competitionId, count: prepared.length });
   return { status: 201, data: { created: prepared.length, registrationIds: prepared.map(p => p.registration.id), clubId, athleteId } };
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  confirmed: '报名成功',
+  pending: '待审核',
+  rejected: '未通过',
+};
+
+function maskIdCard(value: string): string {
+  return `${value.slice(0, 6)}********${value.slice(-4)}`;
+}
+
+function maskPhone(value: string): string {
+  return `${value.slice(0, 3)}****${value.slice(-4)}`;
+}
+
+/** 个人报名查询：身份证号 + 报名手机号精确匹配，仅返回本人个人报名记录（不含照片） */
+export async function queryIndividualRegistration(request: Request, env: Env, requestId: string): Promise<{ status: number; data: unknown }> {
+  await checkPublicRateLimit(request, env, 'query', 30);
+  const body = await readJson<Record<string, unknown>>(request, 8 * 1024);
+  const idCard = requiredText(body.idCard, '身份证号', 18).toUpperCase();
+  if (!ID_CARD_RE.test(idCard)) throw new HttpError(422, '请输入 18 位身份证号', 'INVALID_ID_CARD');
+  checkIdCard(idCard);
+  const phone = requiredText(body.phone, '联系电话', 11);
+  if (!PHONE_RE.test(phone)) throw new HttpError(422, '请输入 11 位手机号', 'INVALID_PHONE');
+
+  const rows = await env.REGISTRATION_DB.prepare(`SELECT a.name, a.id_card, a.phone,
+      r.id AS registration_id, r.competition_id, r.event_name, r.group_name, r.status, r.reject_reason, r.created_at,
+      comp.name AS competition_name, comp.start_date, comp.end_date
+    FROM athletes a
+    JOIN clubs c ON c.id = a.club_id
+    JOIN registrations r ON r.club_id = a.club_id AND r.competition_id = a.competition_id
+    JOIN competitions comp ON comp.id = r.competition_id
+    WHERE a.id_card = ? AND a.phone = ?
+      AND substr(c.username, 1, 4) = 'ind_' AND substr(c.password_hash, 1, 9) = 'disabled$'
+    ORDER BY comp.start_date DESC, r.created_at DESC`)
+    .bind(idCard, phone).all<Row>();
+
+  const list = rows.results || [];
+  const byCompetition = new Map<string, {
+    competitionId: string;
+    competitionName: string;
+    startDate: string | null;
+    endDate: string | null;
+    items: Array<{
+      registrationId: string;
+      eventName: string;
+      groupName: string;
+      status: string;
+      statusLabel: string;
+      rejectReason: string | null;
+      createdAt: string;
+    }>;
+  }>();
+  for (const row of list) {
+    const cid = String(row.competition_id);
+    let record = byCompetition.get(cid);
+    if (!record) {
+      record = {
+        competitionId: cid,
+        competitionName: String(row.competition_name || ''),
+        startDate: row.start_date ? String(row.start_date) : null,
+        endDate: row.end_date ? String(row.end_date) : null,
+        items: [],
+      };
+      byCompetition.set(cid, record);
+    }
+    const status = String(row.status || 'pending');
+    record.items.push({
+      registrationId: String(row.registration_id),
+      eventName: String(row.event_name || ''),
+      groupName: String(row.group_name || ''),
+      status,
+      statusLabel: STATUS_LABELS[status] || status,
+      rejectReason: row.reject_reason ? String(row.reject_reason) : null,
+      createdAt: String(row.created_at || ''),
+    });
+  }
+  await audit(env, requestId, request, null, 'individual.registration.query', 'registrations', maskIdCard(idCard), { count: list.length });
+  return {
+    status: 200,
+    data: {
+      found: list.length > 0,
+      name: list.length ? String(list[0].name) : '',
+      idCardMasked: maskIdCard(idCard),
+      phoneMasked: maskPhone(phone),
+      records: [...byCompetition.values()],
+    },
+  };
 }

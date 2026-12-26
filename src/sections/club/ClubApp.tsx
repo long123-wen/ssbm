@@ -3,6 +3,7 @@ import { useClubAuth } from '@/hooks/useAuth';
 import ClubLogin from './ClubLogin';
 import ClubRegister from './ClubRegister';
 import IndividualRegistration from './IndividualRegistration';
+import IndividualQuery from './IndividualQuery';
 import ClubDashboard from './ClubDashboard';
 import ClubTeamSetup from './ClubTeamSetup';
 import ClubCompetitionSelect, { getStoredCompetitionId, setStoredCompetitionId } from './ClubCompetitionSelect';
@@ -12,7 +13,7 @@ import type { Competition, ClubAccount, TeamProfile } from '@/types';
 import { Loader2 } from 'lucide-react';
 
 export default function ClubApp() {
-  const [view, setView] = useState<'login' | 'register' | 'individual'>('login');
+  const [view, setView] = useState<'login' | 'register' | 'individual' | 'individual-query'>('login');
   const { currentClub, loading, login, register, logout } = useClubAuth();
 
   // Competition selection state
@@ -162,8 +163,9 @@ export default function ClubApp() {
     if (view === 'register') return (
       <ClubRegister onRegister={register} onToLogin={() => setView('login')} />
     );
-    if (view === 'individual') return <IndividualRegistration onBack={() => setView('login')} />;
-    return <ClubLogin onLogin={login} onToRegister={() => setView('register')} onToIndividual={() => setView('individual')} />;
+    if (view === 'individual') return <IndividualRegistration onBack={() => setView('login')} onToQuery={() => setView('individual-query')} />;
+    if (view === 'individual-query') return <IndividualQuery onBack={() => setView('login')} onToRegister={() => setView('individual')} />;
+    return <ClubLogin onLogin={login} onToRegister={() => setView('register')} onToIndividual={() => setView('individual')} onToIndividualQuery={() => setView('individual-query')} />;
   }
 
   // Step 1: No competition selected → show selection page

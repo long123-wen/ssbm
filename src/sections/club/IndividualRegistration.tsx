@@ -22,6 +22,7 @@ import type { Competition, Event, EventGroup } from '@/types';
 
 interface Props {
   onBack: () => void;
+  onToQuery?: () => void;
 }
 
 interface PhotoState {
@@ -33,7 +34,7 @@ interface PhotoState {
 
 const EMPTY_PHOTO: PhotoState = { url: '', preview: '', uploading: false, error: '' };
 
-export default function IndividualRegistration({ onBack }: Props) {
+export default function IndividualRegistration({ onBack, onToQuery }: Props) {
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [compLoading, setCompLoading] = useState(true);
   const [comp, setComp] = useState<Competition | null>(null);
@@ -220,9 +221,10 @@ export default function IndividualRegistration({ onBack }: Props) {
                 <CheckCircle2 className="w-12 h-12 text-successfg mx-auto" />
                 <div className="font-semibold text-foreground">报名已提交（{doneCount} 个项目）</div>
                 <p className="text-sm text-muted-foreground">报名信息已与单位报名合并到本赛事统一名单</p>
-                <div className="flex justify-center gap-2 pt-2">
+                <div className="flex flex-wrap justify-center gap-2 pt-2">
+                  {onToQuery && <Button onClick={onToQuery}>查询我的报名</Button>}
                   <Button variant="outline" onClick={resetForm}>继续为本人添加项目</Button>
-                  <Button onClick={() => setComp(null)}>切换赛事</Button>
+                  <Button variant="outline" onClick={() => setComp(null)}>切换赛事</Button>
                 </div>
               </div>
             ) : (

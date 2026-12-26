@@ -16,7 +16,7 @@ await build({ bundle: true, platform: 'node', format: 'esm', outfile: bundlePath
 const mod = await import('file://' + bundlePath.replace(/\\/g, '/') + '?t=' + Date.now());
 
 const SCHEMA = `
-CREATE TABLE competitions (id TEXT PRIMARY KEY, status TEXT, start_date TEXT, end_date TEXT, registration_deadline TEXT, force_open INTEGER DEFAULT 0, liability_required INTEGER DEFAULT 1, max_individual_events INTEGER DEFAULT 0, max_team_events INTEGER DEFAULT 0);
+CREATE TABLE competitions (id TEXT PRIMARY KEY, name TEXT, status TEXT, start_date TEXT, end_date TEXT, registration_deadline TEXT, force_open INTEGER DEFAULT 0, liability_required INTEGER DEFAULT 1, max_individual_events INTEGER DEFAULT 0, max_team_events INTEGER DEFAULT 0);
 CREATE TABLE events (id TEXT PRIMARY KEY, competition_id TEXT, name TEXT, is_individual INTEGER DEFAULT 1, min_athletes INTEGER DEFAULT 1, max_athletes INTEGER DEFAULT 1);
 CREATE TABLE event_groups (id TEXT PRIMARY KEY, event_id TEXT, name TEXT, gender TEXT, age_min INTEGER, age_max INTEGER, max_registrations INTEGER, current_count INTEGER DEFAULT 0);
 CREATE TABLE clubs (id TEXT PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, club_name TEXT, contact_name TEXT, phone TEXT, is_approved INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT);
@@ -24,7 +24,7 @@ CREATE TABLE team_profiles (id TEXT PRIMARY KEY, club_id TEXT, competition_id TE
 CREATE TABLE coaches (id TEXT PRIMARY KEY, club_id TEXT, competition_id TEXT, name TEXT);
 CREATE TABLE athletes (id TEXT PRIMARY KEY, club_id TEXT, competition_id TEXT, team_profile_id TEXT, name TEXT, gender TEXT, birth_date TEXT, id_card TEXT, phone TEXT, avatar_url TEXT, id_card_photo TEXT, created_at TEXT, updated_at TEXT, UNIQUE(competition_id,id_card));
 CREATE TABLE liability_agreements (id TEXT PRIMARY KEY, club_id TEXT, competition_id TEXT, team_profile_id TEXT, signer_name TEXT, signer_role TEXT, agreement_version TEXT, signed_at TEXT, created_at TEXT, updated_at TEXT, UNIQUE(competition_id,team_profile_id));
-CREATE TABLE registrations (id TEXT PRIMARY KEY, competition_id TEXT, club_id TEXT, team_profile_id TEXT, club_name TEXT, event_id TEXT, event_name TEXT, group_id TEXT, group_name TEXT, athletes TEXT, coach_id TEXT, coach_name TEXT, status TEXT, created_at TEXT, updated_at TEXT);
+CREATE TABLE registrations (id TEXT PRIMARY KEY, competition_id TEXT, club_id TEXT, team_profile_id TEXT, club_name TEXT, event_id TEXT, event_name TEXT, group_id TEXT, group_name TEXT, athletes TEXT, coach_id TEXT, coach_name TEXT, status TEXT, reject_reason TEXT, created_at TEXT, updated_at TEXT);
 CREATE TABLE registration_athletes (registration_id TEXT, athlete_id TEXT);
 CREATE TABLE registration_state_transitions (id TEXT PRIMARY KEY, registration_type TEXT CHECK(registration_type IN ('club','individual')), registration_id TEXT, from_status TEXT, to_status TEXT CHECK(to_status IN ('pending','confirmed','rejected')), reason TEXT, actor_type TEXT NOT NULL CHECK(actor_type IN ('club','admin','system')), actor_id TEXT, request_id TEXT NOT NULL, created_at TEXT);
 CREATE TABLE limit_configs (id TEXT PRIMARY KEY, competition_id TEXT, scope TEXT, target_id TEXT, max_registrations INTEGER);
@@ -49,8 +49,8 @@ const ID_CARD_URL = '/api/storage/athlete-avatars/object/individual/aaaaaaaa-aaa
 function makeEnv() {
   const db = new DatabaseSync(':memory:');
   db.exec(SCHEMA);
-  db.prepare(`INSERT INTO competitions (id,status,start_date,end_date,registration_deadline,force_open,liability_required) VALUES (?,?,?,?,?,?,?)`)
-    .run('comp-1', 'open', '2026-12-28', '2026-12-30', '2026-12-27', 0, 1);
+  db.prepare(`INSERT INTO competitions (id,name,status,start_date,end_date,registration_deadline,force_open,liability_required) VALUES (?,?,?,?,?,?,?,?)`)
+    .run('comp-1', '测试赛事', 'open', '2026-12-28', '2026-12-30', '2026-12-27', 0, 1);
   db.prepare(`INSERT INTO events (id,competition_id,name,is_individual,min_athletes,max_athletes) VALUES (?,?,?,?,?,?)`)
     .run('ev-1', 'comp-1', '30秒单摇跳', 1, 1, 1);
   db.prepare(`INSERT INTO events (id,competition_id,name,is_individual,min_athletes,max_athletes) VALUES (?,?,?,?,?,?)`)
@@ -263,6 +263,56 @@ await testAsync('已有个人账号追加项目时复用账号与运动员，不
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM clubs').get().c, 1);
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM athletes').get().c, 1);
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM registrations').get().c, 2);
+});
+
+function queryRequest(body) {
+  return new Request('https://www.ropejumpcpy.top/api/individual/query', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+}
+
+await testAsync('凭身份证号+手机号查询到本人全部个人报名项目', async () => {
+  const { env } = makeEnv();
+  await mod.submitIndividualRegistration(request(validBody({ items: [
+    { eventId: 'ev-1', groupId: 'grp-1' }, { eventId: 'ev-2', groupId: 'grp-2' },
+  ] })), env, 'req-11');
+  const res = await mod.queryIndividualRegistration(queryRequest({ idCard: ID_A, phone: '13800138000' }), env, 'req-12');
+  assert.equal(res.status, 200);
+  assert.equal(res.data.found, true);
+  assert.equal(res.data.name, '王小花');
+  assert.equal(res.data.idCardMasked, `${ID_A.slice(0, 6)}********${ID_A.slice(-4)}`);
+  assert.equal(res.data.phoneMasked, '138****8000');
+  assert.equal(res.data.records.length, 1);
+  assert.equal(res.data.records[0].competitionName, '测试赛事');
+  assert.equal(res.data.records[0].items.length, 2);
+  assert.ok(res.data.records[0].items.every(i => i.status === 'confirmed' && i.statusLabel === '报名成功'));
+  assert.ok(!JSON.stringify(res.data).includes('avatar_url') && !JSON.stringify(res.data).includes('id_card_photo'));
+});
+
+await testAsync('手机号不匹配时查不到记录', async () => {
+  const { env } = makeEnv();
+  await mod.submitIndividualRegistration(request(validBody()), env, 'req-13');
+  const res = await mod.queryIndividualRegistration(queryRequest({ idCard: ID_A, phone: '13900139000' }), env, 'req-14');
+  assert.equal(res.data.found, false);
+  assert.equal(res.data.records.length, 0);
+});
+
+await testAsync('单位报名的身份证不会被个人查询接口返回', async () => {
+  const { env, db } = makeEnv();
+  db.prepare(`INSERT INTO clubs (id,username,password_hash,club_name,contact_name,phone) VALUES ('club-x','club-x','hash','测试学校','张老师','13900139000')`).run();
+  db.prepare(`INSERT INTO team_profiles (id,club_id,competition_id,team_name) VALUES ('team-x','club-x','comp-1','测试学校一队')`).run();
+  db.prepare(`INSERT INTO athletes (id,club_id,competition_id,team_profile_id,name,gender,birth_date,id_card,phone,avatar_url,id_card_photo) VALUES ('ath-x','club-x','comp-1','team-x','王小花','female','2021-05-01',?,?,?,?)`)
+    .run(ID_A, '13800138000', AVATAR_URL, ID_CARD_URL);
+  db.prepare(`INSERT INTO registrations (id,competition_id,club_id,team_profile_id,club_name,event_id,event_name,group_id,group_name,athletes,status,created_at,updated_at)
+    VALUES ('reg-x','comp-1','club-x','team-x','测试学校','ev-1','30秒单摇跳','grp-1','儿童甲组女子组','[]','confirmed','2026-12-26T00:00:00Z','2026-12-26T00:00:00Z')`).run();
+  const res = await mod.queryIndividualRegistration(queryRequest({ idCard: ID_A, phone: '13800138000' }), env, 'req-15');
+  assert.equal(res.data.found, false);
+});
+
+await testAsync('查询接口校验身份证与手机号格式', async () => {
+  const { env } = makeEnv();
+  await expectCode(() => mod.queryIndividualRegistration(queryRequest({ idCard: '123', phone: '13800138000' }), env, 'req-16'), 'INVALID_ID_CARD');
+  await expectCode(() => mod.queryIndividualRegistration(queryRequest({ idCard: ID_A, phone: '123' }), env, 'req-17'), 'INVALID_PHONE');
 });
 
 console.log(`\n结果：${passed} 通过 / ${failed} 失败`);

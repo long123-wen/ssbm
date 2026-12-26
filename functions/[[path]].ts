@@ -27,7 +27,7 @@ import {
   batchCreateClubRegistrations,
   inheritClubAthletes,
 } from './_shared/workflows';
-import { submitIndividualRegistration, uploadIndividualPhoto } from './_shared/individualRegistration';
+import { submitIndividualRegistration, uploadIndividualPhoto, queryIndividualRegistration } from './_shared/individualRegistration';
 import {
   audit,
   changeClubPassword as changeClubPasswordHelper,
@@ -396,6 +396,11 @@ export const onRequest: PagesFunction<Env> = async context => {
     if (segments[1] === 'individual' && segments[2] === 'register' && segments.length === 3) {
       if (request.method !== 'POST') throw new HttpError(405, 'Registration method is not allowed', 'METHOD_NOT_ALLOWED');
       const result = await submitIndividualRegistration(request, env, id);
+      return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+    }
+    if (segments[1] === 'individual' && segments[2] === 'query' && segments.length === 3) {
+      if (request.method !== 'POST') throw new HttpError(405, 'Query method is not allowed', 'METHOD_NOT_ALLOWED');
+      const result = await queryIndividualRegistration(request, env, id);
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
     // 批量规范化参赛队伍名称（管理端）

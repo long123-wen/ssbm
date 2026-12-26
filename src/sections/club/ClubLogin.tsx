@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, UserRound } from 'lucide-react';
+import { Eye, EyeOff, Search, UserRound } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,9 +10,10 @@ interface Props {
   onLogin: (user: string, pass: string) => Promise<boolean>;
   onToRegister: () => void;
   onToIndividual: () => void;
+  onToIndividualQuery: () => void;
 }
 
-export default function ClubLogin({ onLogin, onToRegister, onToIndividual }: Props) {
+export default function ClubLogin({ onLogin, onToRegister, onToIndividual, onToIndividualQuery }: Props) {
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -70,11 +71,16 @@ export default function ClubLogin({ onLogin, onToRegister, onToIndividual }: Pro
                 立即注册
               </button>
             </div>
-            <div className="mt-5 pt-4 border-t border-border/70">
+            <div className="mt-5 pt-4 border-t border-border/70 space-y-2">
               <button onClick={onToIndividual}
                 className="w-full h-11 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-sm font-medium flex items-center justify-center gap-2 transition-colors">
                 <UserRound className="w-4 h-4" />
                 个人报名通道（无需单位账号）
+              </button>
+              <button onClick={onToIndividualQuery}
+                className="w-full h-10 rounded-lg border border-border bg-card hover:bg-muted/60 text-muted-foreground hover:text-foreground text-sm flex items-center justify-center gap-2 transition-colors">
+                <Search className="w-4 h-4" />
+                查询个人报名结果
               </button>
             </div>
           </CardContent>
