@@ -8,11 +8,18 @@ import { getIndividualChannelEnabled, setIndividualChannelEnabled } from '@/lib/
 export default function AdminIndividualChannel() {
   const [enabled, setEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [alert, setAlert] = useState<{ open: boolean; message: string; variant: 'error' | 'success' }>({ open: false, message: '', variant: 'error' });
 
   useEffect(() => {
-    getIndividualChannelEnabled().then(setEnabled).catch(() => {}).finally(() => setLoading(false));
+    getIndividualChannelEnabled()
+      .then(value => { setEnabled(value); setLoadError(false); })
+      .catch(err => {
+        setLoadError(true);
+        setAlert({ open: true, variant: 'error', message: '读取开关状态失败：' + (err instanceof Error ? err.message : '请刷新重试') });
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const handleToggle = async (next: boolean) => {
@@ -59,7 +66,7 @@ export default function AdminIndividualChannel() {
                       : '已关闭：登录页不再显示个人报名与查询入口，后端提交、照片上传与查询接口一并停用；已有报名数据与管理端统计不受影响。'}
                   </p>
                 </div>
-                <Switch checked={enabled} onCheckedChange={handleToggle} disabled={loading || saving} aria-label="开放个人报名与查询开关" className="shrink-0 mt-0.5" />
+                <Switch checked={enabled} onCheckedChange={handleToggle} disabled={loading || saving || loadError} aria-label="开放个人报名与查询开关" className="shrink-0 mt-0.5" />
               </div>
             </div>
           </div>

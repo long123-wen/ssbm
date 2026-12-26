@@ -20,10 +20,11 @@ export default function ClubLogin({ onLogin, onToRegister, onToIndividual, onToI
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [individualEnabled, setIndividualEnabled] = useState(true);
+  // 未确认开启前不渲染个人入口，避免关闭状态下刷新登录页时闪现入口
+  const [individualEnabled, setIndividualEnabled] = useState(false);
 
   useEffect(() => {
-    getIndividualChannelEnabled().then(setIndividualEnabled).catch(() => setIndividualEnabled(true));
+    getIndividualChannelEnabled().then(setIndividualEnabled).catch(() => setIndividualEnabled(false));
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

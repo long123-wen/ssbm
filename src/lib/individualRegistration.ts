@@ -75,10 +75,11 @@ export interface IndividualQueryResult {
   }>;
 }
 
+/** 读取个人报名一体开关；读取失败时抛出错误，由调用方决定兜底展示，避免误判状态 */
 export async function getIndividualChannelEnabled(): Promise<boolean> {
   const { data, error } = await apiWorkflow<{ enabled: boolean }>('/individual/config');
-  if (error) return true; // 配置读取失败时保持开启，避免误关通道
-  return data?.enabled !== false;
+  if (error || !data) throw error || new Error('读取个人报名通道状态失败');
+  return data.enabled === true;
 }
 
 export async function setIndividualChannelEnabled(enabled: boolean): Promise<void> {
