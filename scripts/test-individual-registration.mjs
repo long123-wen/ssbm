@@ -31,6 +31,7 @@ CREATE TABLE limit_configs (id TEXT PRIMARY KEY, competition_id TEXT, scope TEXT
 CREATE TABLE team_event_limits (id TEXT PRIMARY KEY, competition_id TEXT, team_key TEXT, event_id TEXT, group_id TEXT, max_registrations INTEGER);
 CREATE TABLE audit_logs (id TEXT PRIMARY KEY, actor_type TEXT, actor_id TEXT, action TEXT, table_name TEXT, record_id TEXT, request_id TEXT, metadata TEXT, created_at TEXT);
 CREATE TABLE workflow_idempotency (actor_type TEXT, actor_id TEXT, idempotency_key TEXT, operation TEXT, response_status INTEGER, response_json TEXT);
+CREATE TABLE app_configs (id TEXT PRIMARY KEY NOT NULL, config_key TEXT NOT NULL UNIQUE, config_value TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
 `;
 
 function makeIdCard(prefix17) {
@@ -313,6 +314,57 @@ await testAsync('查询接口校验身份证与手机号格式', async () => {
   const { env } = makeEnv();
   await expectCode(() => mod.queryIndividualRegistration(queryRequest({ idCard: '123', phone: '13800138000' }), env, 'req-16'), 'INVALID_ID_CARD');
   await expectCode(() => mod.queryIndividualRegistration(queryRequest({ idCard: ID_A, phone: '123' }), env, 'req-17'), 'INVALID_PHONE');
+});
+
+// 一体开关：个人报名 + 个人报名查询同时受控
+const adminActor = { role: 'admin', userId: 'admin-1', sessionId: 'sess-1', expiresAt: new Date(Date.now() + 60000).toISOString() };
+function configRequest(enabled) {
+  return new Request('https://www.ropejumpcpy.top/api/admin/individual-channel', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }),
+  });
+}
+
+await testAsync('开关配置不存在时默认开启', async () => {
+  const { env } = makeEnv();
+  assert.equal((await mod.getIndividualChannelConfig(env)).data.enabled, true);
+  assert.equal(await mod.isIndividualChannelEnabled(env), true);
+});
+
+await testAsync('管理员关闭开关后三个个人接口统一返回 INDIVIDUAL_CHANNEL_DISABLED', async () => {
+  const { env, db } = makeEnv();
+  const res = await mod.setIndividualChannelConfig(configRequest(false), env, adminActor, 'req-18');
+  assert.equal(res.status, 200);
+  assert.equal(res.data.enabled, false);
+  assert.equal((await mod.getIndividualChannelConfig(env)).data.enabled, false);
+  assert.equal(db.prepare('SELECT config_value FROM app_configs WHERE config_key = ?').get(mod.INDIVIDUAL_CHANNEL_CONFIG_KEY).config_value, '0');
+
+  const jpeg = new Uint8Array(256);
+  jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
+  const photoReq = new Request('https://www.ropejumpcpy.top/api/individual/photo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ competitionId: 'comp-1', kind: 'avatar', base64: Buffer.from(jpeg).toString('base64'), contentType: 'image/jpeg' }),
+  });
+  await expectCode(() => mod.uploadIndividualPhoto(photoReq, env, 'req-19'), 'INDIVIDUAL_CHANNEL_DISABLED');
+  await expectCode(() => mod.submitIndividualRegistration(request(validBody()), env, 'req-20'), 'INDIVIDUAL_CHANNEL_DISABLED');
+  await expectCode(() => mod.queryIndividualRegistration(queryRequest({ idCard: ID_A, phone: '13800138000' }), env, 'req-21'), 'INDIVIDUAL_CHANNEL_DISABLED');
+});
+
+await testAsync('开关重新开启后报名与查询恢复正常，已有数据保留', async () => {
+  const { env, db } = makeEnv();
+  await mod.submitIndividualRegistration(request(validBody()), env, 'req-22');
+  const off = await mod.setIndividualChannelConfig(configRequest(false), env, adminActor, 'req-23');
+  assert.equal(off.data.enabled, false);
+  const on = await mod.setIndividualChannelConfig(configRequest(true), env, adminActor, 'req-24');
+  assert.equal(on.data.enabled, true);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM registrations').get().c, 1);
+  const res = await mod.queryIndividualRegistration(queryRequest({ idCard: ID_A, phone: '13800138000' }), env, 'req-25');
+  assert.equal(res.data.found, true);
+  assert.equal(res.data.records.length, 1);
+});
+
+await testAsync('开关参数非布尔值被拦截', async () => {
+  const { env } = makeEnv();
+  await expectCode(() => mod.setIndividualChannelConfig(configRequest('0'), env, adminActor, 'req-26'), 'INVALID_FIELD');
 });
 
 console.log(`\n结果：${passed} 通过 / ${failed} 失败`);

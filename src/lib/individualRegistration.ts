@@ -75,6 +75,17 @@ export interface IndividualQueryResult {
   }>;
 }
 
+export async function getIndividualChannelEnabled(): Promise<boolean> {
+  const { data, error } = await apiWorkflow<{ enabled: boolean }>('/individual/config');
+  if (error) return true; // 配置读取失败时保持开启，避免误关通道
+  return data?.enabled !== false;
+}
+
+export async function setIndividualChannelEnabled(enabled: boolean): Promise<void> {
+  const { error } = await apiWorkflow('/admin/individual-channel', { enabled }, { method: 'PUT' });
+  if (error) throw error;
+}
+
 export async function queryIndividualRegistration(idCard: string, phone: string): Promise<IndividualQueryResult> {
   const { data, error } = await apiWorkflow<IndividualQueryResult>(
     '/individual/query',

@@ -23,6 +23,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PERSONAL_PHOTO_PREFIX = '/api/storage/athlete-avatars/object/individual/';
 const PERSONAL_PHOTO_RE = /^\/api\/storage\/athlete-avatars\/object\/individual\/[a-zA-Z0-9_-]{8,64}\/(avatar|idcard)\.(jpg|jpeg|png|webp)$/;
 const AGREEMENT_VERSION = '2026-11-25-v1';
+export const INDIVIDUAL_CHANNEL_CONFIG_KEY = 'individual_channel_enabled';
 const MAX_ITEMS = 10;
 const MAX_PHOTO_JSON_BYTES = 3 * 1024 * 1024;
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
@@ -131,6 +132,44 @@ function decodeBase64(raw: string): Uint8Array {
   }
 }
 
+/** 个人报名通道（含查询）一体开关：配置不存在时默认开启，不打断现有测试 */
+export async function isIndividualChannelEnabled(env: Env): Promise<boolean> {
+  const row = await env.REGISTRATION_DB.prepare('SELECT config_value FROM app_configs WHERE config_key = ?')
+    .bind(INDIVIDUAL_CHANNEL_CONFIG_KEY).first<Row>();
+  return !row || String(row.config_value) !== '0';
+}
+
+export async function assertIndividualChannelEnabled(env: Env): Promise<void> {
+  if (!(await isIndividualChannelEnabled(env))) {
+    throw new HttpError(409, '当前未开放个人报名通道', 'INDIVIDUAL_CHANNEL_DISABLED');
+  }
+}
+
+export async function getIndividualChannelConfig(env: Env): Promise<{ status: number; data: unknown }> {
+  return { status: 200, data: { enabled: await isIndividualChannelEnabled(env) } };
+}
+
+export async function setIndividualChannelConfig(
+  request: Request,
+  env: Env,
+  actor: SessionPrincipal,
+  requestId: string,
+): Promise<{ status: number; data: unknown }> {
+  const body = await readJson<Record<string, unknown>>(request, 1024);
+  if (typeof body.enabled !== 'boolean') throw new HttpError(422, '开关参数无效', 'INVALID_FIELD');
+  const enabled = body.enabled;
+  const now = new Date().toISOString();
+  const value = enabled ? '1' : '0';
+  await env.REGISTRATION_DB.batch([
+    env.REGISTRATION_DB.prepare(`INSERT OR IGNORE INTO app_configs (id,config_key,config_value,created_at,updated_at) VALUES (?,?,?,?,?)`)
+      .bind(INDIVIDUAL_CHANNEL_CONFIG_KEY, INDIVIDUAL_CHANNEL_CONFIG_KEY, value, now, now),
+    env.REGISTRATION_DB.prepare('UPDATE app_configs SET config_value = ?, updated_at = ? WHERE config_key = ?')
+      .bind(value, now, INDIVIDUAL_CHANNEL_CONFIG_KEY),
+  ]);
+  await audit(env, requestId, request, actor, 'individual.channel.config.set', 'app_configs', INDIVIDUAL_CHANNEL_CONFIG_KEY, { enabled });
+  return { status: 200, data: { enabled } };
+}
+
 async function checkPublicRateLimit(request: Request, env: Env, scope: 'photo' | 'query', max: number): Promise<void> {
   if (!env.RATE_LIMIT_KV || env.ENABLE_RATE_LIMIT === '0') return;
   const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0] || 'unknown';
@@ -152,6 +191,7 @@ async function checkPublicRateLimit(request: Request, env: Env, scope: 'photo' |
 
 /** 匿名照片上传：压缩后以 base64 提交，服务端校验魔数并写入 R2 私有桶 */
 export async function uploadIndividualPhoto(request: Request, env: Env, requestId: string): Promise<{ status: number; data: unknown }> {
+  await assertIndividualChannelEnabled(env);
   if (!env.REGISTRATION_MEDIA) throw new HttpError(503, '媒体存储尚未启用', 'MEDIA_STORAGE_UNAVAILABLE');
   await checkPublicRateLimit(request, env, 'photo', RATE_MAX_PER_IP);
   const body = await readJson<Record<string, unknown>>(request, MAX_PHOTO_JSON_BYTES);
@@ -181,6 +221,7 @@ export async function uploadIndividualPhoto(request: Request, env: Env, requestI
 
 /** 提交个人报名：个人信息 + 两张必填照片 + 个人项目，全部落到单位报名同一套表 */
 export async function submitIndividualRegistration(request: Request, env: Env, requestId: string): Promise<{ status: number; data: unknown }> {
+  await assertIndividualChannelEnabled(env);
   const body = parseIndividualPayload(await readJson<unknown>(request, 96 * 1024));
   const competition = await env.REGISTRATION_DB.prepare('SELECT * FROM competitions WHERE id = ?').bind(body.competitionId).first<Row>();
   if (!competition) throw new HttpError(404, '赛事不存在', 'COMPETITION_NOT_FOUND');
@@ -272,6 +313,7 @@ function maskPhone(value: string): string {
 
 /** 个人报名查询：身份证号 + 报名手机号精确匹配，仅返回本人个人报名记录（不含照片） */
 export async function queryIndividualRegistration(request: Request, env: Env, requestId: string): Promise<{ status: number; data: unknown }> {
+  await assertIndividualChannelEnabled(env);
   await checkPublicRateLimit(request, env, 'query', 30);
   const body = await readJson<Record<string, unknown>>(request, 8 * 1024);
   const idCard = requiredText(body.idCard, '身份证号', 18).toUpperCase();

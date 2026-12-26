@@ -27,7 +27,13 @@ import {
   batchCreateClubRegistrations,
   inheritClubAthletes,
 } from './_shared/workflows';
-import { submitIndividualRegistration, uploadIndividualPhoto, queryIndividualRegistration } from './_shared/individualRegistration';
+import {
+  submitIndividualRegistration,
+  uploadIndividualPhoto,
+  queryIndividualRegistration,
+  getIndividualChannelConfig,
+  setIndividualChannelConfig,
+} from './_shared/individualRegistration';
 import {
   audit,
   changeClubPassword as changeClubPasswordHelper,
@@ -386,6 +392,17 @@ export const onRequest: PagesFunction<Env> = async context => {
       else if (segments.length === 5 && segments[4] === 'resubmit' && request.method === 'POST') result = await resubmitClubRegistration(request, env, actor, segments[3], id);
       else if (segments.length === 4 && request.method === 'DELETE') result = await deleteClubRegistration(request, env, actor, segments[3], id);
       else throw new HttpError(405, 'Registration method is not allowed', 'METHOD_NOT_ALLOWED');
+      return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
+    }
+    // 个人报名通道（含查询）一体开关：公开读取 / 管理员设置
+    if (segments[1] === 'individual' && segments[2] === 'config' && segments.length === 3) {
+      if (request.method !== 'GET') throw new HttpError(405, 'Config method is not allowed', 'METHOD_NOT_ALLOWED');
+      return jsonResponse(request, env, id, { data: (await getIndividualChannelConfig(env)).data, error: null });
+    }
+    if (segments[1] === 'admin' && segments[2] === 'individual-channel' && segments.length === 3) {
+      if (request.method !== 'PUT') throw new HttpError(405, 'Config method is not allowed', 'METHOD_NOT_ALLOWED');
+      const actor = await requireSession(request, env, ['admin']);
+      const result = await setIndividualChannelConfig(request, env, actor, id);
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
     // 个人报名通道：匿名上传两张必填照片 + 提交个人信息与个人项目（写入同一套业务表）
