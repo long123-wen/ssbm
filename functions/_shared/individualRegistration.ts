@@ -249,7 +249,7 @@ export async function submitIndividualRegistration(request: Request, env: Env, r
     ));
     statements.push(env.REGISTRATION_DB.prepare('INSERT INTO registration_athletes (registration_id, athlete_id) VALUES (?, ?)').bind(registration.id, athleteId));
     statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
-      VALUES (?,'individual',?,NULL,'confirmed','public',?,?,'individual_submission_auto_confirmed')`).bind(crypto.randomUUID(), registration.id, clubId, requestId));
+      VALUES (?,'individual',?,NULL,'confirmed','system',?,?,'individual_submission_auto_confirmed')`).bind(crypto.randomUUID(), registration.id, clubId, requestId));
   }
   await env.REGISTRATION_DB.batch(statements);
   await audit(env, requestId, request, null, 'individual.registration.create', 'registrations', prepared.map(p => p.registration.id).join(','), { competitionId: body.competitionId, count: prepared.length });

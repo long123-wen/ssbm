@@ -26,7 +26,7 @@ CREATE TABLE athletes (id TEXT PRIMARY KEY, club_id TEXT, competition_id TEXT, t
 CREATE TABLE liability_agreements (id TEXT PRIMARY KEY, club_id TEXT, competition_id TEXT, team_profile_id TEXT, signer_name TEXT, signer_role TEXT, agreement_version TEXT, signed_at TEXT, created_at TEXT, updated_at TEXT, UNIQUE(competition_id,team_profile_id));
 CREATE TABLE registrations (id TEXT PRIMARY KEY, competition_id TEXT, club_id TEXT, team_profile_id TEXT, club_name TEXT, event_id TEXT, event_name TEXT, group_id TEXT, group_name TEXT, athletes TEXT, coach_id TEXT, coach_name TEXT, status TEXT, created_at TEXT, updated_at TEXT);
 CREATE TABLE registration_athletes (registration_id TEXT, athlete_id TEXT);
-CREATE TABLE registration_state_transitions (id TEXT PRIMARY KEY, registration_type TEXT, registration_id TEXT, from_status TEXT, to_status TEXT, reason TEXT, actor_type TEXT, actor_id TEXT, request_id TEXT, created_at TEXT);
+CREATE TABLE registration_state_transitions (id TEXT PRIMARY KEY, registration_type TEXT CHECK(registration_type IN ('club','individual')), registration_id TEXT, from_status TEXT, to_status TEXT CHECK(to_status IN ('pending','confirmed','rejected')), reason TEXT, actor_type TEXT NOT NULL CHECK(actor_type IN ('club','admin','system')), actor_id TEXT, request_id TEXT NOT NULL, created_at TEXT);
 CREATE TABLE limit_configs (id TEXT PRIMARY KEY, competition_id TEXT, scope TEXT, target_id TEXT, max_registrations INTEGER);
 CREATE TABLE team_event_limits (id TEXT PRIMARY KEY, competition_id TEXT, team_key TEXT, event_id TEXT, group_id TEXT, max_registrations INTEGER);
 CREATE TABLE audit_logs (id TEXT PRIMARY KEY, actor_type TEXT, actor_id TEXT, action TEXT, table_name TEXT, record_id TEXT, request_id TEXT, metadata TEXT, created_at TEXT);
@@ -53,8 +53,12 @@ function makeEnv() {
     .run('comp-1', 'open', '2026-12-28', '2026-12-30', '2026-12-27', 0, 1);
   db.prepare(`INSERT INTO events (id,competition_id,name,is_individual,min_athletes,max_athletes) VALUES (?,?,?,?,?,?)`)
     .run('ev-1', 'comp-1', '30秒单摇跳', 1, 1, 1);
+  db.prepare(`INSERT INTO events (id,competition_id,name,is_individual,min_athletes,max_athletes) VALUES (?,?,?,?,?,?)`)
+    .run('ev-2', 'comp-1', '1分钟并脚跳', 1, 1, 1);
   db.prepare(`INSERT INTO event_groups (id,event_id,name,gender,age_min,age_max,max_registrations) VALUES (?,?,?,?,?,?,?)`)
     .run('grp-1', 'ev-1', '儿童甲组女子组', 'female', 4, 6, 0);
+  db.prepare(`INSERT INTO event_groups (id,event_id,name,gender,age_min,age_max,max_registrations) VALUES (?,?,?,?,?,?,?)`)
+    .run('grp-2', 'ev-2', '儿童甲组女子组', 'female', 4, 6, 0);
   const r2 = new Map();
   r2.set('athlete-avatars/individual/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/avatar.jpg', new Uint8Array([0xff, 0xd8, 0xff]));
   r2.set('athlete-avatars/individual/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/idcard.jpg', new Uint8Array([0xff, 0xd8, 0xff]));
@@ -247,6 +251,18 @@ await testAsync('照片 R2 对象缺失被拒绝', async () => {
   const { env, r2 } = makeEnv();
   r2.delete('athlete-avatars/individual/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/avatar.jpg');
   await expectCode(() => mod.submitIndividualRegistration(request(validBody()), env, 'req-8'), 'PHOTO_REQUIRED');
+});
+
+await testAsync('已有个人账号追加项目时复用账号与运动员，不重复建档', async () => {
+  const { env, db } = makeEnv();
+  const first = await mod.submitIndividualRegistration(request(validBody()), env, 'req-9');
+  const second = await mod.submitIndividualRegistration(request(validBody({ items: [{ eventId: 'ev-2', groupId: 'grp-2' }] })), env, 'req-10');
+  assert.equal(second.status, 201);
+  assert.equal(second.data.clubId, first.data.clubId);
+  assert.equal(second.data.athleteId, first.data.athleteId);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM clubs').get().c, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM athletes').get().c, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM registrations').get().c, 2);
 });
 
 console.log(`\n结果：${passed} 通过 / ${failed} 失败`);
