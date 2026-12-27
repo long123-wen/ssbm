@@ -1,5 +1,6 @@
 .pf-page {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   padding: 0 24rpx var(--wb-space-lg);
   background: linear-gradient(
     180deg,
@@ -14,7 +15,7 @@
 /* ===== 薄荷绿渐变头部 ===== */
 .pf-hero {
   position: relative;
-  padding: 56rpx 8rpx 40rpx;
+  padding: 40rpx 8rpx 28rpx;
   background: transparent;
   color: #ffffff;
 }
@@ -81,7 +82,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 20rpx;
-  height: 188rpx;
+  height: 150rpx;
   margin-top: 0;
   padding: 0 34rpx;
   border-radius: 26rpx;
@@ -131,7 +132,7 @@
   display: flex;
   align-items: center;
   gap: 24rpx;
-  min-height: 116rpx;
+  min-height: 102rpx;
   border-bottom: 1rpx solid var(--wb-divider);
   transition: opacity 160ms ease;
 }
@@ -175,7 +176,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 56rpx 0 20rpx;
+  padding: 24rpx 0 12rpx;
 }
 
 .pf-brand-foot-logo {

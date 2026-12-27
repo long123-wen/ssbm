@@ -49,10 +49,6 @@ Page({
     this.loadData();
   },
 
-  onPullDownRefresh: function () {
-    this.loadData().then(() => wx.stopPullDownRefresh());
-  },
-
   loadData: function () {
     this.setData({ loading: true, error: '' });
     const user = api.getStoredUser() || {};

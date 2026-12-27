@@ -1,5 +1,6 @@
 .ev-page {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: var(--background);
 }
 
@@ -323,12 +324,12 @@
 /* ===== 赛事卡片：左右滑动选择 ===== */
 .ev-card-swiper {
   width: 100%;
-  height: 920rpx;
+  height: 760rpx;
 }
 
 .ev-card-wrap {
   height: 100%;
-  padding: 6rpx 0 18rpx;
+  padding: 6rpx 0 14rpx;
   box-sizing: border-box;
   transform: scale(0.94);
   transition: transform 180ms ease;
@@ -347,7 +348,7 @@
   overflow: hidden;
   background: var(--wb-surface);
   border: none;
-  border-radius: 28rpx;
+  border-radius: 24rpx;
   box-shadow: var(--shadow-sm);
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
@@ -358,7 +359,7 @@
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  margin-top: 6rpx;
+  margin-top: 4rpx;
 }
 
 .ev-card-dot {
@@ -385,9 +386,9 @@
 
 .ev-cover {
   position: relative;
-  height: 288rpx;
-  margin: 16rpx 16rpx 0;
-  border-radius: 20rpx;
+  height: 230rpx;
+  margin: 12rpx 12rpx 0;
+  border-radius: 18rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -459,14 +460,14 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 24rpx 28rpx 36rpx;
+  padding: 18rpx 24rpx 20rpx;
 }
 
 .ev-title {
   font-size: 36rpx;
   font-weight: 700;
   color: var(--wb-ink);
-  line-height: 1.35;
+  line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -487,7 +488,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12rpx;
-  margin-top: 16rpx;
+  margin-top: 12rpx;
 }
 
 .ev-tag {
@@ -508,12 +509,12 @@
 }
 
 .ev-meta {
-  margin-top: 22rpx;
-  padding-top: 20rpx;
+  margin-top: 14rpx;
+  padding-top: 14rpx;
   border-top: 1rpx solid var(--wb-divider);
   display: flex;
   flex-direction: column;
-  gap: 14rpx;
+  gap: 10rpx;
 }
 
 .ev-meta-row {
@@ -548,18 +549,18 @@
   display: flex;
   justify-content: center;
   margin-top: auto;
-  padding-top: 32rpx;
+  padding-top: 16rpx;
 }
 
 .ev-cta {
-  width: 136rpx;
-  height: 136rpx;
+  width: 104rpx;
+  height: 104rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 1rpx;
@@ -583,7 +584,7 @@
 }
 
 .ev-list-end {
-  padding: 20rpx 0 8rpx;
+  padding: 10rpx 0 4rpx;
   text-align: center;
   font-size: var(--wb-fs-caption);
   color: var(--wb-ink-muted);
@@ -591,6 +592,6 @@
 
 /* 骨架屏 */
 .skeleton-cover {
-  height: 288rpx;
-  border-radius: 20rpx;
+  height: 230rpx;
+  border-radius: 18rpx;
 }
