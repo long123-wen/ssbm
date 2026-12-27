@@ -8,12 +8,12 @@
   position: relative;
 }
 
-/* ===== 薄荷绿渐变头图 ===== */
+/* ===== 浮动轮播板块（四边圆角，独立于页面背景） ===== */
 .ev-hero {
   position: relative;
-  overflow: hidden;
-  padding: 0;
-  background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  overflow: visible;
+  padding: 16rpx 24rpx 0;
+  background: transparent;
   color: #ffffff;
 }
 
@@ -22,7 +22,9 @@
   position: relative;
   width: 100%;
   height: 340rpx;
+  border-radius: 28rpx;
   overflow: hidden;
+  box-shadow: 0 12rpx 28rpx rgba(31, 199, 148, 0.16);
   background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
 }
 
@@ -38,11 +40,15 @@
 .ev-swiper {
   width: 100%;
   height: 340rpx;
+  border-radius: 28rpx;
+  overflow: hidden;
+  box-shadow: 0 12rpx 28rpx rgba(31, 199, 148, 0.16);
 }
 
 .ev-slide {
   position: relative;
   height: 100%;
+  border-radius: 28rpx;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -188,7 +194,11 @@
 }
 
 .ev-hero-static {
-  padding: 40rpx 36rpx 88rpx;
+  padding: 40rpx 36rpx 60rpx;
+  border-radius: 28rpx;
+  overflow: hidden;
+  box-shadow: 0 12rpx 28rpx rgba(31, 199, 148, 0.16);
+  background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
 }
 
 .ev-brand {
@@ -237,7 +247,7 @@
 
 .ev-body-no-search {
   margin-top: 0;
-  padding-top: 28rpx;
+  padding-top: 20rpx;
 }
 
 .ev-search {
@@ -341,7 +351,7 @@
 /* ===== 赛事卡片：左右滑动选择 ===== */
 .ev-card-swiper {
   width: 100%;
-  height: 760rpx;
+  height: 740rpx;
 }
 
 .ev-card-wrap {
