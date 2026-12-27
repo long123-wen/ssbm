@@ -7,42 +7,24 @@
  *
  * 域名说明：
  *  微信要求 request 合法域名必须与「已登记的服务器域名」完全一致（协议+主机名），
- *  且裸域与 www 视为两个不同域名。当前小程序使用已备案的 www.ropejumpcpy.top
- *  （CNAME 指向 Cloudflare Pages 生产项目，与网页端共用同一套 D1/R2 后端）。
- *  旧的 www.dztsbmxt.top 备案期间停止解析，仅作备选；裸域 dztsbmxt.top
- *  的 TLS 证书链不完整，已移除。
+ *  且裸域与 www 视为两个不同域名。当前小程序只使用已备案且在白名单内的
+ *  https://www.ropejumpcpy.top（CNAME 指向 Cloudflare Pages 生产项目，
+ *  与网页端共用同一套 D1/R2 后端）。
+ *  图片上传走 wx.request PUT（二进制），因此只需 request 合法域名；
+ *  wx.uploadFile 未被业务调用，uploadFile 合法域名留空即可。
  */
 
 /**
- * 候选后端地址，按优先级排列。
- *
- * 微信要求请求域名必须在「服务器域名」白名单内，且把裸域与 www 视为两个不同域名。
- * 本项目后端在 Cloudflare Pages（www.ropejumpcpy.top）。
- *
- * 优先级说明：
- *  1. www.ropejumpcpy.top —— 当前正式使用域名，需在 mp.weixin.qq.com「服务器域名」中登记
- *  2. www.dztsbmxt.top —— 旧域名，备案恢复后可自动回切
- *  3. 平台反向代理 —— 兜底通道，走第三方平台自有域名（天然在白名单内）
- *
- * resolveBaseUrl() 会依次探测，用「能收到 HTTP 响应」判断是否被放行，
- * 探测成功的域名缓存到 storage，下次启动直接用。
+ * 后端地址，与 mp.weixin.qq.com「服务器域名」白名单严格一致。
+ * resolveBaseUrl() 探测该域名是否被微信放行，成功后缓存到 storage。
  */
 const CANDIDATE_BASE_URLS = [
   'https://www.ropejumpcpy.top',
-  'https://www.dztsbmxt.top',
 ];
 
-/**
- * 平台反向代理地址。
- *
- * 微信小程序只能请求白名单内的域名，而本项目后端在 Cloudflare Pages，
- * 该域名需由第三方平台登记进白名单。当平台未登记时，改走平台自己的域名
- * （第三方平台自有域名天然在白名单内），由平台上的反向代理转发到真实后端。
- *
- * 平台部署应用会生成带 sharecode 的访问地址，sharecode 作为查询参数透传。
- */
-const PROXY_BASE_URL = 'https://rope-jump-registration-mp-73436.app.workbuddy.host';
-const PROXY_SHARE_CODE = 'SFXOK6XUSD';
+// 已停用第三方平台代理，仅保留占位常量避免遗留分支取到无效地址
+const PROXY_BASE_URL = '';
+const PROXY_SHARE_CODE = '';
 
 const TOKEN_KEY = 'rj_club_token';
 const USER_KEY = 'rj_club_user';
@@ -55,30 +37,25 @@ const TIMEOUT_MS = 60000;
 // 探测域名用的短超时
 const PROBE_TIMEOUT_MS = 8000;
 
-/** 全部候选地址（直连优先，平台代理兜底） */
+/** 全部候选地址（仅白名单内域名） */
 function allCandidates() {
-  return CANDIDATE_BASE_URLS.concat([PROXY_BASE_URL]);
+  return CANDIDATE_BASE_URLS.slice();
 }
 
-/** 当前生效的基址：优先用上次探测成功的，否则用候选列表第一个 */
+/** 当前生效的基址：仅接受白名单内已缓存的地址，否则用唯一主域名 */
 function currentBaseUrl() {
   try {
     const saved = wx.getStorageSync(BASE_URL_KEY);
-    // ⚠️ 代理域名也必须在这里校验通过，否则探测选中的代理会被丢弃、
-    // 回落到直连域名（真机上又会被拦）。
     if (saved && allCandidates().indexOf(saved) >= 0) return saved;
   } catch (e) { /* 忽略 */ }
   return allCandidates()[0];
 }
 
-/** 探测哪个候选域名在当前微信环境下可用（域名白名单通过） */
+/** 探测主域名在当前微信环境下是否被放行（域名白名单通过） */
 function resolveBaseUrl() {
   const saved = currentBaseUrl();
-  // 已缓存且就是首选 → 直接用，避免每次启动都发探测请求
   return new Promise(function (resolve) {
-    // 直连优先（已解除第三方授权，可自行在 mp.weixin.qq.com 登记域名），
-  // 平台代理作为兜底（平台自有域名天然在白名单内）。
-  const candidates = allCandidates();
+    const candidates = allCandidates();
     const tried = [];
     const tryNext = function (index) {
       if (index >= candidates.length) {
