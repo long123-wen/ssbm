@@ -1,7 +1,13 @@
 .ev-page {
   height: 100vh;
   overflow: hidden;
-  background: var(--background);
+  background: linear-gradient(
+    180deg,
+    #CEF3E5 0%,
+    #E5F7F0 36%,
+    #EAF8F3 62%,
+    #CBEADF 100%
+  );
 }
 
 .ev-swiper-wrap {
