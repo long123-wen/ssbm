@@ -46,6 +46,16 @@ function listCompetitions() {
   });
 }
 
+/** 按 id 读取赛事最新配置，避免小程序全局缓存与管理端开关不同步 */
+function getCompetition(id) {
+  return select(TABLES.competitions, '*', [
+    { op: 'eq', column: 'id', value: id },
+  ], { limit: 1 }).then(function (res) {
+    if (res.error) return res;
+    return { data: (res.data && res.data[0]) || null, error: null };
+  });
+}
+
 /** 管理员配置的启用中轮播图（按 sort_order 升序） */
 function listEnabledBanners() {
   return select(TABLES.competition_banners, '*', [
@@ -191,7 +201,7 @@ function signAgreement(input) {
         agreement_version: input.agreementVersion,
         signed_at: input.signedAt,
       }],
-      single: true,
+      single: 'single',
     },
   });
 }
@@ -242,6 +252,7 @@ module.exports = {
   TABLES: TABLES,
   select: select,
   listCompetitions: listCompetitions,
+  getCompetition: getCompetition,
   listEnabledBanners: listEnabledBanners,
   listEvents: listEvents,
   listEventGroups: listEventGroups,

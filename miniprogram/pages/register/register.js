@@ -130,7 +130,7 @@ Page({
 
   init: function () {
     const app = getApp();
-    const comp = app.globalData.competition;
+    let comp = app.globalData.competition;
     if (!comp) {
       this.setData({ loading: false, error: '请先在「赛事」页选择赛事' });
       return Promise.resolve();
@@ -149,7 +149,15 @@ Page({
       wechat.getWechatConfig(),
       data.listLimitConfigs(comp.id),
       data.listTeamEventLimits(comp.id),
+      data.getCompetition(comp.id),
     ]).then((res) => {
+      // 以服务端最新赛事配置为准，避免管理端关闭责任书/改截止时间后小程序沿用旧缓存
+      const fresh = res[9] && res[9].data;
+      const liveComp = fresh && fresh.id === comp.id ? fresh : comp;
+      app.setContext(liveComp, undefined);
+      this.setData({ competition: liveComp });
+      comp = liveComp;
+
       const teams = res[0].data || [];
       const events = res[1].data || [];
       const groups = res[2].data || [];

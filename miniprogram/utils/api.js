@@ -262,7 +262,7 @@ function registerClub(payload) {
     data: {
       action: 'insert',
       payload: [payload],
-      single: true,
+      single: 'single',
     },
   });
 }
