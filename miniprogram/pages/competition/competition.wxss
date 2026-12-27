@@ -16,10 +16,10 @@
   color: #ffffff;
 }
 
-/* ===== 顶部轮播 ===== */
+/* ===== 顶部轮播（横向宽幅，按参考图收紧上下高度） ===== */
 .ev-swiper {
   width: 100%;
-  height: 460rpx;
+  height: 340rpx;
 }
 
 .ev-slide {
@@ -58,7 +58,7 @@
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: 0 36rpx 64rpx;
+  padding: 0 36rpx 48rpx;
   box-sizing: border-box;
 }
 
@@ -66,7 +66,7 @@
   display: flex;
   align-items: center;
   gap: 12rpx;
-  margin-bottom: 24rpx;
+  margin-bottom: 14rpx;
 }
 
 .ev-slide-logo {
@@ -84,12 +84,12 @@
 }
 
 .ev-slide-title {
-  font-size: 48rpx;
+  font-size: 40rpx;
   font-weight: 700;
   letter-spacing: -1rpx;
   line-height: 1.28;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -118,7 +118,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 14rpx;
-  margin-top: 20rpx;
+  margin-top: 12rpx;
 }
 
 .ev-slide-status {
@@ -320,21 +320,58 @@
   white-space: nowrap;
 }
 
-/* ===== 赛事卡片（紧凑版，减少单卡纵向占位） ===== */
-.ev-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
+/* ===== 赛事卡片：左右滑动选择 ===== */
+.ev-card-swiper {
+  width: 100%;
+  height: 920rpx;
+}
+
+.ev-card-wrap {
+  height: 100%;
+  padding: 6rpx 0 18rpx;
+  box-sizing: border-box;
+  transform: scale(0.94);
+  transition: transform 180ms ease;
+}
+
+.ev-card-wrap-active {
+  transform: scale(1);
 }
 
 .ev-card {
   position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   overflow: hidden;
   background: var(--wb-surface);
   border: none;
-  border-radius: 24rpx;
+  border-radius: 28rpx;
   box-shadow: var(--shadow-sm);
   transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+/* 轮播分页指示器 */
+.ev-card-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  margin-top: 6rpx;
+}
+
+.ev-card-dot {
+  width: 12rpx;
+  height: 6rpx;
+  border-radius: 3rpx;
+  background: rgba(31, 199, 148, 0.28);
+  transition: width 200ms ease, background-color 200ms ease;
+}
+
+.ev-card-dot-active {
+  width: 32rpx;
+  background: var(--wb-primary);
 }
 
 .ev-card-pressed {
@@ -348,9 +385,9 @@
 
 .ev-cover {
   position: relative;
-  height: 220rpx;
-  margin: 12rpx 12rpx 0;
-  border-radius: 16rpx;
+  height: 288rpx;
+  margin: 16rpx 16rpx 0;
+  border-radius: 20rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -419,14 +456,17 @@
 .ev-cover-status.ev-badge-done { background: rgba(0, 0, 0, 0.42); color: #ffffff; }
 
 .ev-card-body {
-  padding: 18rpx 24rpx 22rpx;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24rpx 28rpx 36rpx;
 }
 
 .ev-title {
-  font-size: 32rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: var(--wb-ink);
-  line-height: 1.3;
+  line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -447,7 +487,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12rpx;
-  margin-top: 12rpx;
+  margin-top: 16rpx;
 }
 
 .ev-tag {
@@ -468,12 +508,12 @@
 }
 
 .ev-meta {
-  margin-top: 14rpx;
-  padding-top: 14rpx;
+  margin-top: 22rpx;
+  padding-top: 20rpx;
   border-top: 1rpx solid var(--wb-divider);
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
+  gap: 14rpx;
 }
 
 .ev-meta-row {
@@ -507,18 +547,19 @@
 .ev-cta-wrap {
   display: flex;
   justify-content: center;
-  margin-top: 18rpx;
+  margin-top: auto;
+  padding-top: 32rpx;
 }
 
 .ev-cta {
-  width: 96rpx;
-  height: 96rpx;
+  width: 136rpx;
+  height: 136rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-size: 24rpx;
+  font-size: 28rpx;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 1rpx;
@@ -542,7 +583,7 @@
 }
 
 .ev-list-end {
-  padding: 16rpx 0 8rpx;
+  padding: 20rpx 0 8rpx;
   text-align: center;
   font-size: var(--wb-fs-caption);
   color: var(--wb-ink-muted);
@@ -550,6 +591,6 @@
 
 /* 骨架屏 */
 .skeleton-cover {
-  height: 220rpx;
-  border-radius: 16rpx;
+  height: 288rpx;
+  border-radius: 20rpx;
 }

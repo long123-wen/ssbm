@@ -37,6 +37,8 @@ Page({
     bannerMode: 'fallback',
     bannerItems: [],
     bannerIndex: 0,
+    /** 赛事卡片左右滑动选择 */
+    cardIndex: 0,
   },
 
   onShow: function () {
@@ -175,7 +177,18 @@ Page({
       if (!kw) return true;
       return (c.name || '').toLowerCase().includes(kw) || (c.venue || '').toLowerCase().includes(kw);
     });
-    this.setData({ displayComps: list, totalCount: list.length });
+    this.setData({ displayComps: list, totalCount: list.length, cardIndex: 0 });
+  },
+
+  /** 左右滑动切换赛事卡片 */
+  onCardChange: function (e) {
+    this.setData({ cardIndex: e.detail.current });
+  },
+
+  /** 点击分页指示器跳转赛事卡片 */
+  onCardDotTap: function (e) {
+    const idx = Number(e.currentTarget.dataset.index) || 0;
+    this.setData({ cardIndex: idx });
   },
 
   onSearchInput: function (e) {

@@ -26,10 +26,6 @@
           <image wx:if="{{item.logoUrl}}" class="ev-slide-bg" src="{{item.logoUrl}}" mode="aspectFill" />
           <view class="ev-slide-mask"></view>
           <view class="ev-slide-inner">
-            <view class="ev-slide-brand">
-              <image class="ev-slide-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
-              <text class="ev-slide-brand-text">星跃跳绳赛事报名</text>
-            </view>
             <view class="ev-slide-title">{{item.name}}</view>
             <view wx:if="{{item.subtitle}}" class="ev-slide-sub">{{item.subtitle}}</view>
             <view wx:if="{{item.eventText}}" class="ev-slide-meta">赛期 {{item.eventText}}</view>
@@ -103,51 +99,71 @@
       </empty-state>
     </view>
 
-    <view wx:else class="ev-list">
-      <view
-        wx:for="{{displayComps}}"
-        wx:key="id"
-        class="ev-card {{currentCompId === item.id ? 'ev-card-current' : ''}}"
-        data-id="{{item.id}}"
-        bindtap="onSelect"
-        hover-class="ev-card-pressed"
+    <!-- 赛事卡片：左右滑动切换选择 -->
+    <view wx:else class="ev-card-stage">
+      <swiper
+        class="ev-card-swiper"
+        current="{{cardIndex}}"
+        bindchange="onCardChange"
+        previous-margin="{{displayComps.length > 1 ? '28rpx' : '0rpx'}}"
+        next-margin="{{displayComps.length > 1 ? '28rpx' : '0rpx'}}"
       >
-        <view class="ev-cover">
-          <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" />
-          <view wx:else class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
-          <view class="ev-cover-status {{item.statusCls}}">{{item.statusLabel}}</view>
-        </view>
+        <swiper-item wx:for="{{displayComps}}" wx:key="id">
+          <view class="ev-card-wrap {{cardIndex === index ? 'ev-card-wrap-active' : ''}}">
+            <view
+              class="ev-card {{currentCompId === item.id ? 'ev-card-current' : ''}}"
+              data-id="{{item.id}}"
+              bindtap="onSelect"
+              hover-class="ev-card-pressed"
+            >
+              <view class="ev-cover">
+                <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" />
+                <view wx:else class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
+                <view class="ev-cover-status {{item.statusCls}}">{{item.statusLabel}}</view>
+              </view>
 
-        <view class="ev-card-body">
-          <view class="ev-title">{{item.name}}</view>
-          <view wx:if="{{item.subtitle}}" class="ev-subtitle">{{item.subtitle}}</view>
+              <view class="ev-card-body">
+                <view class="ev-title">{{item.name}}</view>
+                <view wx:if="{{item.subtitle}}" class="ev-subtitle">{{item.subtitle}}</view>
 
-          <view class="ev-tag-row">
-            <text class="ev-tag">报名截止 {{item.regText || '—'}}</text>
-            <text wx:if="{{currentCompId === item.id}}" class="ev-tag ev-tag-solid">当前赛事</text>
-          </view>
+                <view class="ev-tag-row">
+                  <text class="ev-tag">报名截止 {{item.regText || '—'}}</text>
+                  <text wx:if="{{currentCompId === item.id}}" class="ev-tag ev-tag-solid">当前赛事</text>
+                </view>
 
-          <view class="ev-meta">
-            <view class="ev-meta-row">
-              <text class="ev-meta-label">赛期</text>
-              <text class="ev-meta-value">{{item.eventText}}</text>
+                <view class="ev-meta">
+                  <view class="ev-meta-row">
+                    <text class="ev-meta-label">赛期</text>
+                    <text class="ev-meta-value">{{item.eventText}}</text>
+                  </view>
+                  <view wx:if="{{item.venue}}" class="ev-meta-row">
+                    <text class="ev-meta-label">地点</text>
+                    <text class="ev-meta-value ev-ellipsis">{{item.venue}}</text>
+                  </view>
+                  <view class="ev-meta-row">
+                    <text class="ev-meta-label">状态</text>
+                    <text class="ev-meta-value">{{item.statusLabel}}</text>
+                  </view>
+                </view>
+
+                <view class="ev-cta-wrap">
+                  <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名' : '已截止'}}</view>
+                </view>
+              </view>
             </view>
-            <view wx:if="{{item.venue}}" class="ev-meta-row">
-              <text class="ev-meta-label">地点</text>
-              <text class="ev-meta-value ev-ellipsis">{{item.venue}}</text>
-            </view>
-            <view class="ev-meta-row">
-              <text class="ev-meta-label">状态</text>
-              <text class="ev-meta-value">{{item.statusLabel}}</text>
-            </view>
           </view>
-
-          <view class="ev-cta-wrap">
-            <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名' : '已截止'}}</view>
-          </view>
-        </view>
+        </swiper-item>
+      </swiper>
+      <view wx:if="{{displayComps.length > 1 && displayComps.length <= 8}}" class="ev-card-dots">
+        <view
+          wx:for="{{displayComps}}"
+          wx:key="id"
+          class="ev-card-dot {{cardIndex === index ? 'ev-card-dot-active' : ''}}"
+          data-index="{{index}}"
+          bindtap="onCardDotTap"
+        ></view>
       </view>
-      <view class="ev-list-end">已经到底啦 · 共 {{totalCount}} 场赛事</view>
+      <view class="ev-list-end">左右滑动选择赛事 · 第 {{cardIndex + 1}} / {{totalCount}} 场</view>
     </view>
 
     <view class="page-footer"></view>
