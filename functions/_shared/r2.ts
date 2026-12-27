@@ -51,7 +51,10 @@ export function parseAthleteAvatarKey(rawUrl: string | null | undefined): string
   if (objectIdx >= 1 && pathSegments[objectIdx - 1] === ATHLETE_BUCKET) {
     const encoded = pathSegments.slice(objectIdx + 1).join('/');
     if (!encoded) return null;
-    const path = decodeURIComponent(encoded);
+    let path = decodeURIComponent(encoded);
+    // 兼容历史缺陷地址：key 前多拼了一层桶名（/object/athlete-avatars/<clubId>/...），
+    // 真实 R2 key 是 `athlete-avatars/<clubId>/...`，这里收口掉重复段，避免删除/解析时指向不存在的对象。
+    if (path.startsWith(`${ATHLETE_BUCKET}/`)) path = path.slice(ATHLETE_BUCKET.length + 1);
     if (!isSafeKeySegment(path)) return null;
     return `${ATHLETE_BUCKET}/${path}`;
   }

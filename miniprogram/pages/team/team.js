@@ -468,22 +468,25 @@ Page({
       }
     }
 
-    // 运动员：先上传新选的照片（如有），拿到可存库的绝对路径，再写记录。
+    // 运动员：先上传新选的照片（如有），拿到可存库的地址，再写记录。
   const uploadJobs = [];
-  // 存库的 URL 固定用主域名（与网页端 getPublicUrl 一致），避免代理域名写入库后网页端无法访问。
-  const canonicalBase = api.CANDIDATE_BASE_URLS[0];
+  // 与网页端 ClubTeamManage 同构：对象 key 为 `<clubId>/<时间>-<随机>.<ext>` 与 `idcard/<clubId>/...`，
+  // 存库地址为相对路径 `/api/storage/athlete-avatars/object/<key>`。
+  // 不要在这里再拼 `athlete-avatars/` 前缀，也不要把域名写进库：后端 key 一律是 `athlete-avatars/<key>`，
+  // 多拼一层前缀会让网页端取到 404（历史事故：小程序新增运动员导致照片打不开）。
+  const OBJECT_BASE = '/api/storage/athlete-avatars/object/';
   if (type === 'athlete' && this.data.avatarTempPath) {
-    const path = 'athlete-avatars/' + club.id + '/' + Date.now() + '-' + randSuffix() + extOf(this.data.avatarTempPath);
+    const path = club.id + '/' + Date.now() + '-' + randSuffix() + extOf(this.data.avatarTempPath);
     uploadJobs.push(api.uploadImage(path, this.data.avatarTempPath).then((res) => {
       if (res.error) throw res.error;
-      payload.avatar_url = canonicalBase + '/api/storage/athlete-avatars/object/' + path;
+      payload.avatar_url = OBJECT_BASE + path;
     }));
   }
   if (type === 'athlete' && this.data.idCardTempPath) {
-    const path = 'athlete-avatars/idcard/' + club.id + '/' + Date.now() + '-' + randSuffix() + extOf(this.data.idCardTempPath);
+    const path = 'idcard/' + club.id + '/' + Date.now() + '-' + randSuffix() + extOf(this.data.idCardTempPath);
     uploadJobs.push(api.uploadImage(path, this.data.idCardTempPath).then((res) => {
       if (res.error) throw res.error;
-      payload.id_card_photo = canonicalBase + '/api/storage/athlete-avatars/object/' + path;
+      payload.id_card_photo = OBJECT_BASE + path;
     }));
   }
 

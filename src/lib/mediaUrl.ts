@@ -22,6 +22,16 @@ export function storagePublicUrl(path: string): string {
 }
 
 /**
+ * 兼容历史缺陷地址：小程序旧版本曾在对象 key 前多拼一层桶名，写成
+ * `/storage/athlete-avatars/object/athlete-avatars/<clubId>/xxx.jpg`
+ * （后端真实 key 是 `athlete-avatars/<clubId>/xxx.jpg`，多拼一层会 404）。
+ * 这里把重复段收口回标准路径，读取层自愈，不需要改库。
+ */
+export function collapseDuplicateBucketSegment(url: string): string {
+  return url.replace(`${OBJECT_MARK}athlete-avatars/`, OBJECT_MARK);
+}
+
+/**
  * 把任意历史/新格式的媒体 URL 归一化为相对路径。
  * 仅处理本项目 athlete-avatars 桶的 storage 路径；其它 URL 原样返回。
  */
@@ -31,7 +41,7 @@ export function normalizeMediaUrl(raw: string | null | undefined): string | unde
   if (!trimmed) return undefined;
   // data:URI、blob: 或已是相对路径（含 /api/storage/...）直接返回
   if (/^(data:|blob:)/i.test(trimmed)) return trimmed;
-  if (!/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (!/^https?:\/\//i.test(trimmed)) return collapseDuplicateBucketSegment(trimmed);
 
   let pathname = '';
   try {
@@ -41,7 +51,7 @@ export function normalizeMediaUrl(raw: string | null | undefined): string | unde
   }
   const idx = pathname.indexOf(OBJECT_MARK);
   if (idx < 0) return trimmed; // 非本项目 storage（如旧 Supabase / 第三方图床）原样返回
-  return `${API_BASE}${pathname.slice(idx)}`;
+  return collapseDuplicateBucketSegment(`${API_BASE}${pathname.slice(idx)}`);
 }
 
 /**

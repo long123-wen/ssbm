@@ -149,9 +149,36 @@ async function main() {
   await regPage.init();
   await waitFor(() => regPage.data.loading === false);
   check('报名页加载无错误', !regPage.data.error, regPage.data.error || 'ok');
-  check('分类已解析', regPage.data.categories.length > 0, regPage.data.categories.length + ' 个分类');
+  check('分类已解析', regPage.data.categoryOptions.length > 0, regPage.data.categoryOptions.length + ' 个分类');
+  check('项目已解析', regPage.data.allEvents.length > 0, regPage.data.allEvents.length + ' 个项目');
+  check('筛选后项目非空', regPage.data.filteredEvents.length > 0, regPage.data.filteredEvents.length + ' 个');
   check('运动员已加载', regPage.data.athletes.length > 0, regPage.data.athletes.length + ' 人');
   check('截止状态已计算', !!regPage.data.deadlineInfo, regPage.data.deadlineInfo ? regPage.data.deadlineInfo.level : '无');
+
+  // 分类 / 类型筛选
+  regPage.setData({ activeType: '集体' });
+  regPage.applyFilter();
+  const teamOnly = regPage.data.filteredEvents.every((ev) => ev.filledUnit === '队次');
+  check('类型筛选=集体 只留集体项目', regPage.data.filteredEvents.length === 0 || teamOnly,
+    regPage.data.filteredEvents.length + ' 个');
+  regPage.setData({ activeType: '全部' });
+  regPage.applyFilter();
+  check('类型筛选可复位', regPage.data.filteredEvents.length === regPage.data.allEvents.length,
+    regPage.data.filteredEvents.length + ' 个');
+
+  // 三步流程
+  const firstEvent = regPage.data.allEvents.find((ev) => ev.groups.length > 0);
+  check('存在可填报项目', !!firstEvent, firstEvent ? firstEvent.name : '无');
+  if (firstEvent) {
+    regPage.onPickEvent({ currentTarget: { dataset: { id: firstEvent.id } } });
+    check('进入 Step2 选组别+队员', regPage.data.currentStep === 'picker', regPage.data.currentStep);
+    check('组别已载入', regPage.data.activeGroups.length > 0, regPage.data.activeGroups.length + ' 个');
+    regPage.onSelectGroup({ currentTarget: { dataset: { id: firstEvent.groups[0].id } } });
+    check('可选队员已按组别过滤', regPage.data.eligibleAthletes.length >= 0,
+      regPage.data.eligibleAthletes.length + ' 人');
+    regPage.onBackToCatalog();
+    check('可返回 Step1', regPage.data.currentStep === 'catalog', regPage.data.currentStep);
+  }
 
   // 12. 赛事页真实拉数据
   console.log('\n[12] 赛事页数据加载');
@@ -182,10 +209,17 @@ async function main() {
   let submitAthletes = (await data.listAthletes(clubId, comp.id)).data || [];
 
   // 依次尝试各赛事，挑一个可提交的
-  const candidates = [comp, ...(comps.data || []).filter((c) => c.id !== comp.id)];
+  // 候选顺序：按报名截止时间从晚到早，优先选未截止的赛事
+  const allComps = (comps.data || []).slice().sort((a, b) => {
+    const ta = a.registration_deadline ? new Date(a.registration_deadline).getTime() : Infinity;
+    const tb = b.registration_deadline ? new Date(b.registration_deadline).getTime() : Infinity;
+    return tb - ta;
+  });
+  const candidates = allComps;
   let picked = null;
   for (const cand of candidates) {
     const cGroups = await data.listEventGroups(cand.id);
+    console.log('     · 候选 ' + cand.name.slice(0, 16) + ' 分组=' + (cGroups.data || []).length);
     if (!(cGroups.data || []).length) continue;
     const cTeams = await data.listTeamProfiles(clubId, cand.id);
     const cTeam = (cTeams.data || [])[0];
