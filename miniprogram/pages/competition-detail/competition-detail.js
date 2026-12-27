@@ -12,11 +12,19 @@ const STATUS_LABEL = {
   completed: { label: '已结束', cls: 'cd-badge-done' },
 };
 
-/** 从相对路径或历史绝对 URL 中取出 /api/... 供 downloadBinary 使用 */
-function apiPathFromUrl(raw) {
-  const url = String(raw || '').trim();
-  const idx = url.indexOf('/api/');
-  return idx >= 0 ? url.slice(idx) : url;
+/**
+ * 把数据库里的规程地址归一化成 downloadBinary 需要的 path。
+ * downloadBinary 内部会拼 `${base}/api` + path，因此这里必须去掉开头的 `/api`，
+ * 否则会请求 `/api/api/storage/...` 并返回「API route not found」。
+ */
+function storageDownloadPath(raw) {
+  const url = String(raw || '').trim().split('?')[0];
+  const idx = url.indexOf('/api/storage/');
+  if (idx >= 0) return '/storage/' + url.slice(idx + '/api/storage/'.length);
+  const clean = url.replace(/^\/+/, '');
+  if (clean.indexOf('storage/') === 0) return '/' + clean;
+  if (clean.indexOf('api/storage/') === 0) return '/' + clean.slice(4);
+  return '/storage/' + clean;
 }
 
 Page({
@@ -101,8 +109,8 @@ Page({
     const self = this;
     const url = this.data.comp && this.data.comp.regulationPdfUrl;
     if (!url || this.data.pdfOpening) return;
-    const path = apiPathFromUrl(url);
-    if (!path) {
+    const path = storageDownloadPath(url);
+    if (!path || path === '/storage/') {
       wx.showToast({ title: '规程文件地址无效', icon: 'none' });
       return;
     }
