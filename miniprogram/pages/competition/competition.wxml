@@ -137,9 +137,6 @@
           <view class="ev-card-wrap {{cardIndex === index ? 'ev-card-wrap-active' : ''}}">
             <view
               class="ev-card {{currentCompId === item.id ? 'ev-card-current' : ''}}"
-              data-id="{{item.id}}"
-              bindtap="onSelect"
-              hover-class="ev-card-pressed"
             >
               <view class="ev-cover">
                 <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" />
@@ -172,7 +169,11 @@
                 </view>
 
                 <view class="ev-cta-wrap">
-                  <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名' : '已截止'}}</view>
+                  <view
+                    class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}"
+                    data-id="{{item.id}}"
+                    catchtap="onSelect"
+                  >{{item.canRegister ? '去报名' : '已截止'}}</view>
                 </view>
               </view>
             </view>

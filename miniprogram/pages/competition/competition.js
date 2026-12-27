@@ -201,7 +201,7 @@ Page({
     this.applyFilter();
   },
 
-  /** 点击赛事卡片或关联轮播 → 无论是报名中还是已截止，统一进入赛事详情页 */
+  /** 点击卡片内「去报名 / 已截止」按钮或关联轮播 → 统一进入赛事详情页 */
   onSelect: function (e) {
     const id = e.currentTarget.dataset.id;
     if (!id) return;
