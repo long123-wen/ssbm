@@ -52,7 +52,7 @@
 }
 
 .overview-card {
-  padding: 28rpx;
+  padding: 24rpx;
 }
 
 .overview-sub {
@@ -70,20 +70,20 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--wb-space-sm) 12rpx 22rpx;
+  padding: 20rpx 12rpx 18rpx;
   background: var(--surface-soft);
   border: 1rpx solid var(--border);
-  border-radius: var(--wb-radius-lg);
+  border-radius: 12rpx;
 }
 
 .summary-icon {
-  width: 58rpx;
-  height: 58rpx;
-  border-radius: 18rpx;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 14rpx;
+  margin-bottom: 12rpx;
   font-size: var(--wb-fs-icon);
   font-weight: 700;
 }
@@ -141,7 +141,7 @@
 .event-icon {
   width: 64rpx;
   height: 64rpx;
-  border-radius: 18rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -266,13 +266,13 @@
 .athlete-avatar {
   width: 76rpx;
   height: 76rpx;
-  border-radius: var(--wb-radius-lg);
+  border-radius: 14rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   background: var(--primary-soft);
-  color: var(--primary-strong);
+  color: var(--wb-primary);
   font-size: var(--wb-fs-body);
   font-weight: 700;
   box-shadow: none;

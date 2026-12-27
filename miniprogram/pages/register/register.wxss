@@ -7,8 +7,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 20rpx;
-  padding: 22rpx var(--wb-space-sm);
-  margin-bottom: 22rpx;
+  padding: 18rpx 20rpx;
+  margin-bottom: 20rpx;
   background: var(--card);
   border: 1rpx solid var(--border);
   border-radius: var(--wb-radius-lg);
@@ -66,15 +66,15 @@
 }
 
 .reg-card {
-  padding: 28rpx;
+  padding: 24rpx;
 }
 
 .reg-filter {
-  padding: var(--wb-space-sm);
-  margin-bottom: 26rpx;
+  padding: 20rpx;
+  margin-bottom: 24rpx;
   background: var(--surface-soft);
   border: 1rpx solid var(--border);
-  border-radius: var(--wb-radius-lg);
+  border-radius: 12rpx;
 }
 
 .reg-filter-head {
@@ -129,7 +129,7 @@
 .type-chip-active {
   border-color: var(--wb-primary-soft-strong);
   background: var(--primary-soft);
-  color: var(--primary-strong);
+  color: var(--wb-primary);
   font-weight: 600;
 }
 
@@ -166,7 +166,7 @@
 .reg-event-icon {
   width: 62rpx;
   height: 62rpx;
-  border-radius: 18rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -272,8 +272,8 @@
   display: flex;
   align-items: center;
   gap: 18rpx;
-  padding: 20rpx;
-  margin-bottom: 14rpx;
+  padding: 18rpx 20rpx;
+  margin-bottom: 12rpx;
   background: var(--card);
   border: 1rpx solid var(--border);
   border-radius: 12rpx;
@@ -285,8 +285,8 @@
 }
 
 .athlete-active {
-  border-color: var(--primary);
-  background: var(--primary-soft);
+  border-color: var(--wb-primary);
+  background: var(--wb-primary-soft);
 }
 
 .athlete-disabled {
@@ -334,14 +334,15 @@
   justify-content: center;
   flex-shrink: 0;
   background: var(--card);
-  color: var(--primary-strong);
+  color: var(--wb-primary);
   font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
 .athlete-check-on {
-  border-color: var(--wb-primary-soft-strong);
-  background: var(--primary-soft);
+  border-color: var(--wb-primary);
+  background: var(--wb-primary);
+  color: var(--wb-on-primary);
 }
 
 .reg-step-actions {
@@ -471,7 +472,7 @@
 .item-icon {
   width: 58rpx;
   height: 58rpx;
-  border-radius: 17rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -561,16 +562,16 @@
   display: flex;
   align-items: flex-start;
   gap: 16rpx;
-  padding: 20rpx var(--wb-space-sm);
-  margin-bottom: var(--wb-space-xs);
-  border: 2rpx solid transparent;
-  border-radius: var(--wb-radius-lg);
+  padding: 18rpx 20rpx;
+  margin-bottom: 16rpx;
+  border: 1rpx solid transparent;
+  border-radius: 12rpx;
 }
 
 .reg-notice-icon {
   width: 40rpx;
   height: 40rpx;
-  border-radius: 12rpx;
+  border-radius: 10rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -643,7 +644,7 @@
 .reg-notice-safe {
   background: var(--primary-soft);
   border-color: var(--wb-primary-soft-strong);
-  color: var(--primary-strong);
+  color: var(--wb-primary);
 }
 .reg-notice-safe .reg-notice-icon { background: var(--wb-primary-soft-strong); }
 .reg-notice-warning-level {
@@ -692,8 +693,8 @@
 }
 
 .reg-group-card-active {
-  border-color: var(--wb-primary-soft-strong);
-  background: var(--primary-soft);
+  border-color: var(--wb-primary);
+  background: var(--wb-primary-soft);
 }
 
 .reg-group-card-full {
@@ -707,7 +708,7 @@
 }
 
 .reg-group-card-active .reg-group-name {
-  color: var(--primary-strong);
+  color: var(--wb-primary);
 }
 
 .reg-group-limit {
@@ -736,7 +737,7 @@
   color: var(--warning-fg);
   background: var(--warning-bg);
   border: 2rpx dashed var(--wb-warning-soft);
-  border-radius: var(--wb-radius-lg);
+  border-radius: 12rpx;
 }
 
 .reg-athlete-toolbar {
@@ -758,9 +759,9 @@
 }
 
 .reg-tool-btn-on {
-  border-color: var(--wb-primary-soft-strong);
-  background: var(--primary-soft);
-  color: var(--primary-strong);
+  border-color: var(--wb-primary);
+  background: var(--wb-primary-soft);
+  color: var(--wb-primary);
 }
 
 .reg-tool-count {
@@ -843,14 +844,15 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: var(--primary-strong);
+  color: var(--wb-primary);
   font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
 
 .agreement-checkbox-on {
-  border-color: var(--wb-primary-soft-strong);
-  background: var(--primary-soft);
+  border-color: var(--wb-primary);
+  background: var(--wb-primary);
+  color: var(--wb-on-primary);
 }
 
 .agreement-check-text {

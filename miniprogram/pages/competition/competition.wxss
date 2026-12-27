@@ -90,7 +90,7 @@
 .ev-body {
   position: relative;
   z-index: 3;
-  padding: 0 var(--wb-space-md);
+  padding: 0 var(--wb-space-sm);
   margin-top: -56rpx;
 }
 
@@ -235,8 +235,8 @@
 .ev-card-main {
   display: flex;
   align-items: flex-start;
-  gap: var(--wb-space-sm);
-  padding: var(--wb-space-sm) var(--wb-space-sm) var(--wb-space-xs);
+  gap: 20rpx;
+  padding: 24rpx 24rpx 20rpx;
 }
 
 .ev-cover {
@@ -389,7 +389,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--wb-space-xs);
-  padding: var(--wb-space-xs) var(--wb-space-sm);
+  padding: 16rpx 24rpx;
   border-top: 1rpx solid var(--wb-divider);
   background: var(--wb-surface);
 }
@@ -423,11 +423,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--wb-space-xxs);
-  min-height: 88rpx;
-  min-width: 160rpx;
-  padding: 0 var(--wb-space-sm);
-  border-radius: 10rpx;
-  font-size: var(--wb-fs-body);
+  height: 64rpx;
+  min-width: 152rpx;
+  padding: 0 24rpx;
+  border-radius: 8rpx;
+  font-size: var(--wb-fs-caption);
   font-weight: 600;
   line-height: 1.2;
   flex-shrink: 0;

@@ -2,11 +2,11 @@
   display: flex;
   align-items: center;
   gap: 18rpx;
-  padding: 22rpx var(--wb-space-sm);
-  margin-bottom: 24rpx;
-  background: var(--success-bg);
-  color: var(--success-fg);
-  border: 2rpx solid var(--wb-success-soft);
+  padding: 20rpx 20rpx;
+  margin-bottom: 20rpx;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1rpx solid var(--border);
   border-radius: 12rpx;
   transition: transform 160ms ease, opacity 160ms ease;
 }
@@ -19,12 +19,13 @@
 .wb-icon {
   width: 64rpx;
   height: 64rpx;
-  border-radius: 18rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--wb-success-soft);
+  background: var(--success-bg);
+  color: var(--success-fg);
   font-size: var(--wb-fs-caption);
   font-weight: 700;
 }
@@ -41,7 +42,7 @@
 
 .wb-text {
   font-size: var(--wb-fs-micro);
-  opacity: 0.82;
+  color: var(--muted-foreground);
   margin-top: 4rpx;
   overflow: hidden;
   text-overflow: ellipsis;

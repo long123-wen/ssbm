@@ -54,7 +54,7 @@
 .summary-grid {
   display: flex;
   gap: var(--wb-space-xs);
-  margin-bottom: 24rpx;
+  margin-bottom: 20rpx;
 }
 
 .summary-card {
@@ -63,7 +63,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--wb-space-sm) 12rpx 22rpx;
+  padding: 20rpx 12rpx 18rpx;
   background: var(--card);
   border: 1rpx solid var(--border);
   border-radius: 14rpx;
@@ -71,13 +71,13 @@
 }
 
 .summary-icon {
-  width: 58rpx;
-  height: 58rpx;
+  width: 52rpx;
+  height: 52rpx;
   border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 14rpx;
+  margin-bottom: 12rpx;
   font-size: var(--wb-fs-icon);
   font-weight: 700;
 }
@@ -108,12 +108,12 @@
   border: none;
   border-bottom: 1rpx solid var(--border);
   border-radius: 0;
-  padding: 10rpx;
+  padding: 8rpx;
   background: var(--surface-soft);
 }
 
 .tab-panel {
-  padding: 26rpx;
+  padding: 24rpx;
 }
 
 .list-head {

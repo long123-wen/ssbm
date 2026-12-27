@@ -44,7 +44,7 @@
   padding: var(--wb-space-xs) 34rpx;
   border-radius: 10rpx;
   background: var(--primary-soft);
-  color: var(--primary-strong);
+  color: var(--wb-primary);
   font-size: var(--wb-fs-caption);
   font-weight: 600;
 }
