@@ -1,20 +1,54 @@
 <view class="ev-page {{themeClass}}">
   <view class="ev-hero">
-    <view class="ev-brand">
-      <image class="ev-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
-      <text class="ev-brand-name">星跃跳绳赛事报名</text>
+    <swiper
+      wx:if="{{bannerItems.length}}"
+      class="ev-swiper"
+      circular
+      autoplay="{{bannerItems.length > 1}}"
+      interval="{{5000}}"
+      duration="{{500}}"
+      current="{{bannerIndex}}"
+      bindchange="onBannerChange"
+      bindtap="onBannerTap"
+    >
+      <swiper-item wx:for="{{bannerItems}}" wx:key="id">
+        <view class="ev-slide">
+          <image wx:if="{{item.logoUrl}}" class="ev-slide-bg" src="{{item.logoUrl}}" mode="aspectFill" />
+          <view class="ev-slide-mask"></view>
+          <view class="ev-slide-inner">
+            <view class="ev-slide-brand">
+              <image class="ev-slide-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
+              <text class="ev-slide-brand-text">星跃跳绳赛事报名</text>
+            </view>
+            <view class="ev-slide-title">{{item.name}}</view>
+            <view wx:if="{{item.subtitle}}" class="ev-slide-sub">{{item.subtitle}}</view>
+            <view wx:if="{{item.eventText}}" class="ev-slide-meta">赛期 {{item.eventText}}</view>
+            <view class="ev-slide-foot">
+              <text class="ev-slide-status {{item.statusCls}}">{{item.statusLabel}}</text>
+              <text wx:if="{{item.regText}}" class="ev-slide-deadline">报名截止 {{item.regText}}</text>
+            </view>
+          </view>
+        </view>
+      </swiper-item>
+    </swiper>
+
+    <!-- 无赛事时的静态头部 -->
+    <view wx:else class="ev-hero-static">
+      <view class="ev-brand">
+        <image class="ev-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
+        <text class="ev-brand-name">星跃跳绳赛事报名</text>
+      </view>
+      <view class="ev-hero-title">赛事活动</view>
+      <view class="ev-hero-sub">{{contactName ? contactName + '，' : ''}}{{clubName || '选择赛事，立即在线报名'}}</view>
     </view>
-    <view class="ev-hero-title">赛事活动</view>
-    <view class="ev-hero-sub">{{contactName ? contactName + '，' : ''}}{{clubName || '选择赛事，立即在线报名'}}</view>
-    <view class="ev-hero-stats">
-      <view class="ev-hero-pill">
-        <text class="ev-hero-pill-num">{{openCount}}</text>
-        <text class="ev-hero-pill-label">报名中</text>
-      </view>
-      <view class="ev-hero-pill">
-        <text class="ev-hero-pill-num">{{closedCount}}</text>
-        <text class="ev-hero-pill-label">已截止</text>
-      </view>
+
+    <!-- 轮播指示器 -->
+    <view wx:if="{{bannerItems.length > 1}}" class="ev-dots">
+      <view
+        wx:for="{{bannerItems}}"
+        wx:key="id"
+        class="ev-dot {{bannerIndex === index ? 'ev-dot-active' : ''}}"
+      ></view>
     </view>
   </view>
 

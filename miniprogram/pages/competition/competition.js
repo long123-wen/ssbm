@@ -33,6 +33,9 @@ Page({
     currentCompId: '',
     openCount: 0,
     closedCount: 0,
+    /** 顶部轮播（赛事） */
+    bannerItems: [],
+    bannerIndex: 0,
   },
 
   onShow: function () {
@@ -90,7 +93,48 @@ Page({
         closedCount: rows.filter((r) => !r.canRegister).length,
       });
       this.applyFilter();
+      this.buildBanner(rows);
     });
+  },
+
+  /**
+   * 构造顶部轮播。
+   * 优先展示报名中的赛事，其次按时间顺序，最多 5 张；当前赛事排最前。
+   */
+  buildBanner: function (rows) {
+    const list = (rows || []).filter((r) => r && r.name);
+    const currentId = this.data.currentCompId;
+    const current = currentId ? list.filter((r) => r.id === currentId) : [];
+    const rest = currentId ? list.filter((r) => r.id !== currentId) : list;
+    const picked = current.concat(rest).slice(0, 5);
+    this.setData({
+      bannerItems: picked.map((r) => ({
+        id: r.id,
+        name: r.name,
+        subtitle: r.subtitle || '',
+        logoUrl: r.logoUrl || '',
+        statusLabel: r.statusLabel,
+        statusCls: r.statusCls,
+        canRegister: r.canRegister,
+        regText: r.regText || '',
+        eventText: r.eventText || '',
+      })),
+      bannerIndex: 0,
+    });
+  },
+
+  /** 轮播切换 */
+  onBannerChange: function (e) {
+    this.setData({ bannerIndex: e.detail.current });
+  },
+
+  /** 点击轮播卡片 → 进入该赛事（报名中则走报名流程） */
+  onBannerTap: function (e) {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    const row = this.data.allRows.find((r) => r.id === id);
+    if (!row) return;
+    this.onSelect({ currentTarget: { dataset: { id: id } } });
   },
 
   applyFilter: function () {
