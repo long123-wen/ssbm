@@ -1,8 +1,5 @@
 <view class="pf-page {{themeClass}}">
   <view class="pf-hero">
-    <view class="pf-hero-grid"></view>
-    <view class="pf-hero-deco pf-deco-a"></view>
-    <view class="pf-hero-deco pf-deco-b"></view>
     <view class="pf-hero-inner">
       <view class="pf-user">
         <view class="pf-avatar">{{accountName ? accountName[0] : '参'}}</view>

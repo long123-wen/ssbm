@@ -10,21 +10,19 @@
 .es-icon-wrap {
   width: 132rpx;
   height: 132rpx;
-  border-radius: 40rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--muted);
-  border: 2rpx solid var(--border);
+  background: var(--surface-variant);
+  border: 1rpx solid var(--border);
   margin-bottom: 26rpx;
-  transform: rotate(-4deg);
 }
 
 .es-icon {
   font-size: var(--wb-fs-icon-lg);
   font-weight: 700;
   color: var(--muted-foreground);
-  transform: rotate(4deg);
 }
 
 .es-title {
@@ -44,7 +42,7 @@
 .es-action {
   margin-top: 28rpx;
   padding: var(--wb-space-xs) 34rpx;
-  border-radius: var(--wb-radius-pill);
+  border-radius: 10rpx;
   background: var(--primary-soft);
   color: var(--primary-strong);
   font-size: var(--wb-fs-caption);

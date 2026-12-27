@@ -94,8 +94,8 @@
   justify-content: center;
   min-height: 88rpx;
   padding: 0 var(--wb-space-sm);
-  border: 2rpx solid var(--wb-divider);
-  border-radius: var(--wb-radius-pill);
+  border: 1rpx solid var(--wb-divider);
+  border-radius: 10rpx;
   background: var(--wb-surface-variant);
   font-size: var(--wb-fs-caption);
   color: var(--wb-ink-secondary);
@@ -113,7 +113,7 @@
   justify-content: space-between;
   gap: var(--wb-space-sm);
   padding: 28rpx;
-  background: linear-gradient(135deg, var(--card) 0%, var(--primary-soft) 100%);
+  background: var(--wb-primary-soft);
 }
 
 .result-main {
@@ -162,7 +162,7 @@
   padding: 18rpx 22rpx;
   margin-bottom: 20rpx;
   background: var(--surface-soft);
-  border: 2rpx solid var(--border);
+  border: 1rpx solid var(--border);
   border-radius: 18rpx;
 }
 
@@ -217,8 +217,8 @@
   min-height: 300rpx;
   max-height: 48vh;
   padding: var(--wb-space-sm);
-  border: 2rpx solid var(--border);
-  border-radius: 20rpx;
+  border: 1rpx solid var(--border);
+  border-radius: 12rpx;
   background: var(--surface-soft);
   font-size: var(--wb-fs-caption);
   color: var(--foreground);

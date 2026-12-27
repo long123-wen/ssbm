@@ -44,7 +44,7 @@
 .team-pick-button {
   flex-shrink: 0;
   padding: 10rpx 18rpx;
-  border-radius: var(--wb-radius-pill);
+  border-radius: 10rpx;
   background: var(--primary-soft);
   color: var(--primary);
   font-size: var(--wb-fs-caption);
@@ -72,7 +72,7 @@
   align-items: center;
   padding: var(--wb-space-sm) 12rpx 22rpx;
   background: var(--surface-soft);
-  border: 2rpx solid var(--border);
+  border: 1rpx solid var(--border);
   border-radius: var(--wb-radius-lg);
 }
 
@@ -88,7 +88,7 @@
   font-weight: 700;
 }
 
-.summary-blue { background: var(--info-bg); color: var(--info-fg); }
+.summary-blue { background: var(--wb-primary-soft); color: var(--wb-primary); }
 .summary-green { background: var(--success-bg); color: var(--success-fg); }
 
 .summary-num {
@@ -135,7 +135,7 @@
   gap: var(--wb-space-xs);
   padding: var(--wb-space-sm);
   background: var(--surface-soft);
-  border-bottom: 2rpx solid var(--border);
+  border-bottom: 1rpx solid var(--border);
 }
 
 .event-icon {
@@ -176,7 +176,7 @@
 
 .entry {
   padding: var(--wb-space-sm) 0;
-  border-bottom: 2rpx solid var(--border);
+  border-bottom: 1rpx solid var(--border);
 }
 
 .entry:last-child {
@@ -260,7 +260,7 @@
   align-items: center;
   gap: var(--wb-space-xs);
   padding-bottom: 20rpx;
-  border-bottom: 2rpx solid var(--border);
+  border-bottom: 1rpx solid var(--border);
 }
 
 .athlete-avatar {
@@ -341,7 +341,7 @@
 .bulk-icon {
   width: 64rpx;
   height: 64rpx;
-  border-radius: 20rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;

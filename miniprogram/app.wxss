@@ -2,22 +2,22 @@
 
 page,
 .theme-light {
-  --wb-canvas: #F8FCFA;
+  --wb-canvas: #F5F6F8;
   --wb-surface: #FFFFFF;
-  --wb-surface-variant: #F0F8F4;
-  --wb-ink: #18332B;
-  --wb-ink-secondary: #42675A;
-  --wb-ink-muted: #78968A;
-  --wb-divider: #E2EFE8;
-  --wb-divider-strong: #C8DFD3;
-  --wb-primary: #1A8476;
-  --wb-primary-pressed: #126F64;
-  --wb-primary-soft: #E6F5F0;
-  --wb-primary-soft-strong: #D3EDE3;
+  --wb-surface-variant: #F0F2F6;
+  --wb-ink: #1B2437;
+  --wb-ink-secondary: #4A5568;
+  --wb-ink-muted: #8A93A6;
+  --wb-divider: #E7EAF0;
+  --wb-divider-strong: #D4D9E3;
+  --wb-primary: #0C447C;
+  --wb-primary-pressed: #093563;
+  --wb-primary-soft: #EAF1FA;
+  --wb-primary-soft-strong: #D8E5F5;
   --wb-on-primary: #FFFFFF;
-  --wb-on-hero: #18332B;
-  --wb-accent: #84CC16;
-  --wb-accent-soft: #F4FCE3;
+  --wb-on-hero: #FFFFFF;
+  --wb-accent: #0C447C;
+  --wb-accent-soft: #EAF1FA;
   --wb-success: #15803D;
   --wb-success-soft: #ECFDF3;
   --wb-warning: #B45309;
@@ -33,8 +33,8 @@ page,
   --wb-space-xl: 64rpx;
   --wb-space-section: 96rpx;
   --wb-radius-sm: 8rpx;
-  --wb-radius-md: 16rpx;
-  --wb-radius-lg: 24rpx;
+  --wb-radius-md: 10rpx;
+  --wb-radius-lg: 14rpx;
   --wb-radius-pill: 999rpx;
   --wb-fs-display: 40rpx;
   --wb-fs-title: 34rpx;
@@ -73,11 +73,11 @@ page,
   --radius-sm: var(--wb-radius-sm);
   --radius: var(--wb-radius-md);
   --radius-lg: var(--wb-radius-lg);
-  --shadow-sm: 0 2rpx 12rpx rgba(19, 36, 30, 0.05);
-  --shadow-md: 0 8rpx 24rpx rgba(19, 36, 30, 0.08);
-  --shadow-lg: 0 20rpx 48rpx rgba(19, 36, 30, 0.12);
-  --hero-from: #DFF3EC;
-  --hero-to: #EDF9F4;
+  --shadow-sm: 0 1rpx 4rpx rgba(27, 36, 55, 0.05);
+  --shadow-md: 0 4rpx 16rpx rgba(27, 36, 55, 0.07);
+  --shadow-lg: 0 12rpx 36rpx rgba(27, 36, 55, 0.12);
+  --hero-from: #0C447C;
+  --hero-to: #0A3A6B;
   --success-bg: var(--wb-success-soft);
   --success-fg: var(--wb-success);
   --warning-bg: var(--wb-warning-soft);
@@ -90,29 +90,29 @@ page,
   --violet-fg: #7C3AED;
   --pink-bg: #FDF2F8;
   --pink-fg: #BE185D;
-  --orange-bg: var(--wb-accent-soft);
-  --orange-fg: #4D7C0F;
+  --orange-bg: #FFF7ED;
+  --orange-fg: #C2410C;
   --cyan-bg: #ECFEFF;
   --cyan-fg: #0E7490;
 }
 
 .theme-dark {
-  --wb-canvas: #0C1512;
-  --wb-surface: #14231E;
-  --wb-surface-variant: #1B2E27;
-  --wb-ink: #ECFDF5;
-  --wb-ink-secondary: #B7D2C7;
-  --wb-ink-muted: #8FB0A3;
-  --wb-divider: #27453A;
-  --wb-divider-strong: #3A5E50;
-  --wb-primary: #5EEAD4;
-  --wb-primary-pressed: #2DD4BF;
-  --wb-primary-soft: rgba(94, 234, 212, 0.14);
-  --wb-primary-soft-strong: rgba(94, 234, 212, 0.24);
-  --wb-on-primary: #082F2A;
-  --wb-on-hero: #ECFDF5;
-  --wb-accent: #A3E635;
-  --wb-accent-soft: rgba(163, 230, 53, 0.14);
+  --wb-canvas: #0D1117;
+  --wb-surface: #161B22;
+  --wb-surface-variant: #1F2630;
+  --wb-ink: #E9EDF3;
+  --wb-ink-secondary: #B4BDCB;
+  --wb-ink-muted: #8A93A6;
+  --wb-divider: #2A3340;
+  --wb-divider-strong: #3D4859;
+  --wb-primary: #4A8FD4;
+  --wb-primary-pressed: #3B7BC0;
+  --wb-primary-soft: rgba(74, 143, 212, 0.15);
+  --wb-primary-soft-strong: rgba(74, 143, 212, 0.26);
+  --wb-on-primary: #0A1626;
+  --wb-on-hero: #E9EDF3;
+  --wb-accent: #4A8FD4;
+  --wb-accent-soft: rgba(74, 143, 212, 0.15);
   --wb-success: #4ADE80;
   --wb-success-soft: rgba(34, 197, 94, 0.14);
   --wb-warning: #FBBF24;
@@ -147,8 +147,8 @@ page,
   --shadow-sm: 0 4rpx 16rpx rgba(0, 0, 0, 0.18);
   --shadow-md: 0 12rpx 32rpx rgba(0, 0, 0, 0.24);
   --shadow-lg: 0 24rpx 56rpx rgba(0, 0, 0, 0.34);
-  --hero-from: #163C33;
-  --hero-to: #1E4A3F;
+  --hero-from: #12233B;
+  --hero-to: #16293F;
   --success-bg: var(--wb-success-soft);
   --success-fg: var(--wb-success);
   --warning-bg: var(--wb-warning-soft);
@@ -270,7 +270,7 @@ textarea::placeholder {
 .card {
   background: var(--card);
   color: var(--card-foreground);
-  border: 2rpx solid var(--border);
+  border: 1rpx solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--wb-space-md);
   margin-bottom: 24rpx;
@@ -314,14 +314,14 @@ textarea::placeholder {
 
 .surface {
   background: var(--card);
-  border: 2rpx solid var(--border);
+  border: 1rpx solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
 }
 
 .surface-soft {
   background: var(--surface-soft);
-  border: 2rpx solid var(--border);
+  border: 1rpx solid var(--border);
   border-radius: var(--radius);
 }
 
@@ -333,10 +333,10 @@ textarea::placeholder {
   gap: 10rpx;
   height: 88rpx;
   padding: 0 var(--wb-space-md);
-  border: 2rpx solid transparent;
-  border-radius: var(--wb-radius-md);
+  border: 1rpx solid transparent;
+  border-radius: 12rpx;
   font-size: var(--wb-fs-body);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
   transition: transform 160ms ease, opacity 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
@@ -348,18 +348,18 @@ textarea::placeholder {
 }
 
 .btn-primary {
-  background: var(--wb-primary-soft);
-  color: var(--primary-strong);
-  box-shadow: 0 4rpx 12rpx rgba(24, 51, 43, 0.06);
+  background: var(--wb-primary);
+  color: var(--wb-on-primary);
+  box-shadow: 0 4rpx 14rpx rgba(12, 68, 124, 0.22);
 }
 
 .btn-primary:active {
-  background: var(--primary-soft-strong);
+  background: var(--wb-primary-pressed);
 }
 
 .btn-secondary {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
+  background: var(--wb-primary-soft);
+  color: var(--wb-primary);
 }
 
 .btn-outline {
@@ -382,14 +382,14 @@ textarea::placeholder {
 .btn-sm {
   height: 80rpx;
   padding: 0 var(--wb-space-sm);
-  border-radius: var(--wb-radius-md);
+  border-radius: 10rpx;
   font-size: var(--wb-fs-caption);
 }
 
 .btn-lg {
   height: 96rpx;
   padding: 0 40rpx;
-  border-radius: var(--wb-radius-lg);
+  border-radius: 14rpx;
   font-size: var(--wb-fs-body);
 }
 
@@ -441,9 +441,9 @@ textarea::placeholder {
 .picker {
   width: 100%;
   min-height: 88rpx;
-  background: var(--surface-soft);
-  border: 2rpx solid var(--input);
-  border-radius: var(--radius);
+  background: var(--card);
+  border: 1rpx solid var(--input);
+  border-radius: 10rpx;
   padding: 20rpx var(--wb-space-sm);
   font-size: var(--wb-fs-input);
   color: var(--foreground);
@@ -462,7 +462,7 @@ textarea::placeholder {
 .picker:focus {
   border-color: var(--ring);
   background: var(--card);
-  box-shadow: 0 0 0 6rpx rgba(15, 118, 110, 0.1);
+  box-shadow: 0 0 0 4rpx rgba(12, 68, 124, 0.1);
 }
 
 .textarea {
@@ -497,7 +497,7 @@ textarea::placeholder {
 .icon-tile {
   width: 84rpx;
   height: 84rpx;
-  border-radius: var(--wb-radius-lg);
+  border-radius: 14rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -512,7 +512,7 @@ textarea::placeholder {
 .icon-tile-sm {
   width: 64rpx;
   height: 64rpx;
-  border-radius: 18rpx;
+  border-radius: 12rpx;
   font-size: var(--wb-fs-caption);
 }
 
@@ -536,7 +536,7 @@ textarea::placeholder {
   gap: 20rpx;
   padding: var(--wb-space-sm);
   background: var(--card);
-  border: 2rpx solid var(--border);
+  border: 1rpx solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   margin-bottom: 24rpx;
@@ -575,8 +575,8 @@ textarea::placeholder {
   align-items: center;
   gap: 6rpx;
   padding: 6rpx var(--wb-space-xs);
-  border: 2rpx solid transparent;
-  border-radius: var(--wb-radius-pill);
+  border: 1rpx solid transparent;
+  border-radius: 8rpx;
   font-size: var(--wb-fs-micro);
   font-weight: 600;
   line-height: 1.5;
@@ -601,8 +601,8 @@ textarea::placeholder {
   align-items: flex-start;
   gap: var(--wb-space-xs);
   padding: var(--wb-space-sm);
-  border: 2rpx solid transparent;
-  border-radius: 20rpx;
+  border: 1rpx solid transparent;
+  border-radius: 12rpx;
   margin-bottom: 24rpx;
 }
 
@@ -640,8 +640,8 @@ textarea::placeholder {
 
 .notice {
   padding: 20rpx 22rpx;
-  border: 2rpx solid transparent;
-  border-radius: var(--wb-radius-md);
+  border: 1rpx solid transparent;
+  border-radius: 12rpx;
   font-size: var(--wb-fs-caption);
   line-height: 1.65;
   margin-bottom: 22rpx;
@@ -658,7 +658,7 @@ textarea::placeholder {
   align-items: center;
   gap: var(--wb-space-xs);
   padding: var(--wb-space-sm) 0;
-  border-bottom: 2rpx solid var(--border);
+  border-bottom: 1rpx solid var(--border);
 }
 
 .row:last-child {
@@ -709,11 +709,11 @@ textarea::placeholder {
 .empty-icon {
   width: 112rpx;
   height: 112rpx;
-  border-radius: 32rpx;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--muted);
+  background: var(--surface-variant);
   color: var(--muted-foreground);
   font-size: var(--wb-fs-icon-lg);
   font-weight: 700;
@@ -743,11 +743,11 @@ textarea::placeholder {
   min-height: 88rpx;
   margin-top: var(--wb-space-sm);
   padding: 0 var(--wb-space-md);
-  border-radius: var(--wb-radius-pill);
-  background: var(--wb-primary-soft);
-  color: var(--wb-primary);
+  border-radius: 10rpx;
+  background: var(--wb-primary);
+  color: var(--wb-on-primary);
   font-size: var(--wb-fs-caption);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* 加载与骨架 */
@@ -803,7 +803,7 @@ textarea::placeholder {
 .skeleton-card {
   padding: 28rpx;
   background: var(--card);
-  border: 2rpx solid var(--border);
+  border: 1rpx solid var(--border);
   border-radius: var(--radius-lg);
   margin-bottom: 20rpx;
 }
@@ -840,10 +840,10 @@ textarea::placeholder {
   display: flex;
   align-items: stretch;
   gap: 4rpx;
-  padding: 6rpx;
-  background: var(--muted);
-  border: 2rpx solid var(--border);
-  border-radius: 18rpx;
+  padding: 4rpx;
+  background: var(--surface-variant);
+  border: 1rpx solid var(--border);
+  border-radius: 10rpx;
 }
 
 .segment-item {
@@ -853,7 +853,7 @@ textarea::placeholder {
   align-items: center;
   justify-content: center;
   padding: var(--wb-space-xs) 12rpx;
-  border-radius: 14rpx;
+  border-radius: 8rpx;
   font-size: var(--wb-fs-caption);
   font-weight: 500;
   color: var(--muted-foreground);
@@ -880,8 +880,8 @@ textarea::placeholder {
   justify-content: center;
   min-height: 88rpx;
   padding: 0 var(--wb-space-sm);
-  border: 2rpx solid var(--border);
-  border-radius: var(--wb-radius-pill);
+  border: 1rpx solid var(--border);
+  border-radius: 10rpx;
   background: var(--card);
   font-size: var(--wb-fs-caption);
   font-weight: 500;
@@ -895,9 +895,9 @@ textarea::placeholder {
 }
 
 .chip-active {
-  border-color: var(--wb-primary-soft-strong);
+  border-color: var(--wb-primary);
   background: var(--primary-soft);
-  color: var(--primary-strong);
+  color: var(--wb-primary);
   font-weight: 600;
   box-shadow: none;
 }
@@ -916,8 +916,8 @@ textarea::placeholder {
   padding: 20rpx 28rpx;
   padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
   background: var(--card);
-  border-top: 2rpx solid var(--border);
-  box-shadow: 0 -8rpx 28rpx rgba(15, 23, 42, 0.08);
+  border-top: 1rpx solid var(--border);
+  box-shadow: 0 -4rpx 20rpx rgba(27, 36, 55, 0.06);
 }
 
 .footer-bar .btn,
@@ -963,7 +963,7 @@ textarea::placeholder {
   padding: 34rpx;
   background: var(--popover);
   color: var(--popover-foreground);
-  border: 2rpx solid var(--border);
+  border: 1rpx solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   animation: pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -1016,7 +1016,7 @@ textarea::placeholder {
 .panel {
   max-width: none;
   max-height: 90vh;
-  border-radius: 36rpx 36rpx 0 0;
+  border-radius: 20rpx 20rpx 0 0;
   padding: 20rpx var(--wb-space-md) calc(var(--wb-space-md) + env(safe-area-inset-bottom));
   animation: sheet-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -1066,7 +1066,7 @@ textarea::placeholder {
   left: 0;
   right: 0;
   bottom: 0;
-  border-radius: 36rpx 36rpx 0 0;
+  border-radius: 20rpx 20rpx 0 0;
 }
 
 .panel-hint {

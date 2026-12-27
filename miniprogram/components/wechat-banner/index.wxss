@@ -7,7 +7,7 @@
   background: var(--success-bg);
   color: var(--success-fg);
   border: 2rpx solid var(--wb-success-soft);
-  border-radius: 22rpx;
+  border-radius: 12rpx;
   transition: transform 160ms ease, opacity 160ms ease;
 }
 

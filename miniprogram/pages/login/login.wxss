@@ -1,7 +1,6 @@
 .login-page {
   min-height: 100vh;
-  /* 与赛事页 hero 同一套浅薄荷绿，向下柔和过渡到白底，保证全站色调统一 */
-  background: linear-gradient(180deg, var(--hero-from) 0%, var(--hero-to) 32%, var(--background) 74%);
+  background: var(--background);
 }
 
 /* 整体垂直居中：品牌区 + 表单卡作为一个整体居中，不再顶到屏幕上沿 */
@@ -53,8 +52,8 @@
   max-width: 640rpx;
   padding: var(--wb-space-md);
   background: var(--card);
-  border: 2rpx solid var(--border);
-  border-radius: var(--wb-radius-lg);
+  border: 1rpx solid var(--border);
+  border-radius: 14rpx;
   box-shadow: var(--shadow-md);
 }
 
@@ -73,12 +72,12 @@
   transform: translateY(-50%);
   width: 40rpx;
   height: 40rpx;
-  border-radius: 12rpx;
+  border-radius: 10rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--muted);
-  color: var(--muted-foreground);
+  background: var(--wb-primary-soft);
+  color: var(--wb-primary);
   font-size: var(--wb-fs-micro);
   font-weight: 700;
   pointer-events: none;
@@ -88,18 +87,17 @@
   height: 94rpx;
   padding-left: 82rpx;
   padding-right: 92rpx;
-  border-radius: var(--radius);
+  border-radius: 10rpx;
 }
 
-/* 主操作按钮：登录页唯一的主动作，用实心主色（全局 .btn-primary 是浅色软底，
-   在白卡上易被误读为禁用态）。禁用态仍由全局 .btn[disabled] 接管。 */
+/* 主操作按钮：登录页唯一的主动作，用实心主色 */
 .login-btn {
   margin-top: var(--wb-space-xxs);
-  border-radius: var(--wb-radius-md);
+  border-radius: 12rpx;
   background: var(--wb-primary);
   color: var(--wb-on-primary);
   font-weight: 600;
-  box-shadow: 0 8rpx 20rpx rgba(24, 51, 43, 0.12);
+  box-shadow: 0 4rpx 14rpx rgba(12, 68, 124, 0.22);
 }
 
 .login-btn:active {

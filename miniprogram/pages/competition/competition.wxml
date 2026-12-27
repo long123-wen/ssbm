@@ -1,8 +1,5 @@
 <view class="ev-page {{themeClass}}">
   <view class="ev-hero">
-    <view class="ev-hero-grid"></view>
-    <view class="ev-hero-deco deco-a"></view>
-    <view class="ev-hero-deco deco-b"></view>
     <view class="ev-hero-inner">
       <view class="ev-brand">
         <image class="ev-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />

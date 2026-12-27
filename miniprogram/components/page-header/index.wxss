@@ -13,7 +13,7 @@
   top: 16rpx;
   bottom: 32rpx;
   width: 6rpx;
-  border-radius: var(--wb-radius-pill);
+  border-radius: 3rpx;
   background: var(--wb-primary);
 }
 

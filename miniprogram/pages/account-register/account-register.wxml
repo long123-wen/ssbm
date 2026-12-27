@@ -1,7 +1,5 @@
 <view class="reg-page {{themeClass}}">
   <view class="reg-hero">
-    <view class="reg-hero-deco reg-deco-a"></view>
-    <view class="reg-hero-deco reg-deco-b"></view>
     <view class="reg-hero-inner">
       <view class="reg-mark">注</view>
       <view class="reg-title">注册参赛单位账号</view>
