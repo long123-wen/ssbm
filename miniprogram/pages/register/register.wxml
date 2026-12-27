@@ -363,3 +363,15 @@
     </view>
   </view>
 </view>
+
+<!-- 提交确认 / 阻断提示 / 提交结果：页面内自绘，避免部分设备 wx.showModal 调用失败 -->
+<view class="modal-mask rj-submit-dialog-mask" wx:if="{{submitDialogOpen}}" catchtap="noop">
+  <view class="modal rj-submit-dialog" catchtap="noop">
+    <view class="modal-title rj-dialog-title">{{submitDialogTitle}}</view>
+    <view class="modal-text rj-dialog-content">{{submitDialogContent}}</view>
+    <view class="modal-actions">
+      <button wx:if="{{submitDialogKind === 'confirm'}}" class="btn btn-secondary" bindtap="closeSubmitDialog">{{submitDialogCancelText}}</button>
+      <button class="btn btn-primary" bindtap="onSubmitDialogConfirm">{{submitDialogConfirmText}}</button>
+    </view>
+  </view>
+</view>

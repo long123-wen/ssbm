@@ -871,3 +871,32 @@
   color: var(--wb-ink-muted);
   box-shadow: none;
 }
+
+/* 自绘提交弹窗：层级高于所有底栏/抽屉，且不依赖原生 wx.showModal */
+.rj-submit-dialog-mask {
+  z-index: 200;
+}
+
+.rj-submit-dialog {
+  max-width: 620rpx;
+}
+
+.rj-dialog-title {
+  text-align: center;
+  margin-bottom: 20rpx;
+}
+
+.rj-dialog-content {
+  text-align: center;
+  color: var(--foreground);
+}
+
+.rj-submit-dialog .modal-actions {
+  justify-content: center;
+  margin-top: 36rpx;
+}
+
+.rj-submit-dialog .modal-actions .btn {
+  flex: 1;
+  min-width: 0;
+}

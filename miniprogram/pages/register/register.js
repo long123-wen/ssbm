@@ -8,16 +8,6 @@ const wechat = require('../../utils/wechat.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const agreement = require('../../utils/agreement.js');
 
-/** 阻断性提示：用模态窗保证用户一定看得到（icon:'none' 的短 toast 容易被忽略） */
-function alertModal(title, content) {
-  wx.showModal({
-    title: title,
-    content: content,
-    showCancel: false,
-    confirmText: '知道了',
-  });
-}
-
 /** 当前是否处于可提交状态（特殊开放通道后端已放行，前端一并按开放处理） */
 function canSubmitNow(data) {
   return !!(data && ((data.deadlineInfo && data.deadlineInfo.ok) || data.forceOpen));
@@ -153,6 +143,13 @@ Page({
     noAthletes: false,
     canSubmit: false,
     submitting: false,
+    /** 自绘提交确认 / 结果弹窗（不依赖 wx.showModal，避免部分设备原生弹窗调用失败） */
+    submitDialogOpen: false,
+    submitDialogKind: 'alert',
+    submitDialogTitle: '',
+    submitDialogContent: '',
+    submitDialogConfirmText: '知道了',
+    submitDialogCancelText: '再检查一下',
     /** 已填报抽屉 */
     filledPanelOpen: false,
     /** 报名成功后的微信群弹层 */
@@ -963,20 +960,50 @@ Page({
     this.persistDraft();
   },
 
+  /** 自绘弹窗：统一承载提交确认、阻断提示与结果反馈，不依赖 wx.showModal */
+  openSubmitDialog: function (opts) {
+    this.setData({
+      submitDialogOpen: true,
+      submitDialogKind: opts.kind || 'alert',
+      submitDialogTitle: opts.title || '',
+      submitDialogContent: opts.content || '',
+      submitDialogConfirmText: opts.confirmText || '知道了',
+      submitDialogCancelText: opts.cancelText || '再检查一下',
+    });
+  },
+
+  showAlert: function (title, content) {
+    this.openSubmitDialog({ kind: 'alert', title: title, content: content, confirmText: '知道了' });
+  },
+
+  closeSubmitDialog: function () {
+    this.setData({ submitDialogOpen: false });
+  },
+
+  onSubmitDialogConfirm: function () {
+    const kind = this.data.submitDialogKind;
+    this.setData({ submitDialogOpen: false });
+    if (kind === 'confirm') {
+      this.doSubmit();
+    } else if (kind === 'success') {
+      wx.navigateTo({ url: '/pages/myregs/myregs' });
+    }
+  },
+
   /** 提交报名：前置校验 + 二次确认（每一步都有明确反馈，杜绝静默无响应） */
   onSubmit: function () {
     if (this.data.submitting) {
-      alertModal('正在提交中', '报名请求正在处理，请稍候；若长时间没有结果，请退出页面后重新进入再提交。');
+      this.showAlert('正在提交中', '报名请求正在处理，请稍候；若长时间没有结果，请退出页面后重新进入再提交。');
       return;
     }
     if (!canSubmitNow(this.data)) {
-      alertModal('无法提交报名', (this.data.deadlineInfo && this.data.deadlineInfo.message) || '该赛事当前未开放报名');
+      this.showAlert('无法提交报名', (this.data.deadlineInfo && this.data.deadlineInfo.message) || '该赛事当前未开放报名');
       return;
     }
     // 责任书卡点：仅新报名且赛事启用责任书时要求先签署
     if (this.data.liabilityRequired && !this.data.submittedLocked && !this.data.agreement) {
       if (this.data.agreementLoading) {
-        alertModal('请稍候', '正在核验责任书状态，请稍后再试');
+        this.showAlert('请稍候', '正在核验责任书状态，请稍后再试');
         return;
       }
       this.setData({ showAgreement: true, agreementChecked: false });
@@ -986,11 +1013,11 @@ Page({
     const comp = this.data.competition;
     const team = this.data.teamProfile;
     if (!comp || !team) {
-      alertModal('无法提交报名', '赛事或队伍信息缺失，请返回重新选择后再试');
+      this.showAlert('无法提交报名', '赛事或队伍信息缺失，请返回重新选择后再试');
       return;
     }
     if (!this.data.items.length) {
-      alertModal('无法提交报名', '请先添加报名项目');
+      this.showAlert('无法提交报名', '请先添加报名项目');
       return;
     }
 
@@ -999,17 +1026,12 @@ Page({
     const compName = comp.name || '';
     const itemCount = this.data.items.length;
     const athleteCount = this.data.items.reduce((sum, it) => sum + ((it.athleteIds || []).length), 0);
-    wx.showModal({
+    this.openSubmitDialog({
+      kind: 'confirm',
       title: '确认提交报名',
       content: '即将为「' + teamName + '」提交「' + compName + '」的 ' + itemCount + ' 项报名（共 ' + athleteCount + ' 人次）。提交后不可自行修改，确认提交吗？',
       confirmText: '确认提交',
       cancelText: '再检查一下',
-      success: (r) => {
-        if (r.confirm) this.doSubmit();
-      },
-      fail: () => {
-        alertModal('提交未启动', '确认窗口未能显示，请重新点击「提交报名」');
-      },
     });
   },
 
@@ -1019,7 +1041,7 @@ Page({
     const comp = this.data.competition;
     const team = this.data.teamProfile;
     if (!comp || !team || !this.data.items.length) {
-      alertModal('无法提交报名', '赛事、队伍或报名清单丢失，请刷新页面后重试');
+      this.showAlert('无法提交报名', '赛事、队伍或报名清单丢失，请刷新页面后重试');
       return;
     }
     this.setData({ submitting: true });
@@ -1048,11 +1070,7 @@ Page({
     call(payload).then((res) => {
       finish();
       if (res.error) {
-        wx.showModal({
-          title: '报名失败',
-          content: errMsg.lookupErrorMessage(res.error.code, res.error.message || '请稍后重试'),
-          showCancel: false,
-        });
+        this.showAlert('报名失败', errMsg.lookupErrorMessage(res.error.code, res.error.message || '请稍后重试'));
         return;
       }
       const count = hasExisting ? (res.data.replaced || 0) : (res.data.created || 0);
@@ -1068,18 +1086,15 @@ Page({
         });
         return;
       }
-      wx.showModal({
+      this.openSubmitDialog({
+        kind: 'success',
         title: '报名成功',
         content: (hasExisting ? '报名清单已更新，共 ' : '已成功提交 ') + count + ' 项报名。',
-        showCancel: false,
         confirmText: '查看我的报名',
-        success: () => {
-          wx.navigateTo({ url: '/pages/myregs/myregs' });
-        },
       });
     }).catch((err) => {
       finish();
-      alertModal('报名失败', '提交过程中发生异常：' + ((err && err.message) || '请稍后重试'));
+      this.showAlert('报名失败', '提交过程中发生异常：' + ((err && err.message) || '请稍后重试'));
     });
   },
 
