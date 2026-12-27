@@ -10,43 +10,13 @@
   </view>
 
   <view class="pf-body">
-    <!-- 深紫会员卡：队伍管理入口 -->
-    <view class="pf-vip">
-      <view class="pf-vip-main">
-        <view class="pf-vip-title">队伍管理</view>
-        <view class="pf-vip-desc">维护运动员 · 教练员 · 领队信息</view>
-      </view>
-      <view class="pf-vip-btn" bindtap="onGoTeam" hover-class="tap-active">立即管理 ›</view>
-    </view>
-
-    <!-- 三宫格快捷入口 -->
-    <view class="pf-quick">
-      <view class="pf-quick-item" bindtap="onGoMyRegs" hover-class="tap-active">
-        <image class="pf-quick-icon" src="/assets/icons/ic-signup.png" mode="aspectFit" />
-        <view class="pf-quick-name">我的报名</view>
-        <view class="pf-quick-desc">查看与修改</view>
-      </view>
-      <view class="pf-quick-divider"></view>
-      <view class="pf-quick-item" bindtap="onGoScorecards" hover-class="tap-active">
-        <image class="pf-quick-icon" src="/assets/icons/ic-scorecard.png" mode="aspectFit" />
-        <view class="pf-quick-name">计分表</view>
-        <view class="pf-quick-desc">导出出场表</view>
-      </view>
-      <view class="pf-quick-divider"></view>
-      <view class="pf-quick-item" bindtap="onWechatTap" hover-class="tap-active">
-        <image class="pf-quick-icon" src="/assets/icons/ic-group.png" mode="aspectFit" />
-        <view class="pf-quick-name">微信群</view>
-        <view class="pf-quick-desc">报名后加入</view>
-      </view>
-    </view>
-
-    <!-- 赛事横幅 -->
-    <view class="pf-banner" bindtap="onGoMyRegs" hover-class="tap-active">
+    <!-- 赛事横幅（纯装饰） -->
+    <view class="pf-banner">
       <view class="pf-banner-text">
         <view class="pf-banner-title">与我一起参赛</view>
         <view class="pf-banner-sub">星跃跳绳赛事报名系统</view>
       </view>
-      <view class="pf-banner-num">2026</view>
+      <view class="pf-banner-num">2027</view>
     </view>
 
     <!-- 图标菜单列表 -->
@@ -81,6 +51,12 @@
         <view class="pf-menu-name pf-menu-name-danger">退出登录</view>
         <view class="pf-menu-arrow">›</view>
       </view>
+    </view>
+
+    <view class="pf-brand-foot">
+      <image class="pf-brand-foot-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
+      <view class="pf-brand-foot-text">星跃跳绳赛事报名系统</view>
+      <view class="pf-brand-foot-sub">XINGYUE JUMP ROPE</view>
     </view>
 
     <view class="page-footer"></view>
