@@ -236,11 +236,13 @@ async function storage(request: Request, env: Env, id: string, segments: string[
     // owner segment of the object key equals the club owner (for club
     // sessions) or accept any admin. ID-card photos use idcard/<clubId>/...,
     // so the owner segment is the second part. The WeChat group QR and
-    // competition logos are public assets and deliberately skipped from
-    // session checks so unauthenticated visitors can see event covers.
+    // competition logos and configured homepage banners are public assets and
+    // deliberately skipped from session checks so visitors can see event covers
+    // and custom carousel slides (their DB rows are admin-managed only).
     const pathOnly = key.slice(bucket.length + 1);
     const isPublicLogo = pathOnly.startsWith('competition-logo/');
-    const isPublicNotice = pathOnly === 'wechat-group/qr.jpg' || isPublicLogo;
+    const isPublicBanner = pathOnly.startsWith('competition-banner/');
+    const isPublicNotice = pathOnly === 'wechat-group/qr.jpg' || isPublicLogo || isPublicBanner;
     // 小程序 <image> 组件无法携带 Authorization 头，允许用 ?token= 传入会话；
     // withQueryToken 仅在无头且 token 合法时注入，之后仍是同一套会话与归属校验。
     const authRequest = withQueryToken(request);

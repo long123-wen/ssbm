@@ -23,6 +23,7 @@ const TABLES = {
   app_configs: 'app_configs',
   registration_drafts: 'registration_drafts',
   team_event_limits: 'team_event_limits',
+  competition_banners: 'competition_banners',
 };
 
 /** 通用查询：filters 语法与后端一致 [{op:'eq',column,value}] */
@@ -40,6 +41,16 @@ function select(table, columns, filters, options) {
 /** 取全部可报名赛事（俱乐部端可见） */
 function listCompetitions() {
   return select(TABLES.competitions, '*', [], { order: [{ column: 'start_date', ascending: false }] }).then(function (res) {
+    if (res.error) return res;
+    return { data: res.data || [], error: null };
+  });
+}
+
+/** 管理员配置的启用中轮播图（按 sort_order 升序） */
+function listEnabledBanners() {
+  return select(TABLES.competition_banners, '*', [
+    { op: 'eq', column: 'is_enabled', value: true },
+  ], { order: [{ column: 'sort_order', ascending: true }] }).then(function (res) {
     if (res.error) return res;
     return { data: res.data || [], error: null };
   });
@@ -231,6 +242,7 @@ module.exports = {
   TABLES: TABLES,
   select: select,
   listCompetitions: listCompetitions,
+  listEnabledBanners: listEnabledBanners,
   listEvents: listEvents,
   listEventGroups: listEventGroups,
   listGroupsByEventIds: listGroupsByEventIds,

@@ -7,7 +7,7 @@ import { normalizeMediaUrl } from '@/lib/mediaUrl';
 import { toast } from 'sonner';
 import type {
   Competition, Event, EventGroup, ClubAccount,
-  TeamLeader, Coach, Athlete, Registration, OrderEntry, AdminUser, TeamProfile, LimitConfig, TeamEventLimit, UserRole, Gender, GroupType, RegistrationStatus, LiabilityAgreement,
+  TeamLeader, Coach, Athlete, Registration, OrderEntry, AdminUser, TeamProfile, LimitConfig, TeamEventLimit, CompetitionBanner, UserRole, Gender, GroupType, RegistrationStatus, LiabilityAgreement,
 } from '@/types';
 
 // ========== 工具函数 ==========
@@ -107,6 +107,74 @@ export const competitionStore = {
     const res = await supabase.from(TABLES.competitions).delete().eq('id', id);
     assertDeleted(res, '赛事');
     invalidate('comp:');
+  },
+};
+
+// ========== 赛事轮播图 ==========
+function mapCompetitionBanner(row: Record<string, unknown>): CompetitionBanner {
+  return {
+    id: row.id as string,
+    competitionId: row.competition_id as string,
+    imageUrl: normalizeMediaUrl((row.image_url as string) || '') || '',
+    title: (row.title as string) || '',
+    subtitle: (row.subtitle as string) || '',
+    sortOrder: Number(row.sort_order ?? 0),
+    isEnabled: Number(row.is_enabled ?? 1) === 1,
+    createdAt: (row.created_at as string) || '',
+    updatedAt: (row.updated_at as string) || '',
+  };
+}
+
+export const competitionBannerStore = {
+  /** 某赛事的全部轮播图（含停用），管理端用 */
+  async listByCompetition(competitionId: string): Promise<CompetitionBanner[]> {
+    const { data } = await supabase.from(TABLES.competition_banners).select('*')
+      .eq('competition_id', competitionId)
+      .order('sort_order', { ascending: true });
+    return (data || []).map(mapCompetitionBanner);
+  },
+  /** 所有启用中的轮播图，小程序用 */
+  async listEnabled(): Promise<CompetitionBanner[]> {
+    const { data } = await supabase.from(TABLES.competition_banners).select('*')
+      .eq('is_enabled', 1)
+      .order('sort_order', { ascending: true });
+    return (data || []).map(mapCompetitionBanner);
+  },
+  async create(input: {
+    competitionId: string; imageUrl: string; title?: string;
+    subtitle?: string; sortOrder?: number; isEnabled?: boolean;
+  }): Promise<CompetitionBanner> {
+    const { data, error } = await supabase.from(TABLES.competition_banners).insert({
+      id: uid(),
+      competition_id: input.competitionId,
+      image_url: input.imageUrl || '',
+      title: input.title || '',
+      subtitle: input.subtitle || '',
+      sort_order: input.sortOrder ?? 0,
+      is_enabled: input.isEnabled === false ? 0 : 1,
+    } as any).select().single();
+    if (error) throw error;
+    invalidate('banner:');
+    return mapCompetitionBanner(data);
+  },
+  async update(id: string, patch: {
+    imageUrl?: string; title?: string; subtitle?: string;
+    sortOrder?: number; isEnabled?: boolean;
+  }): Promise<void> {
+    const body: Record<string, any> = { updated_at: new Date().toISOString() };
+    if (patch.imageUrl !== undefined) body.image_url = patch.imageUrl;
+    if (patch.title !== undefined) body.title = patch.title;
+    if (patch.subtitle !== undefined) body.subtitle = patch.subtitle;
+    if (patch.sortOrder !== undefined) body.sort_order = patch.sortOrder;
+    if (patch.isEnabled !== undefined) body.is_enabled = patch.isEnabled ? 1 : 0;
+    const { error } = await supabase.from(TABLES.competition_banners).update(body).eq('id', id);
+    if (error) throw new Error(error.message || '轮播图更新失败');
+    invalidate('banner:');
+  },
+  async delete(id: string): Promise<void> {
+    const res = await supabase.from(TABLES.competition_banners).delete().eq('id', id);
+    assertDeleted(res, '轮播图');
+    invalidate('banner:');
   },
 };
 

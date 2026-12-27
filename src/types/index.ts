@@ -41,6 +41,19 @@ export interface Competition {
   updatedAt: string;
 }
 
+/** 赛事轮播图（小程序首页顶部轮播；赛事未配置自定义图时回退赛事信息卡） */
+export interface CompetitionBanner {
+  id: string;
+  competitionId: string;
+  imageUrl: string;
+  title: string;
+  subtitle: string;
+  sortOrder: number;
+  isEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // ---- 项目 ----
 export interface Event {
   id: string;

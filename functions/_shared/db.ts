@@ -82,6 +82,10 @@ export const TABLES = {
     columns: ['id','competition_id','team_key','event_id','group_id','max_registrations','created_at','updated_at'],
     clubRead: true,
   },
+  competition_banners: {
+    columns: ['id','competition_id','image_url','title','subtitle','sort_order','is_enabled','created_at','updated_at'],
+    booleans: ['is_enabled'], publicRead: true, clubRead: true,
+  },
 } as const satisfies Record<string, TableConfig>;
 
 const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
@@ -96,7 +100,7 @@ const MAX_OFFSET = 100000;
 // Registrations have stateful domain rules and are writeable only via dedicated
 // workflow endpoints. Generic data access remains read-only for them.
 const CLUB_TABLES = new Set<TableName>(['clubs','team_profiles','team_leaders','coaches','athletes','registrations','scorecard_entries','order_book_entries','liability_agreements','registration_drafts']);
-const ADMIN_ONLY_TABLES = new Set<TableName>(['admin_users','limit_configs','app_configs','team_event_limits']);
+const ADMIN_ONLY_TABLES = new Set<TableName>(['admin_users','limit_configs','app_configs','team_event_limits','competition_banners']);
 const WORKFLOW_ONLY_WRITES = new Set<TableName>(['registrations','order_entries']);
 const SERVER_COLUMNS = new Set(['id','created_at','updated_at']);
 

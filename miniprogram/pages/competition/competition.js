@@ -33,7 +33,8 @@ Page({
     currentCompId: '',
     openCount: 0,
     closedCount: 0,
-    /** 顶部轮播（赛事） */
+    /** 顶部轮播：custom=管理员自定义图片，fallback=赛事信息卡 */
+    bannerMode: 'fallback',
     bannerItems: [],
     bannerIndex: 0,
   },
@@ -59,7 +60,9 @@ Page({
       currentCompId: (getApp().globalData.competition || {}).id || '',
     });
 
-    return data.listCompetitions().then((res) => {
+    return Promise.all([data.listCompetitions(), data.listEnabledBanners()]).then((results) => {
+      const res = results[0];
+      const bannerRes = results[1] || {};
       this.setData({ loading: false });
       if (res.error) {
         this.setData({ error: res.error.message || '加载赛事失败' });
@@ -93,23 +96,41 @@ Page({
         closedCount: rows.filter((r) => !r.canRegister).length,
       });
       this.applyFilter();
-      this.buildBanner(rows);
+      this.buildBanner(rows, bannerRes.data || []);
     });
   },
 
   /**
    * 构造顶部轮播。
-   * 优先展示报名中的赛事，其次按时间顺序，最多 5 张；当前赛事排最前。
+   * 管理员配置了启用中的自定义图片时优先播放；一张都没配时回退展示赛事信息卡。
    */
-  buildBanner: function (rows) {
+  buildBanner: function (rows, customBanners) {
+    const custom = (customBanners || [])
+      .filter((b) => b && b.image_url)
+      .map((b) => ({
+        id: 'banner-' + b.id,
+        kind: 'custom',
+        compId: b.competition_id || '',
+        imageUrl: this.resolveBannerImage(b.image_url),
+        title: b.title || '',
+        subtitle: b.subtitle || '',
+      }));
+    if (custom.length) {
+      this.setData({ bannerMode: 'custom', bannerItems: custom.slice(0, 8), bannerIndex: 0 });
+      return;
+    }
+
     const list = (rows || []).filter((r) => r && r.name);
     const currentId = this.data.currentCompId;
     const current = currentId ? list.filter((r) => r.id === currentId) : [];
     const rest = currentId ? list.filter((r) => r.id !== currentId) : list;
     const picked = current.concat(rest).slice(0, 5);
     this.setData({
+      bannerMode: 'fallback',
       bannerItems: picked.map((r) => ({
         id: r.id,
+        kind: 'competition',
+        compId: r.id,
         name: r.name,
         subtitle: r.subtitle || '',
         logoUrl: r.logoUrl || '',
@@ -123,18 +144,26 @@ Page({
     });
   },
 
+  /** 轮播图片地址：R2 私有路径补鉴权 token，外链原样展示 */
+  resolveBannerImage: function (url) {
+    const raw = String(url || '').trim();
+    if (!raw) return '';
+    if (/^https?:\/\//i.test(raw) && raw.indexOf('/api/storage/') < 0) return raw;
+    return api.mediaUrl(raw);
+  },
+
   /** 轮播切换 */
   onBannerChange: function (e) {
     this.setData({ bannerIndex: e.detail.current });
   },
 
-  /** 点击轮播卡片 → 进入该赛事（报名中则走报名流程） */
-  onBannerTap: function (e) {
-    const id = e.currentTarget.dataset.id;
-    if (!id) return;
-    const row = this.data.allRows.find((r) => r.id === id);
+  /** 点击轮播：自定义图仅在关联到报名中赛事时跳转，否则作展示 */
+  onBannerTap: function () {
+    const item = this.data.bannerItems[this.data.bannerIndex];
+    if (!item || !item.compId) return;
+    const row = this.data.allRows.find((r) => r.id === item.compId);
     if (!row) return;
-    this.onSelect({ currentTarget: { dataset: { id: id } } });
+    this.onSelect({ currentTarget: { dataset: { id: item.compId } } });
   },
 
   applyFilter: function () {

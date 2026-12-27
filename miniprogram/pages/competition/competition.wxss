@@ -49,11 +49,16 @@
   background: linear-gradient(180deg, rgba(20, 110, 82, 0.55) 0%, rgba(16, 92, 68, 0.35) 34%, rgba(12, 74, 54, 0.88) 100%);
 }
 
+/* 自定义轮播图：尽量保留原图观感，仅底部轻压暗 */
+.ev-slide-mask-photo {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.62) 100%);
+}
+
 .ev-slide-inner {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: 0 36rpx 48rpx;
+  padding: 0 36rpx 64rpx;
   box-sizing: border-box;
 }
 
@@ -204,12 +209,17 @@
   line-height: 1.5;
 }
 
-/* ===== 内容区（卡片压住头图） ===== */
+/* ===== 内容区（有搜索框时搜索框压住头图边缘；无搜索框时筛选条独立成行，避免盖住轮播） ===== */
 .ev-body {
   position: relative;
   z-index: 3;
   margin-top: -40rpx;
   padding: 0 24rpx;
+}
+
+.ev-body-no-search {
+  margin-top: 0;
+  padding-top: 28rpx;
 }
 
 .ev-search {

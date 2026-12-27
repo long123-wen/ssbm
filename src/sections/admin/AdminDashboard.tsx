@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LayoutDashboard, Layers, Users, FileText, Shield, LogOut, Menu, RefreshCw, UsersRound, BookOpen, SlidersHorizontal, ClipboardCheck, FileCheck2, MessageCircle, UserRound, ChevronDown, ClipboardList, Settings, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Layers, Users, FileText, Shield, LogOut, Menu, RefreshCw, UsersRound, BookOpen, SlidersHorizontal, ClipboardCheck, FileCheck2, MessageCircle, UserRound, ChevronDown, ClipboardList, Settings, PanelLeftClose, PanelLeftOpen, Images, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -15,10 +15,11 @@ import AdminScorecards from './AdminScorecards';
 import AdminAgreements from './AdminAgreements';
 import AdminWechatGroup from './AdminWechatGroup';
 import AdminIndividualChannel from './AdminIndividualChannel';
+import AdminCompetitionBanners from './AdminCompetitionBanners';
 import type { Competition } from '@/types';
 import BrandLogo from '@/components/BrandLogo';
 
-type AdminPage = 'overview' | 'events' | 'registrations' | 'orderbook' | 'scorecards' | 'accounts' | 'personnel' | 'limits' | 'agreements' | 'wechat' | 'individual';
+type AdminPage = 'overview' | 'events' | 'registrations' | 'orderbook' | 'scorecards' | 'accounts' | 'personnel' | 'limits' | 'agreements' | 'wechat' | 'individual' | 'banners';
 type NavGroupId = 'registration' | 'roster' | 'output' | 'system';
 
 interface NavItem {
@@ -87,6 +88,7 @@ const navGroups: NavGroup[] = [
     label: '系统设置',
     icon: Settings,
     items: [
+      { id: 'banners', label: '首页轮播图', icon: Images },
       { id: 'wechat', label: '微信群公告', icon: MessageCircle },
       { id: 'accounts', label: '管理员账号', icon: Shield },
     ],
@@ -351,6 +353,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
           {page === 'orderbook' && <AdminOrderBook competitionId={activeComp.id} />}
           {page === 'scorecards' && <AdminScorecards competitionId={activeComp.id} />}
           {page === 'accounts' && <AdminAccounts />}
+          {page === 'banners' && <AdminCompetitionBanners comp={activeComp} />}
         </main>
       </div>
     </div>

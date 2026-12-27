@@ -435,4 +435,5 @@ export const TABLES = {
   app_configs: 'app_configs',
   registration_drafts: 'registration_drafts',
   team_event_limits: 'team_event_limits',
+  competition_banners: 'competition_banners',
 } as const;
