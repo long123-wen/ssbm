@@ -67,17 +67,17 @@
 
     <view class="summary-grid">
       <view class="summary-card">
-        <view class="summary-icon summary-blue">领</view>
+        <image class="summary-icon summary-icon-img" src="/assets/icons/ic-person.png" mode="aspectFit" />
         <view class="summary-num">{{leaders.length}}</view>
         <view class="summary-label">领队</view>
       </view>
       <view class="summary-card">
-        <view class="summary-icon summary-green">教</view>
+        <image class="summary-icon summary-icon-img" src="/assets/icons/ic-shield.png" mode="aspectFit" />
         <view class="summary-num">{{coaches.length}}</view>
         <view class="summary-label">教练员</view>
       </view>
       <view class="summary-card">
-        <view class="summary-icon summary-violet">运</view>
+        <image class="summary-icon summary-icon-img" src="/assets/icons/ic-team.png" mode="aspectFit" />
         <view class="summary-num">{{athletes.length}}</view>
         <view class="summary-label">运动员</view>
       </view>

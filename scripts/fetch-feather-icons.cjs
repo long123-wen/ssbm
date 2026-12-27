@@ -97,6 +97,23 @@ function main() {
     } catch (e) { fail.push([base, feather, '渲染失败 ' + e.message]); }
   }
 
+  // 表单与提示图标：按语义着色，均为 Feather 真实矢量
+  const SEMANTIC_ICONS = [
+    ['user', 'login-user', '#47645A'],
+    ['lock', 'login-lock', '#47645A'],
+    ['sliders', 'ic-limit', '#FFFFFF'],
+    ['clock', 'ic-notice-clock', '#47645A'],
+    ['alert-triangle', 'ic-alert', '#C2761A'],
+    ['rotate-ccw', 'ic-undo', '#D64545'],
+  ];
+  for (const [feather, target, color] of SEMANTIC_ICONS) {
+    try {
+      const svg = fetchSvg(feather);
+      render(svg, path.join(OUT_DIR, target + '.png'), color, 1.9);
+      ok.push(target);
+    } catch (e) { fail.push([target, feather, '渲染失败 ' + e.message]); }
+  }
+
   console.log('成功 ' + ok.length + ': ' + ok.join(', '));
   if (fail.length) {
     console.log('失败 ' + fail.length + ':');

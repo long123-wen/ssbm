@@ -45,7 +45,7 @@
 
     <!-- 限报规则 -->
     <view wx:if="{{limitRuleText}}" class="reg-notice reg-notice-violet">
-      <view class="reg-notice-icon">限</view>
+      <image class="reg-notice-icon reg-notice-icon-img" src="/assets/icons/ic-limit.png" mode="aspectFit" />
       <view class="reg-notice-main">
         <text class="reg-notice-title">限报规则：</text><text class="reg-notice-inline">{{limitRuleText}}</text>
       </view>
@@ -53,7 +53,7 @@
 
     <!-- 截止倒计时 -->
     <view wx:if="{{deadlineInfo}}" class="reg-notice reg-notice-{{deadlineLevel}}">
-      <view class="reg-notice-icon">时</view>
+      <image class="reg-notice-icon reg-notice-icon-img" src="/assets/icons/ic-notice-clock.png" mode="aspectFit" />
       <view class="reg-notice-main">
         <text class="reg-notice-title">{{deadlineText}}</text>
       </view>
@@ -62,7 +62,7 @@
 
     <!-- 无运动员提示 -->
     <view wx:if="{{noAthletes && !loading}}" class="reg-notice reg-notice-warning">
-      <view class="reg-notice-icon">!</view>
+      <image class="reg-notice-icon reg-notice-icon-img" src="/assets/icons/ic-alert.png" mode="aspectFit" />
       <view class="reg-notice-main">
         <view class="reg-notice-title">请先在「我的 → 队伍管理」中添加运动员信息，再进行报名</view>
       </view>

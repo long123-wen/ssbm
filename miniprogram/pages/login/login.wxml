@@ -11,7 +11,7 @@
         <view class="field">
           <text class="label">登录账号</text>
           <view class="login-input-wrap">
-            <view class="login-input-icon">账</view>
+            <image class="login-input-icon login-input-icon-img" src="/assets/icons/login-user.png" mode="aspectFit" />
             <input class="input login-input" placeholder="请输入用户名" value="{{username}}" bindinput="onUsernameInput" confirm-type="next" />
           </view>
         </view>
@@ -19,7 +19,7 @@
         <view class="field">
           <text class="label">登录密码</text>
           <view class="login-input-wrap">
-            <image class="login-input-icon login-input-icon-img" src="/assets/icons/ic-key.png" mode="aspectFit" />
+            <image class="login-input-icon login-input-icon-img" src="/assets/icons/login-lock.png" mode="aspectFit" />
             <input class="input login-input pass-input" placeholder="请输入密码" password="{{!showPass}}" value="{{password}}" bindinput="onPasswordInput" confirm-type="done" bindconfirm="onLogin" />
             <view class="pass-toggle" bindtap="togglePass">
               <image class="pass-eye" src="{{showPass ? '/assets/icons/eye-off.png' : '/assets/icons/eye.png'}}" mode="aspectFit" />

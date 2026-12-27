@@ -569,6 +569,10 @@
   border-radius: 20rpx;
 }
 
+.reg-notice-icon-img {
+  display: block;
+}
+
 .reg-notice-icon {
   width: 40rpx;
   height: 40rpx;

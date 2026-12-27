@@ -338,6 +338,10 @@
   background: var(--danger-bg);
 }
 
+.bulk-icon-img {
+  display: block;
+}
+
 .bulk-icon {
   width: 64rpx;
   height: 64rpx;

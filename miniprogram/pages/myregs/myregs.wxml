@@ -74,7 +74,7 @@
             <view class="summary-label">报名项目</view>
           </view>
           <view class="summary-card summary-green">
-            <view class="summary-icon">人</view>
+            <image class="summary-icon summary-icon-img" src="/assets/icons/ic-team.png" mode="aspectFit" />
             <view class="summary-num">{{totalAthletes}}</view>
             <view class="summary-label">参赛人次</view>
           </view>
@@ -157,7 +157,7 @@
       </view>
 
       <view class="card bulk-card" wx:if="{{registrations.length > 0}}">
-        <view class="bulk-icon">撤</view>
+        <image class="bulk-icon bulk-icon-img" src="/assets/icons/ic-undo.png" mode="aspectFit" />
         <view class="bulk-main">
           <view class="bulk-title">取消本队全部报名</view>
           <view class="bulk-desc">取消后保留原项目为草稿，可重新填报；请谨慎操作。</view>
