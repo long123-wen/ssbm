@@ -25,6 +25,38 @@ function formatSignedAt(raw) {
   return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
 
+/** 页面 items → 云端草稿格式（与网页端 registrationDraftStore.DraftItem 一致） */
+function toDraftItems(items, athletes) {
+  const nameMap = {};
+  (athletes || []).forEach((a) => { nameMap[a.id] = a.name; });
+  return (items || []).filter((it) => !it.registrationId).map((it) => ({
+    eventId: it.eventId,
+    eventName: it.eventName || '',
+    groupId: it.groupId || '',
+    groupName: it.groupName || '',
+    athletes: (it.athleteIds || []).map((id) => ({ athleteId: id, name: nameMap[id] || '' })),
+  }));
+}
+
+/** 云端草稿 → 页面 items 格式；过滤掉已不存在的赛事项目/运动员 */
+function normalizeDraftItems(rawItems, allEvents, athletes) {
+  const eventIds = new Set((allEvents || []).map((e) => e.id));
+  const athleteIds = new Set((athletes || []).map((a) => a.id));
+  return (rawItems || []).map((it) => {
+    const source = Array.isArray(it.athleteIds)
+      ? it.athleteIds
+      : (Array.isArray(it.athletes) ? it.athletes.map((a) => a.athleteId || a.id) : []);
+    return {
+      eventId: it.eventId,
+      eventName: it.eventName || '',
+      groupId: it.groupId || '',
+      groupName: it.groupName || '',
+      athleteIds: source.filter((id) => athleteIds.has(id)),
+      status: 'draft',
+    };
+  }).filter((it) => it.eventId && eventIds.has(it.eventId) && it.athleteIds.length > 0);
+}
+
 /**
  * 报名页 —— 对齐 Web 端 src/sections/club/ClubRegForm.tsx
  * 三步流程：catalog（选项目）→ picker（选组别+队员）→ completed（确认）
@@ -246,37 +278,43 @@ Page({
       this._comboLimits = comboLimits;
       this._maxIndividual = maxIndividual;
       this._maxTeam = maxTeam;
-      this.setData({
-        loading: false,
-        wechatVisible: !!wc.visible,
-        wechatTitle: wc.title || '',
-        teams: teams,
-        teamIndex: Math.max(0, teams.findIndex((t) => t.id === (team && team.id))),
-        teamProfile: team,
-        allEvents: allEvents,
-        categoryOptions: ['全部'].concat(cats),
-        activeCategory: '全部',
-        activeType: '全部',
-        athletes: athletes,
-        items: items,
-        currentStep: 'catalog',
-        deadlineInfo: deadlineInfo,
-        deadlineText: deadlineText,
-        deadlineLabel: deadlineLabel,
-        deadlineLevel: deadlineInfo.expired || deadlineInfo.level === 'urgent' ? 'danger' : (deadlineInfo.level === 'warning' ? 'warning-level' : 'safe'),
-        statProjects: allEvents.length,
-        statFilled: items.length,
-        limitRuleText: limitRuleParts.join('，'),
-        liabilityRequired: liabilityRequired,
-        submittedLocked: submittedLocked,
-        noAthletes: athletes.length === 0,
-        agreementTitle: agreement.getAgreementTitle(compName),
-        agreementIntro: agreement.getAgreementIntro(compName),
-        signerName: (team && team.leader_name) || (app.globalData.club && app.globalData.club.contact_name) || '',
-        canSubmit: deadlineInfo.ok && items.length > 0,
+
+      // 云端草稿按「账号 + 赛事 + 队伍」保存，换设备登录同账号也能续填
+      return data.getDraft(clubId, comp.id, (team && team.id) || '').then((dr) => {
+        const draftItems = submittedLocked ? [] : normalizeDraftItems((dr && dr.data && dr.data.items) || [], allEvents, athletes);
+        const mergedItems = items.concat(draftItems);
+        this.setData({
+          loading: false,
+          wechatVisible: !!wc.visible,
+          wechatTitle: wc.title || '',
+          teams: teams,
+          teamIndex: Math.max(0, teams.findIndex((t) => t.id === (team && team.id))),
+          teamProfile: team,
+          allEvents: allEvents,
+          categoryOptions: ['全部'].concat(cats),
+          activeCategory: '全部',
+          activeType: '全部',
+          athletes: athletes,
+          items: mergedItems,
+          currentStep: 'catalog',
+          deadlineInfo: deadlineInfo,
+          deadlineText: deadlineText,
+          deadlineLabel: deadlineLabel,
+          deadlineLevel: deadlineInfo.expired || deadlineInfo.level === 'urgent' ? 'danger' : (deadlineInfo.level === 'warning' ? 'warning-level' : 'safe'),
+          statProjects: allEvents.length,
+          statFilled: mergedItems.length,
+          limitRuleText: limitRuleParts.join('，'),
+          liabilityRequired: liabilityRequired,
+          submittedLocked: submittedLocked,
+          noAthletes: athletes.length === 0,
+          agreementTitle: agreement.getAgreementTitle(compName),
+          agreementIntro: agreement.getAgreementIntro(compName),
+          signerName: (team && team.leader_name) || (app.globalData.club && app.globalData.club.contact_name) || '',
+          canSubmit: deadlineInfo.ok && mergedItems.length > 0,
+        });
+        this.applyFilter();
+        this.loadAgreement(team);
       });
-      this.applyFilter();
-      this.loadAgreement(team);
     });
   },
 
@@ -550,15 +588,36 @@ Page({
         athleteIds: (r.athletes || []).map((a) => a.athleteId || a.athlete_id),
         status: r.status,
       }));
-      this.setData({
-        athletes: res[0].data || [],
-        items: items,
-        noAthletes: (res[0].data || []).length === 0,
-        statFilled: items.length,
-        submittedLocked: items.some((it) => it.status === 'pending' || it.status === 'confirmed'),
-        canSubmit: this.data.deadlineInfo && this.data.deadlineInfo.ok && items.length > 0,
+      const athletes = res[0].data || [];
+      const submittedLocked = items.some((it) => it.status === 'pending' || it.status === 'confirmed');
+      return data.getDraft(clubId, comp.id, teamId || '').then((dr) => {
+        const draftItems = submittedLocked ? [] : normalizeDraftItems((dr && dr.data && dr.data.items) || [], this.data.allEvents, athletes);
+        const mergedItems = items.concat(draftItems);
+        this.setData({
+          athletes: athletes,
+          items: mergedItems,
+          noAthletes: athletes.length === 0,
+          statFilled: mergedItems.length,
+          submittedLocked: submittedLocked,
+          canSubmit: this.data.deadlineInfo && this.data.deadlineInfo.ok && mergedItems.length > 0,
+        });
+        this.applyFilter();
       });
-      this.applyFilter();
+    });
+  },
+
+  /** 把当前待提交清单实时同步到云端草稿（账号级别，跨设备保留） */
+  persistDraft: function () {
+    const app = getApp();
+    const clubId = (app.globalData.club || {}).id;
+    const comp = this.data.competition;
+    const team = this.data.teamProfile;
+    if (!clubId || !comp || !team) return Promise.resolve();
+    const draftItems = toDraftItems(this.data.items, this.data.athletes);
+    return data.saveDraft(clubId, comp.id, team.id, draftItems).then((res) => {
+      if (res && res.error) {
+        wx.showToast({ title: '草稿同步失败：' + (res.error.message || '请检查网络'), icon: 'none' });
+      }
     });
   },
 
@@ -837,12 +896,13 @@ Page({
     }
     this.setData({
       items: items,
-      canSubmit: items.length > 0,
+      canSubmit: !!(this.data.deadlineInfo && this.data.deadlineInfo.ok && items.length > 0),
       statFilled: items.length,
       currentStep: 'catalog',
       selectedAthleteIds: [],
     });
     this.applyFilter();
+    this.persistDraft();
     wx.showToast({ title: '已加入报名清单', icon: 'success' });
   },
 
@@ -875,13 +935,22 @@ Page({
     const idx = Number(e.currentTarget.dataset.index);
     const items = this.data.items.slice();
     items.splice(idx, 1);
-    this.setData({ items: items, canSubmit: items.length > 0, statFilled: items.length });
+    this.setData({
+      items: items,
+      canSubmit: !!(this.data.deadlineInfo && this.data.deadlineInfo.ok && items.length > 0),
+      statFilled: items.length,
+    });
     this.applyFilter();
+    this.persistDraft();
   },
 
   /** 提交报名：前置校验 + 二次确认 */
   onSubmit: function () {
     if (this.data.submitting) return;
+    if (!this.data.deadlineInfo || !this.data.deadlineInfo.ok) {
+      wx.showToast({ title: (this.data.deadlineInfo && this.data.deadlineInfo.message) || '该赛事当前未开放报名', icon: 'none' });
+      return;
+    }
     // 责任书卡点：仅新报名且赛事启用责任书时要求先签署
     if (this.data.liabilityRequired && !this.data.submittedLocked && !this.data.agreement) {
       if (this.data.agreementLoading) {
@@ -951,6 +1020,10 @@ Page({
         return;
       }
       const count = hasExisting ? (res.data.replaced || 0) : (res.data.created || 0);
+      // 提交成功即清空云端草稿，避免下次进入恢复旧清单
+      const app = getApp();
+      const clubId = (app.globalData.club || {}).id;
+      data.saveDraft(clubId, comp.id, team.id, []).catch(() => undefined);
       if (this.data.wechatVisible) {
         this.setData({
           showWechat: true,

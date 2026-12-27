@@ -269,8 +269,8 @@
     </view>
     <text class="footer-arrow">⌃</text>
   </view>
-  <button class="btn btn-primary" bindtap="onSubmit" disabled="{{!canSubmit || submitting}}">
-    {{submitting ? '提交中...' : (items.length ? '提交报名（' + items.length + ' 项）' : '请选择项目')}}
+  <button class="btn {{canSubmit ? 'btn-primary' : 'btn-disabled'}}" bindtap="onSubmit" disabled="{{submitting}}">
+    {{submitting ? '提交中...' : (items.length ? (canSubmit ? '提交报名（' + items.length + ' 项）' : '报名已截止') : '请选择项目')}}
   </button>
 </view>
 

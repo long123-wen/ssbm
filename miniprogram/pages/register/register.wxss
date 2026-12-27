@@ -864,3 +864,10 @@
   font-size: var(--wb-fs-caption);
   color: var(--foreground);
 }
+
+/* 截止 / 无清单时的禁用态：明确灰化，避免看起来可点却无反应 */
+.btn-disabled {
+  background: var(--wb-surface-variant);
+  color: var(--wb-ink-muted);
+  box-shadow: none;
+}

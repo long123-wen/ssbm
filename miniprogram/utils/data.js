@@ -218,19 +218,51 @@ function getDraft(clubId, competitionId, teamProfileId) {
   });
 }
 
-/** 保存报名草稿 */
+/**
+ * 保存报名草稿（账号级别，存云端 D1；空清单删除记录）
+ * 后端仅支持 select/insert/update/delete，不支持 upsert，因此先查后写。
+ */
 function saveDraft(clubId, competitionId, teamProfileId, items) {
-  return api.request('/data/' + TABLES.registration_drafts + '/query', {
-    method: 'POST',
-    data: {
-      action: 'upsert',
-      payload: {
-        club_id: clubId,
-        competition_id: competitionId,
-        team_profile_id: teamProfileId,
-        items: items,
+  const scope = teamProfileId || '';
+  return getDraft(clubId, competitionId, scope).then(function (res) {
+    if (res.error) return res;
+    const existing = res.data;
+    if (!items || !items.length) {
+      if (!existing) return { data: null, error: null };
+      return api.request('/data/' + TABLES.registration_drafts + '/query', {
+        method: 'POST',
+        data: {
+          action: 'delete',
+          filters: [
+            { op: 'eq', column: 'club_id', value: clubId },
+            { op: 'eq', column: 'competition_id', value: competitionId },
+            { op: 'eq', column: 'team_profile_id', value: scope },
+          ],
+        },
+      });
+    }
+    if (existing) {
+      return api.request('/data/' + TABLES.registration_drafts + '/query', {
+        method: 'POST',
+        data: {
+          action: 'update',
+          payload: { items: items },
+          filters: [{ op: 'eq', column: 'id', value: existing.id }],
+        },
+      });
+    }
+    return api.request('/data/' + TABLES.registration_drafts + '/query', {
+      method: 'POST',
+      data: {
+        action: 'insert',
+        payload: {
+          club_id: clubId,
+          competition_id: competitionId,
+          team_profile_id: scope,
+          items: items,
+        },
       },
-    },
+    });
   });
 }
 
