@@ -45,8 +45,9 @@ test('顶部栏提供桌面端收起/展开按钮', () => {
 });
 
 test('收起态隐藏文字与分组子项，仅保留图标与悬浮提示', () => {
-  assert.match(src, /className=\{collapsed \? 'hidden lg:inline' : ''\}/);
-  assert.match(src, /\$\{collapsed \? 'lg:hidden' : ''\}/);
+  assert.match(src, /className=\{collapsed \? 'lg:hidden' : ''\}/);
+  assert.match(src, /className=\{collapsed \? 'lg:hidden' : ''\}>\s*<div className="flex items-center gap-3"/, '展开态品牌区在桌面收起时隐藏');
+  assert.doesNotMatch(src, /hidden lg:inline/, '不得在桌面端反而显示收起态文字');
   assert.match(src, /title=\{collapsed \? group\.label : undefined\}/);
   assert.match(src, /lg:justify-center lg:px-0/);
 });

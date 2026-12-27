@@ -155,7 +155,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
       `}>
         {/* Logo */}
         <div className={`px-5 pt-5 pb-4 border-b border-sidebar-border ${collapsed ? 'lg:px-2.5' : ''}`}>
-          <div className={collapsed ? 'hidden lg:block' : ''}>
+          <div className={collapsed ? 'lg:hidden' : ''}>
             <div className="flex items-center gap-3">
               <BrandLogo size={40} radius={12} className="shrink-0 shadow-glow" />
               <div className="min-w-0">
@@ -201,7 +201,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-sidebar-primary' : 'opacity-60'}`} />
-                <span className={collapsed ? 'hidden lg:inline' : ''}>{overviewNav.label}</span>
+                <span className={collapsed ? 'lg:hidden' : ''}>{overviewNav.label}</span>
                 {active && <div className={`ml-auto w-1.5 h-1.5 rounded-full bg-sidebar-primary ${collapsed ? 'lg:hidden' : ''}`} />}
               </button>
             );
@@ -225,7 +225,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
                     }`}
                   >
                     <GroupIcon className={`w-4 h-4 shrink-0 ${hasActive ? 'text-sidebar-primary' : 'opacity-60'}`} />
-                    <span className={collapsed ? 'hidden lg:inline' : ''}>{group.label}</span>
+                    <span className={collapsed ? 'lg:hidden' : ''}>{group.label}</span>
                     <ChevronDown className={`ml-auto w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''} ${collapsed ? 'lg:hidden' : ''}`} />
                   </button>
                   {isOpen && (
@@ -267,7 +267,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all duration-200 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}
           >
             <BookOpen className="w-4 h-4 shrink-0 opacity-60" />
-            <span className={collapsed ? 'hidden lg:inline' : ''}>使用说明</span>
+            <span className={collapsed ? 'lg:hidden' : ''}>使用说明</span>
           </a>
         </div>
 
@@ -290,7 +290,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}
           >
             <LogOut className="w-4 h-4" />
-            <span className={collapsed ? 'hidden lg:inline' : ''}>退出登录</span>
+            <span className={collapsed ? 'lg:hidden' : ''}>退出登录</span>
           </button>
         </div>
       </aside>
