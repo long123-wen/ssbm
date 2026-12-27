@@ -1,0 +1,91 @@
+<view class="cd-page {{themeClass}}">
+  <!-- 加载骨架：与最终态同结构，避免跳屏 -->
+  <view wx:if="{{loading}}" class="cd-hero cd-hero-loading">
+    <view class="cd-brand">
+      <image class="cd-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
+      <text class="cd-brand-name">星跃跳绳赛事报名</text>
+    </view>
+    <view class="cd-hero-inner">
+      <view class="skeleton cd-sk-title"></view>
+      <view class="skeleton cd-sk-sub"></view>
+    </view>
+  </view>
+
+  <view wx:elif="{{error}}" class="cd-state">
+    <view class="cd-state-title">赛事详情加载失败</view>
+    <view class="cd-state-desc">{{error}}</view>
+    <view class="cd-state-btn" bindtap="loadData">重新加载</view>
+    <view class="cd-state-link" bindtap="onGoBack">返回赛事列表</view>
+  </view>
+
+  <block wx:elif="{{comp}}">
+    <!-- 顶部封面：与赛事页轮播同高、同圆角的浮动板块 -->
+    <view class="cd-hero">
+      <image wx:if="{{comp.logoUrl}}" class="cd-hero-bg" src="{{comp.logoUrl}}" mode="aspectFill" />
+      <view class="cd-hero-mask"></view>
+      <view class="cd-brand">
+        <image class="cd-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
+        <text class="cd-brand-name">星跃跳绳赛事报名</text>
+      </view>
+      <view class="cd-hero-inner">
+        <view class="cd-hero-title">{{comp.name}}</view>
+        <view wx:if="{{comp.subtitle}}" class="cd-hero-sub">{{comp.subtitle}}</view>
+        <view class="cd-hero-foot">
+          <text class="cd-status {{comp.statusCls}}">{{comp.statusLabel}}</text>
+          <text class="cd-hero-deadline">报名截止 {{comp.regDeadlineText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 基本信息卡 -->
+    <view class="cd-card cd-info">
+      <view class="cd-info-title">赛事信息</view>
+      <view class="cd-info-row">
+        <image class="cd-info-icon" src="/assets/icons/ic-calendar.png" mode="aspectFit" />
+        <text class="cd-info-label">比赛时间</text>
+        <text class="cd-info-value">{{comp.eventText}}</text>
+      </view>
+      <view class="cd-info-row">
+        <image class="cd-info-icon" src="/assets/icons/ic-map-pin.png" mode="aspectFit" />
+        <text class="cd-info-label">比赛地点</text>
+        <text class="cd-info-value">{{comp.venue || '待定'}}</text>
+      </view>
+      <view class="cd-info-row">
+        <image class="cd-info-icon" src="/assets/icons/ic-clock.png" mode="aspectFit" />
+        <text class="cd-info-label">报名截止</text>
+        <text class="cd-info-value">{{comp.regDeadlineText}}</text>
+      </view>
+    </view>
+
+    <!-- 赛事介绍：管理员未填写时不显示该板块 -->
+    <view wx:if="{{comp.description}}" class="cd-card">
+      <view class="cd-card-title">赛事介绍</view>
+      <text class="cd-description">{{comp.description}}</text>
+    </view>
+
+    <!-- 竞赛规程 PDF：管理员未上传时不显示该板块 -->
+    <view wx:if="{{comp.regulationPdfUrl}}" class="cd-card cd-pdf-card" hover-class="tap-active" bindtap="onOpenPdf">
+      <image class="cd-pdf-icon" src="/assets/icons/ic-file-pdf.png" mode="aspectFit" />
+      <view class="cd-pdf-main">
+        <view class="cd-pdf-title">竞赛规程</view>
+        <view class="cd-pdf-sub">点击查看 PDF 文件</view>
+      </view>
+      <text class="cd-pdf-action">{{pdfOpening ? '打开中...' : '查看'}}</text>
+    </view>
+
+    <view class="cd-bottom-space"></view>
+  </block>
+
+  <!-- 底部固定操作栏：报名中显示「立即报名」，已截止/未开放显示对应状态 -->
+  <view wx:if="{{comp}}" class="cd-footer safe-bottom">
+    <view class="cd-footer-hint">
+      <text class="cd-footer-hint-main">{{canRegister ? '报名进行中' : comp.statusLabel}}</text>
+      <text class="cd-footer-hint-sub">{{canRegister ? '点击右侧按钮填写报名信息' : '当前暂不可报名'}}</text>
+    </view>
+    <view
+      class="cd-footer-btn {{canRegister ? 'cd-footer-btn-on' : 'cd-footer-btn-off'}}"
+      hover-class="{{canRegister ? 'cd-footer-btn-pressed' : ''}}"
+      bindtap="onRegisterTap"
+    >{{ctaText}}</view>
+  </view>
+</view>

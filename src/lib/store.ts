@@ -73,6 +73,7 @@ export const competitionStore = {
       registration_deadline: input.registrationDeadline,
       self_edit_deadline: input.selfEditDeadline || null,
       status: input.status, description: input.description, logo_url: input.logoUrl,
+      regulation_pdf_url: input.regulationPdfUrl || '',
       max_individual_events: input.maxIndividualEvents ?? null,
       max_team_events: input.maxTeamEvents ?? null,
     } as any).select().single();
@@ -92,6 +93,7 @@ export const competitionStore = {
     if (input.status !== undefined) patch.status = input.status;
     if (input.description !== undefined) patch.description = input.description;
     if (input.logoUrl !== undefined) patch.logo_url = input.logoUrl;
+    if (input.regulationPdfUrl !== undefined) patch.regulation_pdf_url = input.regulationPdfUrl || '';
     if (input.maxIndividualEvents !== undefined) patch.max_individual_events = input.maxIndividualEvents;
     if (input.maxTeamEvents !== undefined) patch.max_team_events = input.maxTeamEvents;
     if ((input as any).forceOpen !== undefined) patch.force_open = (input as any).forceOpen ? 1 : 0;
@@ -1405,6 +1407,7 @@ function mapCompetition(row: Record<string, unknown>): Competition {
     selfEditDeadline: row.self_edit_deadline ? String(row.self_edit_deadline) : undefined,
     status: row.status as RegistrationStatus,
     description: row.description as string, logoUrl: normalizeMediaUrl(row.logo_url as string),
+    regulationPdfUrl: normalizeMediaUrl(row.regulation_pdf_url as string) || '',
     maxIndividualEvents: row.max_individual_events as number,
     maxTeamEvents: row.max_team_events as number,
     forceOpen: Boolean(row.force_open),

@@ -17,7 +17,7 @@ type TableConfig = {
 
 export const TABLES = {
   competitions: {
-    columns: ['id','name','subtitle','venue','start_date','end_date','registration_deadline','status','description','logo_url','max_individual_events','max_team_events','force_open','liability_required','self_edit_deadline','created_at','updated_at'],
+    columns: ['id','name','subtitle','venue','start_date','end_date','registration_deadline','status','description','logo_url','regulation_pdf_url','max_individual_events','max_team_events','force_open','liability_required','self_edit_deadline','created_at','updated_at'],
     booleans: ['force_open','liability_required'], publicRead: true,
   },
   events: {

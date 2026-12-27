@@ -53,7 +53,8 @@ type UploadOptions = {
 };
 
 const API_TIMEOUT_MS = 60_000;
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+// 与后端保持一致：图片 10MiB、竞赛规程 PDF 20MiB；具体类型与大小由后端校验
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const configuredApiBase = String(import.meta.env.VITE_API_BASE_URL || '/api').trim();
 const API_BASE_URL = (configuredApiBase || '/api').replace(/\/+$/, '');
 
@@ -339,7 +340,7 @@ class StorageBucket {
     if (file.size > MAX_UPLOAD_BYTES) {
       return {
         data: null,
-        error: { message: '文件大小不能超过 10MiB', code: 'FILE_TOO_LARGE', status: 413 },
+        error: { message: '文件过大：图片不超过 10MiB，竞赛规程 PDF 不超过 20MiB', code: 'FILE_TOO_LARGE', status: 413 },
         count: null,
       };
     }

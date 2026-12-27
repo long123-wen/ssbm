@@ -1,0 +1,395 @@
+/* 赛事详情页：与赛事页同源的薄荷渐变背景 + 浮动圆角卡片 */
+.cd-page {
+  min-height: 100vh;
+  padding: 16rpx 24rpx 0;
+  background: linear-gradient(
+    180deg,
+    #CEF3E5 0%,
+    #E5F7F0 36%,
+    #EAF8F3 62%,
+    #CBEADF 100%
+  );
+  color: var(--wb-ink);
+}
+
+.cd-page.theme-dark {
+  background: linear-gradient(
+    180deg,
+    #183B32 0%,
+    #142923 42%,
+    #0D1512 100%
+  );
+  color: var(--wb-ink);
+}
+
+/* ===== 顶部封面浮动板块（与赛事页轮播 340rpx 同高同圆角） ===== */
+.cd-hero {
+  position: relative;
+  width: 100%;
+  height: 340rpx;
+  border-radius: 28rpx;
+  overflow: hidden;
+  box-shadow: 0 12rpx 28rpx rgba(31, 199, 148, 0.16);
+  background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  color: #ffffff;
+}
+
+.cd-hero-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.16) 50%, transparent 80%);
+  animation: shimmer 1.35s infinite;
+}
+
+.cd-hero-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cd-hero-mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(20, 110, 82, 0.55) 0%, rgba(16, 92, 68, 0.35) 34%, rgba(12, 74, 54, 0.88) 100%);
+}
+
+.cd-brand {
+  position: absolute;
+  left: 32rpx;
+  top: 28rpx;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.cd-brand-logo {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.cd-brand-name {
+  font-size: 22rpx;
+  font-weight: 500;
+  letter-spacing: 1rpx;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.cd-hero-inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 0 36rpx 40rpx;
+  box-sizing: border-box;
+}
+
+.cd-hero-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  letter-spacing: -1rpx;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cd-hero-sub {
+  margin-top: 8rpx;
+  font-size: var(--wb-fs-caption);
+  color: rgba(255, 255, 255, 0.88);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cd-hero-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 14rpx;
+}
+
+.cd-status {
+  padding: 7rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--wb-primary-pressed);
+}
+
+.cd-status.cd-badge-draft,
+.cd-status.cd-badge-closed,
+.cd-status.cd-badge-done {
+  background: rgba(0, 0, 0, 0.34);
+  color: #ffffff;
+}
+
+.cd-hero-deadline {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.cd-sk-title {
+  width: 72%;
+  height: 40rpx;
+  border-radius: 10rpx;
+  margin-bottom: 16rpx;
+}
+
+.cd-sk-sub {
+  width: 46%;
+  height: 28rpx;
+  border-radius: 10rpx;
+}
+
+/* ===== 内容卡片 ===== */
+.cd-card {
+  margin-top: 24rpx;
+  padding: 28rpx;
+  background: var(--card);
+  border: none;
+  border-radius: 24rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.cd-card-title,
+.cd-info-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--wb-ink);
+  line-height: 1.4;
+  position: relative;
+  padding-left: 20rpx;
+  margin-bottom: 18rpx;
+}
+
+.cd-card-title::before,
+.cd-info-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8rpx;
+  height: 28rpx;
+  border-radius: 4rpx;
+  background: var(--wb-primary);
+}
+
+/* 赛事信息三行 */
+.cd-info-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid var(--wb-divider);
+}
+
+.cd-info-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.cd-info-icon {
+  width: 36rpx;
+  height: 36rpx;
+  flex-shrink: 0;
+  display: block;
+}
+
+.cd-info-label {
+  width: 128rpx;
+  flex-shrink: 0;
+  font-size: var(--wb-fs-caption);
+  color: var(--wb-ink-muted);
+}
+
+.cd-info-value {
+  flex: 1;
+  min-width: 0;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: var(--wb-ink);
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+/* 赛事介绍 */
+.cd-description {
+  display: block;
+  font-size: 28rpx;
+  line-height: 1.75;
+  color: var(--wb-ink-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 竞赛规程 PDF 入口 */
+.cd-pdf-card {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.cd-pdf-icon {
+  width: 56rpx;
+  height: 56rpx;
+  flex-shrink: 0;
+  display: block;
+}
+
+.cd-pdf-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.cd-pdf-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--wb-ink);
+}
+
+.cd-pdf-sub {
+  margin-top: 4rpx;
+  font-size: var(--wb-fs-micro);
+  color: var(--wb-ink-muted);
+}
+
+.cd-pdf-action {
+  flex-shrink: 0;
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  background: var(--wb-primary-soft);
+  color: var(--wb-primary-pressed);
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+}
+
+/* 加载失败 / 空态 */
+.cd-state {
+  margin-top: 120rpx;
+  padding: 64rpx 40rpx;
+  border-radius: 24rpx;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.cd-state-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--wb-ink);
+}
+
+.cd-state-desc {
+  margin-top: 14rpx;
+  font-size: var(--wb-fs-caption);
+  color: var(--wb-ink-muted);
+  line-height: 1.65;
+}
+
+.cd-state-btn {
+  display: inline-block;
+  margin-top: 36rpx;
+  padding: 18rpx 48rpx;
+  border-radius: 999rpx;
+  background: var(--wb-primary);
+  color: var(--wb-on-primary);
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+}
+
+.cd-state-link {
+  margin-top: 24rpx;
+  font-size: var(--wb-fs-caption);
+  color: var(--wb-primary-pressed);
+}
+
+/* 底部固定操作栏 */
+.cd-bottom-space {
+  height: 208rpx;
+}
+
+.cd-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 20rpx 28rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1rpx solid var(--wb-divider);
+  box-shadow: 0 -6rpx 24rpx rgba(22, 92, 68, 0.08);
+}
+
+.cd-footer-hint {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cd-footer-hint-main {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--wb-ink);
+}
+
+.cd-footer-hint-sub {
+  margin-top: 4rpx;
+  font-size: var(--wb-fs-micro);
+  color: var(--wb-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cd-footer-btn {
+  width: 260rpx;
+  height: 88rpx;
+  flex-shrink: 0;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+
+.cd-footer-btn-on {
+  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  color: #ffffff;
+  box-shadow: 0 10rpx 24rpx rgba(31, 199, 148, 0.28);
+}
+
+.cd-footer-btn-pressed {
+  transform: scale(0.97);
+  opacity: 0.92;
+}
+
+.cd-footer-btn-off {
+  background: var(--wb-surface-variant);
+  color: var(--wb-ink-muted);
+  box-shadow: none;
+}

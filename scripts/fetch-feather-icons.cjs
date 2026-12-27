@@ -105,6 +105,8 @@ function main() {
     ['clock', 'ic-notice-clock', '#47645A'],
     ['alert-triangle', 'ic-alert', '#C2761A'],
     ['rotate-ccw', 'ic-undo', '#D64545'],
+    ['file-text', 'ic-file-pdf', '#D64545'],
+    ['map-pin', 'ic-map-pin', '#1FC794'],
   ];
   for (const [feather, target, color] of SEMANTIC_ICONS) {
     try {

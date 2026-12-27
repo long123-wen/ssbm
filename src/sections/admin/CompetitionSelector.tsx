@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
-import { Trophy, Calendar, MapPin, ChevronRight, LogOut, Plus, Pencil, Save, Trash2, X, QrCode, Download, Copy, ImagePlus, Loader2 } from 'lucide-react';
+import { Trophy, Calendar, MapPin, ChevronRight, LogOut, Plus, Pencil, Save, Trash2, X, QrCode, Download, Copy, ImagePlus, Loader2, FileText, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -29,7 +29,7 @@ const statusMap: Record<string, { label: string; cls: string }> = {
 
 const emptyForm = {
   name: '', subtitle: '', venue: '', startDate: '', endDate: '',
-  registrationDeadline: '', selfEditDeadline: '', status: 'draft' as Competition['status'], description: '', logoUrl: '',
+  registrationDeadline: '', selfEditDeadline: '', status: 'draft' as Competition['status'], description: '', logoUrl: '', regulationPdfUrl: '',
 };
 
 export default function CompetitionSelector({ onSelect, onLogout }: Props) {
@@ -43,6 +43,8 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
   const [form, setForm] = useState(emptyForm);
   const [logoUploading, setLogoUploading] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const [pdfUploading, setPdfUploading] = useState(false);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
 
   // 删除确认
   const [deletingComp, setDeletingComp] = useState<Competition | null>(null);
@@ -123,6 +125,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
       status: comp.status || 'draft',
       description: comp.description || '',
       logoUrl: comp.logoUrl || '',
+      regulationPdfUrl: comp.regulationPdfUrl || '',
     });
     setShowModal(true);
   };
@@ -162,6 +165,36 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
     }
   };
 
+  // 竞赛规程 PDF：管理员专属上传，走 competition-pdf/ 公开只读路径
+  const handlePdfUpload = async (file?: File) => {
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+      toast.error('请选择 PDF 格式的竞赛规程');
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error('PDF 文件不能超过 20MiB');
+      return;
+    }
+    setPdfUploading(true);
+    try {
+      const nameKey = editingComp?.id || `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const fileName = `competition-pdf/${nameKey}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+      const { error: upErr } = await supabase.storage
+        .from('athlete-avatars')
+        .upload(fileName, file, { upsert: true, contentType: 'application/pdf' });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from('athlete-avatars').getPublicUrl(fileName);
+      setForm(prev => ({ ...prev, regulationPdfUrl: urlData.publicUrl }));
+      toast.success('竞赛规程 PDF 已上传，点击保存修改后生效');
+    } catch (err: any) {
+      toast.error('PDF 上传失败：' + (err?.message || '未知错误'));
+    } finally {
+      setPdfUploading(false);
+      if (pdfInputRef.current) pdfInputRef.current.value = '';
+    }
+  };
+
   const handleDelete = async () => {
     if (!deletingComp) return;
     setDeleting(true);
@@ -193,8 +226,9 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
         registrationDeadline: form.registrationDeadline || form.endDate,
         selfEditDeadline: form.selfEditDeadline || null,
         status: form.status,
-        description: form.description.trim() || undefined,
+        description: form.description.trim() || '',
         logoUrl: form.logoUrl || null,
+        regulationPdfUrl: form.regulationPdfUrl || '',
       };
 
       if (editingComp) {
@@ -486,14 +520,45 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
               </Select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">赛事说明</label>
+              <label className="block text-sm font-medium text-foreground mb-1">赛事介绍</label>
               <Textarea
-                rows={3}
+                rows={4}
                 value={form.description}
                 onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-                placeholder="赛事简介、注意事项等"
+                placeholder="赛事简介、参赛须知等，将展示在小程序赛事详情页；留空则不显示"
                 className="resize-none"
               />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">竞赛规程 PDF</label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={pdfInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={e => void handlePdfUpload(e.target.files?.[0])}
+                />
+                <Button type="button" variant="outline" size="sm" disabled={pdfUploading}
+                  onClick={() => pdfInputRef.current?.click()} className="gap-1.5">
+                  {pdfUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                  {pdfUploading ? '上传中...' : (form.regulationPdfUrl ? '更换规程 PDF' : '上传规程 PDF')}
+                </Button>
+                {form.regulationPdfUrl && (
+                  <>
+                    <a href={form.regulationPdfUrl} target="_blank" rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+                      <FileText className="w-3.5 h-3.5" />查看规程
+                    </a>
+                    <Button type="button" variant="ghost" size="sm"
+                      onClick={() => setForm(p => ({ ...p, regulationPdfUrl: '' }))}
+                      className="gap-1 text-muted-foreground">
+                      <X className="w-3.5 h-3.5" />移除
+                    </Button>
+                  </>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">仅支持 PDF，最大 20MiB；上传后小程序赛事详情页可在线查看，留空则不显示</p>
             </div>
           </div>
           <DialogFooter>

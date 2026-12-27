@@ -3,7 +3,6 @@ const data = require('../../utils/data.js');
 const deadline = require('../../utils/deadline.js');
 const competitionStatus = require('../../utils/competitionStatus.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
-const store = require('../../utils/store.js');
 
 const STATUS_LABEL = {
   open: { label: '报名中', cls: 'ev-badge-open' },
@@ -202,50 +201,11 @@ Page({
     this.applyFilter();
   },
 
-  /** 点击「去报名」→ 设置赛事上下文 → 直达该赛事在线报名界面 */
+  /** 点击赛事卡片或关联轮播 → 无论是报名中还是已截止，统一进入赛事详情页 */
   onSelect: function (e) {
     const id = e.currentTarget.dataset.id;
-    const row = this.data.allRows.find((r) => r.id === id);
-    if (!row) return;
-    if (!row.canRegister) {
-      wx.showToast({ title: '该赛事当前' + row.statusLabel, icon: 'none' });
-      return;
-    }
-    // 按赛事隔离：报名前必须有该赛事下的队伍，否则引导去「我的 → 队伍管理」创建
-    const comp = row.raw || { id: row.id, name: row.name, venue: row.venue };
-    const club = getApp().globalData.club || api.getStoredUser();
-    if (!club || !club.id) {
-      wx.showToast({ title: '请先登录', icon: 'none' });
-      return;
-    }
-    wx.showLoading({ title: '检查队伍...' });
-    data.listTeamProfiles(club.id, row.id).then((res) => {
-      wx.hideLoading();
-      if (res.error) {
-        wx.showToast({ title: res.error.message || '检查队伍失败', icon: 'none' });
-        return;
-      }
-      if (!res.data || res.data.length === 0) {
-        wx.showModal({
-          title: '请先创建队伍',
-          content: '本次赛事还没有创建队伍。请先到「我的 → 队伍管理」选择该赛事，创建队伍并上传运动员、教练员、领队信息，再来报名。',
-          showCancel: true,
-          confirmText: '去队伍管理',
-          cancelText: '稍后',
-          success: (r) => {
-            if (!r.confirm) return;
-            // 预选该赛事，直接进入队伍管理创建队伍（队伍管理入口归属「我的」）
-            store.setCompetition(comp);
-            wx.navigateTo({ url: '/pages/team/team' });
-          },
-        });
-        return;
-      }
-      store.setCompetition(comp);
-      store.refreshTeams().then(function () {
-        wx.navigateTo({ url: '/pages/register/register' });
-      });
-    });
+    if (!id) return;
+    wx.navigateTo({ url: '/pages/competition-detail/competition-detail?id=' + encodeURIComponent(id) });
   },
 
   noop: function () {},

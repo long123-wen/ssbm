@@ -73,7 +73,9 @@ import {
 } from './_shared/rate-limit';
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+const PDF_TYPE = 'application/pdf';
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const MAX_USERNAME_LENGTH = 100;
 const MAX_PASSWORD_LENGTH = 256;
 
@@ -242,7 +244,8 @@ async function storage(request: Request, env: Env, id: string, segments: string[
     const pathOnly = key.slice(bucket.length + 1);
     const isPublicLogo = pathOnly.startsWith('competition-logo/');
     const isPublicBanner = pathOnly.startsWith('competition-banner/');
-    const isPublicNotice = pathOnly === 'wechat-group/qr.jpg' || isPublicLogo || isPublicBanner;
+    const isPublicPdf = pathOnly.startsWith('competition-pdf/');
+    const isPublicNotice = pathOnly === 'wechat-group/qr.jpg' || isPublicLogo || isPublicBanner || isPublicPdf;
     // 小程序 <image> 组件无法携带 Authorization 头，允许用 ?token= 传入会话；
     // withQueryToken 仅在无头且 token 合法时注入，之后仍是同一套会话与归属校验。
     const authRequest = withQueryToken(request);
@@ -283,11 +286,18 @@ async function storage(request: Request, env: Env, id: string, segments: string[
       throw new HttpError(403, 'You do not have access to this resource', 'FORBIDDEN_RESOURCE');
     }
     const mime = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-    if (!IMAGE_TYPES.has(mime)) throw new HttpError(415, 'Only JPEG, PNG, WebP, GIF and AVIF images are accepted', 'INVALID_IMAGE_TYPE');
+    // 竞赛规程 PDF 仅管理员可上传（第一段 ownerSegment 为 competition-pdf，俱乐部写会被上方归属校验拦截）
+    const isPdfUpload = pathOnly.startsWith('competition-pdf/') && session.role === 'admin';
+    const maxBytes = isPdfUpload ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
+    if (isPdfUpload) {
+      if (mime !== PDF_TYPE) throw new HttpError(415, 'Only PDF files are accepted for competition regulations', 'INVALID_FILE_TYPE');
+    } else if (!IMAGE_TYPES.has(mime)) {
+      throw new HttpError(415, 'Only JPEG, PNG, WebP, GIF and AVIF images are accepted', 'INVALID_IMAGE_TYPE');
+    }
     const declaredLength = Number(request.headers.get('Content-Length') || '0');
-    if (declaredLength > MAX_IMAGE_BYTES) throw new HttpError(413, 'Image exceeds 10 MiB', 'IMAGE_TOO_LARGE');
+    if (declaredLength > maxBytes) throw new HttpError(413, 'File exceeds size limit', 'FILE_TOO_LARGE');
     const bytes = await request.arrayBuffer();
-    if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE_BYTES) throw new HttpError(413, 'Image must be between 1 byte and 10 MiB', 'IMAGE_TOO_LARGE');
+    if (!bytes.byteLength || bytes.byteLength > maxBytes) throw new HttpError(413, 'File must be between 1 byte and the size limit', 'FILE_TOO_LARGE');
     await env.REGISTRATION_MEDIA.put(key, bytes, {
       httpMetadata: { contentType: mime, cacheControl: 'private, max-age=300' },
       customMetadata: { uploadedBy: actor.userId, actorRole: actor.role },

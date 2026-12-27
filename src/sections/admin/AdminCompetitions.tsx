@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
-import { Plus, Edit2, Trash2, Calendar, MapPin, Clock, QrCode, Download, Copy, ImagePlus, X, Loader2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, Calendar, MapPin, Clock, QrCode, Download, Copy, ImagePlus, X, Loader2, FileText, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -27,7 +27,7 @@ const statusMap: Record<RegistrationStatus, { label: string; color: string }> = 
 
 const emptyForm: Omit<Competition, 'id' | 'createdAt' | 'updatedAt'> = {
   name: '', subtitle: '', venue: '', startDate: '', endDate: '',
-  registrationDeadline: '', status: 'draft', description: '', logoUrl: '',
+  registrationDeadline: '', status: 'draft', description: '', logoUrl: '', regulationPdfUrl: '',
 };
 
 export default function AdminCompetitions({ activeComp }: { activeComp?: Competition; }) {
@@ -43,6 +43,9 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
   // 赛事图片上传
   const [logoUploading, setLogoUploading] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  // 竞赛规程 PDF 上传（管理员专属）
+  const [pdfUploading, setPdfUploading] = useState(false);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
 
   const load = () => competitionStore.getAll().then(setList);
   useEffect(() => { load(); }, []);
@@ -118,6 +121,31 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
     } finally {
       setLogoUploading(false);
       if (logoInputRef.current) logoInputRef.current.value = '';
+    }
+  };
+
+  // 竞赛规程 PDF：走 competition-pdf/ 公开只读路径，仅管理员会话可写
+  const handlePdfUpload = async (file?: File) => {
+    if (!file) return;
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!isPdf) { toast.error('请选择 PDF 格式的竞赛规程'); return; }
+    if (file.size > 20 * 1024 * 1024) { toast.error('PDF 文件不能超过 20MiB'); return; }
+    setPdfUploading(true);
+    try {
+      const nameKey = editId || `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const fileName = `competition-pdf/${nameKey}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+      const { error: upErr } = await supabase.storage
+        .from('athlete-avatars')
+        .upload(fileName, file, { upsert: true, contentType: 'application/pdf' });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from('athlete-avatars').getPublicUrl(fileName);
+      setForm(prev => ({ ...prev, regulationPdfUrl: urlData.publicUrl }));
+      toast.success('竞赛规程 PDF 已上传');
+    } catch (err: any) {
+      toast.error('PDF 上传失败：' + (err?.message || '未知错误'));
+    } finally {
+      setPdfUploading(false);
+      if (pdfInputRef.current) pdfInputRef.current.value = '';
     }
   };
 
@@ -338,8 +366,38 @@ export default function AdminCompetitions({ activeComp }: { activeComp?: Competi
                 </Select>
               </div>
               <div>
-                <Label>赛事说明</Label>
-                <Textarea className="mt-1" rows={3} placeholder="赛事简介、注意事项等" value={form.description || ''} onChange={e => f('description', e.target.value)} />
+                <Label>赛事介绍</Label>
+                <Textarea className="mt-1" rows={4} placeholder="赛事简介、参赛须知等，将展示在小程序赛事详情页；留空则不显示" value={form.description || ''} onChange={e => f('description', e.target.value)} />
+              </div>
+              <div>
+                <Label>竞赛规程 PDF</Label>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <input
+                    ref={pdfInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    className="hidden"
+                    onChange={e => void handlePdfUpload(e.target.files?.[0])}
+                  />
+                  <Button type="button" variant="outline" size="sm" disabled={pdfUploading}
+                    onClick={() => pdfInputRef.current?.click()} className="gap-1.5">
+                    {pdfUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    {pdfUploading ? '上传中...' : (form.regulationPdfUrl ? '更换规程 PDF' : '上传规程 PDF')}
+                  </Button>
+                  {form.regulationPdfUrl && (
+                    <>
+                      <a href={form.regulationPdfUrl} target="_blank" rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+                        <FileText className="w-3.5 h-3.5" />查看规程
+                      </a>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => f('regulationPdfUrl', '')}
+                        className="gap-1 text-muted-foreground">
+                        <X className="w-3.5 h-3.5" />移除
+                      </Button>
+                    </>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">仅支持 PDF，最大 20MiB；上传后小程序赛事详情页可在线查看，留空则不显示</p>
               </div>
             </div>
           </div>
