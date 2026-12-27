@@ -7,11 +7,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 20rpx;
-  padding: 18rpx 20rpx;
-  margin-bottom: 20rpx;
+  padding: 22rpx 24rpx;
+  margin-bottom: 24rpx;
   background: var(--card);
-  border: 1rpx solid var(--border);
-  border-radius: var(--wb-radius-lg);
+  border: none;
+  border-radius: 24rpx;
   box-shadow: var(--shadow-sm);
 }
 
@@ -66,15 +66,15 @@
 }
 
 .reg-card {
-  padding: 24rpx;
+  padding: 28rpx;
 }
 
 .reg-filter {
-  padding: 20rpx;
+  padding: 22rpx;
   margin-bottom: 24rpx;
-  background: var(--surface-soft);
-  border: 1rpx solid var(--border);
-  border-radius: 12rpx;
+  background: var(--wb-surface-variant);
+  border: none;
+  border-radius: 20rpx;
 }
 
 .reg-filter-head {
@@ -142,8 +142,8 @@
 .reg-event {
   padding: var(--wb-space-sm);
   background: var(--card);
-  border: 1rpx solid var(--border);
-  border-radius: var(--wb-radius-lg);
+  border: 1rpx solid transparent;
+  border-radius: 22rpx;
   box-shadow: var(--shadow-sm);
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
@@ -275,8 +275,8 @@
   padding: 18rpx 20rpx;
   margin-bottom: 12rpx;
   background: var(--card);
-  border: 1rpx solid var(--border);
-  border-radius: 12rpx;
+  border: 1rpx solid transparent;
+  border-radius: 18rpx;
   transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
 }
 
@@ -562,10 +562,10 @@
   display: flex;
   align-items: flex-start;
   gap: 16rpx;
-  padding: 18rpx 20rpx;
-  margin-bottom: 16rpx;
-  border: 1rpx solid transparent;
-  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 18rpx;
+  border: none;
+  border-radius: 20rpx;
 }
 
 .reg-notice-icon {
@@ -686,9 +686,9 @@
   flex-direction: column;
   align-items: center;
   gap: 8rpx;
-  background: var(--card);
-  border: 1rpx solid var(--border);
-  border-radius: 12rpx;
+  background: var(--wb-surface-variant);
+  border: 1rpx solid transparent;
+  border-radius: 18rpx;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
 

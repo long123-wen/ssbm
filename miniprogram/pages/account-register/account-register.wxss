@@ -6,9 +6,9 @@
 .reg-hero {
   position: relative;
   overflow: hidden;
-  padding: calc(48rpx + env(safe-area-inset-top)) 40rpx 140rpx;
-  background: var(--wb-primary);
-  color: var(--wb-on-hero);
+  padding: calc(56rpx + env(safe-area-inset-top)) 40rpx 140rpx;
+  background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  color: #ffffff;
 }
 
 .reg-hero-inner {
@@ -19,7 +19,7 @@
 .reg-mark {
   width: 92rpx;
   height: 92rpx;
-  border-radius: 18rpx;
+  border-radius: 28rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -55,8 +55,8 @@
 .reg-card {
   padding: 36rpx;
   background: var(--card);
-  border: 1rpx solid var(--border);
-  border-radius: 14rpx;
+  border: none;
+  border-radius: 28rpx;
   box-shadow: var(--shadow-lg);
 }
 

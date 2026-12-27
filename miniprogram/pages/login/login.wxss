@@ -1,6 +1,6 @@
 .login-page {
   min-height: 100vh;
-  background: var(--background);
+  background: linear-gradient(180deg, var(--hero-from) 0%, var(--hero-to) 30%, var(--background) 72%);
 }
 
 /* 整体垂直居中：品牌区 + 表单卡作为一个整体居中，不再顶到屏幕上沿 */
@@ -33,7 +33,7 @@
 .login-brand-title {
   font-size: var(--wb-fs-display);
   font-weight: 700;
-  color: var(--foreground);
+  color: #ffffff;
   letter-spacing: -1rpx;
   line-height: 1.3;
   text-align: center;
@@ -42,19 +42,28 @@
 .login-brand-sub {
   margin-top: 10rpx;
   font-size: var(--wb-fs-caption);
-  color: var(--muted-foreground);
+  color: rgba(255, 255, 255, 0.86);
   text-align: center;
+}
+
+.login-logo-img {
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.login-foot-text {
+  color: var(--muted-foreground);
 }
 
 /* 表单卡 */
 .login-card {
   width: 100%;
   max-width: 640rpx;
-  padding: var(--wb-space-md);
+  padding: 36rpx 32rpx 30rpx;
   background: var(--card);
-  border: 1rpx solid var(--border);
-  border-radius: 14rpx;
-  box-shadow: var(--shadow-md);
+  border: none;
+  border-radius: 32rpx;
+  box-shadow: var(--shadow-lg);
 }
 
 .login-form .field {
@@ -84,20 +93,20 @@
 }
 
 .login-input {
-  height: 94rpx;
-  padding-left: 82rpx;
-  padding-right: 92rpx;
-  border-radius: 10rpx;
+  height: 96rpx;
+  padding-left: 88rpx;
+  padding-right: 96rpx;
+  border-radius: 20rpx;
 }
 
-/* 主操作按钮：登录页唯一的主动作，用实心主色 */
+/* 主操作按钮：登录页唯一的主动作，薄荷渐变药丸 */
 .login-btn {
   margin-top: var(--wb-space-xxs);
-  border-radius: 12rpx;
-  background: var(--wb-primary);
-  color: var(--wb-on-primary);
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 4rpx 14rpx rgba(12, 68, 124, 0.22);
+  box-shadow: 0 10rpx 24rpx rgba(31, 199, 148, 0.3);
 }
 
 .login-btn:active {

@@ -1,59 +1,57 @@
 <view class="pf-page {{themeClass}}">
   <view class="pf-hero">
-    <view class="pf-hero-inner">
-      <view class="pf-user">
-        <view class="pf-avatar">{{accountName ? accountName[0] : '参'}}</view>
-        <view class="pf-user-info">
-          <view class="pf-user-name">{{accountName}}</view>
-          <view class="pf-user-sub">{{contactName ? '联系人 · ' + contactName : '星跃跳绳赛事报名系统'}}</view>
-        </view>
-        <view class="pf-hero-tag">队伍账号</view>
+    <view class="pf-user">
+      <view class="pf-avatar">{{accountName ? accountName[0] : '参'}}</view>
+      <view class="pf-user-info">
+        <view class="pf-user-name">{{accountName}}</view>
+        <view class="pf-user-sub">{{contactName ? '联系人 · ' + contactName : '星跃跳绳赛事报名系统'}}</view>
       </view>
+      <view class="pf-hero-tag">队伍账号</view>
     </view>
   </view>
 
   <view class="pf-body">
-    <view class="section-heading">
-      <view class="section-title">常用功能</view>
+    <!-- 深色卡片：队伍管理入口 -->
+    <view class="pf-vip">
+      <view class="pf-vip-main">
+        <view class="pf-vip-title">队伍管理</view>
+        <view class="pf-vip-desc">运动员 · 教练员 · 领队信息维护</view>
+      </view>
+      <view class="pf-vip-btn" bindtap="onGoTeam" hover-class="tap-active">去管理 ›</view>
     </view>
 
-    <view class="pf-grid">
-      <view class="pf-grid-item" bindtap="onGoTeam" hover-class="tap-active">
-        <view class="pf-icon pf-icon-blue">队</view>
-        <view class="pf-grid-name">队伍管理</view>
-        <view class="pf-grid-arrow">›</view>
+    <!-- 三宫格快捷入口 -->
+    <view class="pf-quick">
+      <view class="pf-quick-item" bindtap="onGoMyRegs" hover-class="tap-active">
+        <view class="pf-quick-icon pf-qi-violet">单</view>
+        <view class="pf-quick-name">我的报名</view>
+        <view class="pf-quick-desc">查看与修改</view>
       </view>
-      <view class="pf-grid-item" bindtap="onGoMyRegs" hover-class="tap-active">
-        <view class="pf-icon pf-icon-orange">单</view>
-        <view class="pf-grid-name">我的报名</view>
-        <view class="pf-grid-arrow">›</view>
+      <view class="pf-quick-divider"></view>
+      <view class="pf-quick-item" bindtap="onGoScorecards" hover-class="tap-active">
+        <view class="pf-quick-icon pf-qi-blue">表</view>
+        <view class="pf-quick-name">计分表</view>
+        <view class="pf-quick-desc">导出出场表</view>
       </view>
-      <view class="pf-grid-item" bindtap="onGoScorecards" hover-class="tap-active">
-        <view class="pf-icon pf-icon-violet">表</view>
-        <view class="pf-grid-name">计分表</view>
-        <view class="pf-grid-arrow">›</view>
-      </view>
-      <view class="pf-grid-item" bindtap="onWechatTap" hover-class="tap-active">
-        <view class="pf-icon pf-icon-cyan">群</view>
-        <view class="pf-grid-name">微信群</view>
-        <view class="pf-grid-arrow">›</view>
+      <view class="pf-quick-divider"></view>
+      <view class="pf-quick-item" bindtap="onWechatTap" hover-class="tap-active">
+        <view class="pf-quick-icon pf-qi-orange">群</view>
+        <view class="pf-quick-name">微信群</view>
+        <view class="pf-quick-desc">报名后加入</view>
       </view>
     </view>
 
-    <view class="section-heading">
-      <view class="section-title">账号管理</view>
-    </view>
-
-    <view class="pf-grid">
-      <view class="pf-grid-item" bindtap="onChangePassword" hover-class="tap-active">
-        <view class="pf-icon pf-icon-pink">钥</view>
-        <view class="pf-grid-name">修改密码</view>
-        <view class="pf-grid-arrow">›</view>
+    <!-- 菜单列表 -->
+    <view class="pf-menu">
+      <view class="pf-menu-item" bindtap="onChangePassword" hover-class="pf-menu-item-active">
+        <view class="pf-menu-icon">钥</view>
+        <view class="pf-menu-name">修改密码</view>
+        <view class="pf-menu-arrow">›</view>
       </view>
-      <view class="pf-grid-item" bindtap="onLogout" hover-class="tap-active">
-        <view class="pf-icon pf-icon-danger">退</view>
-        <view class="pf-grid-name pf-grid-name-danger">退出登录</view>
-        <view class="pf-grid-arrow">›</view>
+      <view class="pf-menu-item" bindtap="onLogout" hover-class="pf-menu-item-active">
+        <view class="pf-menu-icon pf-menu-icon-danger">退</view>
+        <view class="pf-menu-name pf-menu-name-danger">退出登录</view>
+        <view class="pf-menu-arrow">›</view>
       </view>
     </view>
 

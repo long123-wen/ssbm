@@ -4,8 +4,8 @@
   gap: 18rpx;
   padding: 26rpx;
   background: var(--card);
-  border: 1rpx solid var(--border);
-  border-radius: 14rpx;
+  border: none;
+  border-radius: 24rpx;
   margin-bottom: 18rpx;
   box-shadow: var(--shadow-sm);
   transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;

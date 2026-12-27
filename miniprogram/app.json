@@ -11,9 +11,9 @@
   ],
   "window": {
     "navigationBarTitleText": "星跃跳绳赛事报名",
-    "navigationBarBackgroundColor": "#0C447C",
+    "navigationBarBackgroundColor": "#42DBAE",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#F5F6F8",
+    "backgroundColor": "#F2F7F5",
     "backgroundTextStyle": "dark"
   },
   "style": "v2",
@@ -27,10 +27,10 @@
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents",
   "tabBar": {
-    "color": "#8A93A6",
-    "selectedColor": "#0C447C",
+    "color": "#9AAEA7",
+    "selectedColor": "#1FC794",
     "backgroundColor": "#ffffff",
-    "borderStyle": "black",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/competition/competition",

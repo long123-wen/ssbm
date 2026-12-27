@@ -1,5 +1,5 @@
 .myregs-page {
-  padding-top: 24rpx;
+  padding-top: 0;
 }
 
 .context-picker {
@@ -52,7 +52,7 @@
 }
 
 .overview-card {
-  padding: 24rpx;
+  padding: 28rpx;
 }
 
 .overview-sub {
@@ -70,10 +70,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20rpx 12rpx 18rpx;
-  background: var(--surface-soft);
-  border: 1rpx solid var(--border);
-  border-radius: 12rpx;
+  padding: 22rpx 12rpx 20rpx;
+  background: var(--wb-surface-variant);
+  border: none;
+  border-radius: 20rpx;
 }
 
 .summary-icon {
@@ -134,7 +134,7 @@
   align-items: center;
   gap: var(--wb-space-xs);
   padding: var(--wb-space-sm);
-  background: var(--surface-soft);
+  background: var(--wb-primary-soft);
   border-bottom: 1rpx solid var(--border);
 }
 

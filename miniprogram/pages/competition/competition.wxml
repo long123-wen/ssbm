@@ -1,25 +1,19 @@
 <view class="ev-page {{themeClass}}">
   <view class="ev-hero">
-    <view class="ev-hero-inner">
-      <view class="ev-brand">
-        <image class="ev-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
-        <view>
-          <view class="ev-brand-name">星跃跳绳赛事报名系统</view>
-          <view class="ev-brand-en">XINGYUE JUMP ROPE</view>
-        </view>
+    <view class="ev-brand">
+      <image class="ev-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
+      <text class="ev-brand-name">星跃跳绳赛事报名</text>
+    </view>
+    <view class="ev-hero-title">赛事活动</view>
+    <view class="ev-hero-sub">{{contactName ? contactName + '，' : ''}}{{clubName || '选择赛事，立即在线报名'}}</view>
+    <view class="ev-hero-stats">
+      <view class="ev-hero-pill">
+        <text class="ev-hero-pill-num">{{openCount}}</text>
+        <text class="ev-hero-pill-label">报名中</text>
       </view>
-      <view class="ev-greeting">{{contactName ? '你好，' + contactName : '欢迎回来'}}</view>
-      <view class="ev-hero-sub">{{clubName || '选择赛事，开启你的比赛之旅'}}</view>
-      <view class="ev-hero-stats">
-        <view class="ev-hero-stat">
-          <text class="ev-hero-stat-num">{{openCount}}</text>
-          <text class="ev-hero-stat-label">场报名中</text>
-        </view>
-        <view class="ev-hero-stat-divider"></view>
-        <view class="ev-hero-stat">
-          <text class="ev-hero-stat-num">{{closedCount}}</text>
-          <text class="ev-hero-stat-label">场已截止</text>
-        </view>
+      <view class="ev-hero-pill">
+        <text class="ev-hero-pill-num">{{closedCount}}</text>
+        <text class="ev-hero-pill-label">已截止</text>
       </view>
     </view>
   </view>
@@ -46,15 +40,9 @@
 
     <view wx:if="{{loading}}" class="ev-skeletons">
       <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">
-        <view class="skeleton-row">
-          <view class="skeleton skeleton-circle"></view>
-          <view class="skeleton-lines">
-            <view class="skeleton skeleton-line" style="width: 72%;"></view>
-            <view class="skeleton skeleton-line" style="width: 46%;"></view>
-          </view>
-        </view>
-        <view class="skeleton skeleton-line mt-16" style="width: 100%;"></view>
-        <view class="skeleton skeleton-line" style="width: 82%;"></view>
+        <view class="skeleton skeleton-cover"></view>
+        <view class="skeleton skeleton-line mt-24" style="width: 72%;"></view>
+        <view class="skeleton skeleton-line" style="width: 46%;"></view>
       </view>
     </view>
 
@@ -80,40 +68,39 @@
         bindtap="onSelect"
         hover-class="ev-card-pressed"
       >
-        <view class="ev-card-accent"></view>
-        <view class="ev-card-main">
-          <view class="ev-cover">
-            <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" />
-            <view wx:else class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
-          </view>
-          <view class="ev-info">
-            <view class="ev-title-row">
-              <view class="ev-title">{{item.name}}</view>
-              <view class="ev-status {{item.statusCls}}">{{item.statusLabel}}</view>
-            </view>
-            <view wx:if="{{item.subtitle}}" class="ev-subtitle">{{item.subtitle}}</view>
-            <view class="ev-meta">
-              <view class="ev-meta-row">
-                <text class="ev-meta-label">报名截止</text>
-                <text class="ev-meta-value {{item.canRegister ? 'ev-meta-hot' : ''}}">{{item.regText || '—'}}</text>
-              </view>
-              <view class="ev-meta-row">
-                <text class="ev-meta-label">赛期</text>
-                <text class="ev-meta-value">{{item.eventText}}</text>
-              </view>
-              <view wx:if="{{item.venue}}" class="ev-meta-row">
-                <text class="ev-meta-label">地点</text>
-                <text class="ev-meta-value ev-ellipsis">{{item.venue}}</text>
-              </view>
-            </view>
-          </view>
+        <view class="ev-cover">
+          <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" />
+          <view wx:else class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
+          <view class="ev-cover-status {{item.statusCls}}">{{item.statusLabel}}</view>
         </view>
-        <view class="ev-card-foot">
-          <view class="ev-foot-left">
-            <text wx:if="{{currentCompId === item.id && item.canRegister}}" class="ev-current-tag">当前赛事</text>
-            <text wx:else class="ev-card-foot-hint">{{item.canRegister ? '队伍信息已就绪，可直接报名' : '该赛事暂不可报名'}}</text>
+
+        <view class="ev-card-body">
+          <view class="ev-title">{{item.name}}</view>
+          <view wx:if="{{item.subtitle}}" class="ev-subtitle">{{item.subtitle}}</view>
+
+          <view class="ev-tag-row">
+            <text class="ev-tag">报名截止 {{item.regText || '—'}}</text>
+            <text wx:if="{{currentCompId === item.id}}" class="ev-tag ev-tag-solid">当前赛事</text>
           </view>
-          <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名' : '已截止'}}<text class="ev-cta-arrow">›</text></view>
+
+          <view class="ev-meta">
+            <view class="ev-meta-row">
+              <text class="ev-meta-label">赛期</text>
+              <text class="ev-meta-value">{{item.eventText}}</text>
+            </view>
+            <view wx:if="{{item.venue}}" class="ev-meta-row">
+              <text class="ev-meta-label">地点</text>
+              <text class="ev-meta-value ev-ellipsis">{{item.venue}}</text>
+            </view>
+            <view class="ev-meta-row">
+              <text class="ev-meta-label">状态</text>
+              <text class="ev-meta-value">{{item.statusLabel}}</text>
+            </view>
+          </view>
+
+          <view class="ev-cta-wrap">
+            <view class="ev-cta {{item.canRegister ? 'ev-cta-on' : 'ev-cta-off'}}">{{item.canRegister ? '去报名' : '已截止'}}</view>
+          </view>
         </view>
       </view>
       <view class="ev-list-end">已经到底啦 · 共 {{totalCount}} 场赛事</view>
