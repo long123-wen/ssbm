@@ -91,9 +91,7 @@
         <view class="segment-item {{viewMode === 'athlete' ? 'segment-item-active' : ''}}" data-mode="athlete" bindtap="onViewChange">按运动员查看</view>
       </view>
 
-      <empty-state wx:if="{{registrations.length === 0}}" icon="单" iconSrc="/assets/icons/ic-signup.png" title="暂无报名记录" desc="当前队伍还没有提交报名项目，可前往在线报名页填报">
-        <button class="btn btn-primary mt-24" bindtap="onGoRegister">去报名</button>
-      </empty-state>
+      <empty-state wx:if="{{registrations.length === 0}}" icon="单" iconSrc="/assets/icons/ic-signup.png" title="暂无报名记录" desc="当前队伍还没有提交报名项目，请前往「赛事」选择对应赛事，在赛事详情页点击「立即报名」填报"></empty-state>
 
       <view wx:elif="{{viewMode === 'event'}}" class="view-panel">
         <view class="card event-card" wx:for="{{eventGroups}}" wx:key="eventId" wx:for-item="eg">
