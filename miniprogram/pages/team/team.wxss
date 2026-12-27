@@ -337,3 +337,15 @@
   font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
 }
+
+/* 队徽移除入口 */
+.logo-remove {
+  align-self: flex-start;
+  margin-top: 8rpx;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  font-size: var(--wb-fs-micro);
+  font-weight: 600;
+}
