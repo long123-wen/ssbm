@@ -122,17 +122,17 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         {/* Logo */}
-        <div className="px-5 pt-5 pb-4 border-b border-sidebar-border/50">
+        <div className="px-5 pt-5 pb-4 border-b border-sidebar-border">
           <div className="flex items-center gap-3">
             <BrandLogo size={40} radius={12} className="shrink-0 shadow-glow" />
             <div className="min-w-0">
               <div className="font-bold text-sm leading-tight truncate">{activeComp.name}</div>
-              <div className="text-[11px] text-sidebar-foreground/50 mt-0.5 truncate">管理后台</div>
+              <div className="text-[11px] text-muted-foreground mt-0.5 truncate">管理后台</div>
             </div>
           </div>
           <button
             onClick={onChangeComp}
-            className="mt-4 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-all duration-200 border border-sidebar-border/40"
+            className="mt-4 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all duration-200 border border-sidebar-border/80"
           >
             <RefreshCw className="w-3 h-3" />切换赛事
           </button>
@@ -149,7 +149,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                   active
                     ? 'bg-sidebar-primary/15 text-sidebar-primary shadow-sm'
-                    : 'text-sidebar-foreground/55 hover:text-sidebar-foreground hover:bg-sidebar-accent/40'
+                    : 'text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent'
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-sidebar-primary' : 'opacity-60'}`} />
@@ -171,8 +171,8 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
                     aria-expanded={isOpen}
                     className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
                       hasActive
-                        ? 'text-sidebar-foreground bg-sidebar-accent/30'
-                        : 'text-sidebar-foreground/55 hover:text-sidebar-foreground hover:bg-sidebar-accent/40'
+                        ? 'text-sidebar-foreground bg-sidebar-accent/70'
+                        : 'text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent'
                     }`}
                   >
                     <GroupIcon className={`w-4 h-4 shrink-0 ${hasActive ? 'text-sidebar-primary' : 'opacity-60'}`} />
@@ -180,7 +180,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
                     <ChevronDown className={`ml-auto w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isOpen && (
-                    <div className="ml-4 pl-3 mt-0.5 mb-1 border-l border-sidebar-border/50 space-y-0.5">
+                    <div className="ml-4 pl-3 mt-0.5 mb-1 border-l border-sidebar-border space-y-0.5">
                       {group.items.map(item => {
                         const ItemIcon = item.icon;
                         const active = page === item.id;
@@ -191,7 +191,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
                             className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-all duration-200 ${
                               active
                                 ? 'bg-sidebar-primary/15 text-sidebar-primary font-medium'
-                                : 'text-sidebar-foreground/55 hover:text-sidebar-foreground hover:bg-sidebar-accent/40'
+                                : 'text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent'
                             }`}
                           >
                             <ItemIcon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-sidebar-primary' : 'opacity-60'}`} />
@@ -214,7 +214,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
             href="/用户使用说明.html"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent/40 transition-all duration-200"
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all duration-200"
           >
             <BookOpen className="w-4 h-4 shrink-0 opacity-60" />
             使用说明
@@ -222,21 +222,21 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
         </div>
 
         {/* Logout */}
-        <div className="p-3 border-t border-sidebar-border/50">
-          <div className="px-3 py-2.5 mb-1.5 rounded-lg bg-sidebar-accent/30">
+        <div className="p-3 border-t border-sidebar-border">
+          <div className="px-3 py-2.5 mb-1.5 rounded-lg bg-sidebar-accent/70">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-sidebar-accent flex items-center justify-center text-xs font-bold text-sidebar-foreground/80 shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-sidebar-accent flex items-center justify-center text-xs font-bold text-sidebar-foreground shrink-0">
                 {currentName[0]}
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-medium truncate">{currentName}</div>
-                <div className="text-[11px] text-sidebar-foreground/40">管理员</div>
+                <div className="text-[11px] text-muted-foreground">管理员</div>
               </div>
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-sidebar-foreground/50 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200"
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-all duration-200"
           >
             <LogOut className="w-4 h-4" />
             退出登录

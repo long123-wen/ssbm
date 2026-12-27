@@ -44,15 +44,15 @@
     /* ── Radius ── */
     --radius: 0.75rem;
 
-    /* ── Sidebar (Admin Dark Sidebar) ── */
-    --sidebar-background: 224 71% 4%;
-    --sidebar-foreground: 215 20% 85%;
-    --sidebar-primary: 217 91% 60%;
+    /* ── Sidebar（浅色模式：与内容区一致的白色系导航栏） ── */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 14% 20%;
+    --sidebar-primary: 222 90% 56%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 217 33% 17%;
-    --sidebar-accent-foreground: 215 20% 85%;
-    --sidebar-border: 217 33% 17%;
-    --sidebar-ring: 217 91% 60%;
+    --sidebar-accent: 215 20% 95%;
+    --sidebar-accent-foreground: 220 14% 20%;
+    --sidebar-border: 215 20% 89%;
+    --sidebar-ring: 222 90% 56%;
 
     /* ── 状态色（成功 / 警告 / 危险 / 信息 / 紫 / 粉 / 橙）
        浅色模式：-bg 为极淡底色，-fg 为深色文字
