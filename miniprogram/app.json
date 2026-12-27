@@ -19,7 +19,6 @@
   "style": "v2",
   "usingComponents": {
     "page-header": "components/page-header/index",
-    "wechat-banner": "components/wechat-banner/index",
     "empty-state": "components/empty-state/index",
     "confirm-modal": "components/confirm-modal/index",
     "entry-card": "components/entry-card/index"

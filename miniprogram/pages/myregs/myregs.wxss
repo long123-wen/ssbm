@@ -77,8 +77,8 @@
 }
 
 .summary-icon {
-  width: 52rpx;
-  height: 52rpx;
+  width: 48rpx;
+  height: 48rpx;
   border-radius: 12rpx;
   display: flex;
   align-items: center;
@@ -139,8 +139,8 @@
 }
 
 .event-icon {
-  width: 52rpx;
-  height: 52rpx;
+  width: 48rpx;
+  height: 48rpx;
   border-radius: 12rpx;
   display: flex;
   align-items: center;

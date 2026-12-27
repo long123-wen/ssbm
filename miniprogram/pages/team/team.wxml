@@ -42,7 +42,6 @@
   </view>
 
   <block wx:else>
-    <wechat-banner visible="{{wechatVisible}}" title="{{wechatTitle}}" bind:tap="onWechatTap" />
 
     <view class="card team-switch-card">
       <view class="card-header">

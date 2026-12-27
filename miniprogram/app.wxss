@@ -1130,14 +1130,14 @@ textarea::placeholder {
 
 /* ===== 图标图片容器（汉字图标已全面替换为矢量图标） ===== */
 .icon-tile-img {
-  width: 56rpx;
-  height: 56rpx;
+  width: 52rpx;
+  height: 52rpx;
   flex-shrink: 0;
 }
 
 .empty-icon-img {
-  width: 64rpx;
-  height: 64rpx;
+  width: 68rpx;
+  height: 68rpx;
   flex-shrink: 0;
   background: transparent;
   border: none;

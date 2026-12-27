@@ -26,8 +26,8 @@
 }
 
 .es-icon-img {
-  width: 72rpx;
-  height: 72rpx;
+  width: 76rpx;
+  height: 76rpx;
   flex-shrink: 0;
 }
 

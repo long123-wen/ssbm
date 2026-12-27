@@ -84,8 +84,6 @@
       </view>
     </view>
 
-    <wechat-banner visible="{{wechatVisible}}" title="{{wechatTitle}}" bind:tap="onWechatTap" />
-
     <view wx:if="{{currentStep === 'catalog'}}" class="card reg-card">
       <view class="card-header">
         <view>

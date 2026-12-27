@@ -7,9 +7,9 @@
 .pf-hero {
   position: relative;
   overflow: hidden;
-  padding: 48rpx 32rpx 64rpx;
+  padding: 56rpx 32rpx 72rpx;
   background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
-  border-radius: 0 0 40rpx 40rpx;
+  border-radius: 0 0 44rpx 44rpx;
   color: #ffffff;
 }
 
@@ -62,7 +62,7 @@
 .pf-body {
   position: relative;
   z-index: 3;
-  margin-top: -40rpx;
+  margin-top: -36rpx;
   padding: 0 24rpx;
 }
 
@@ -74,12 +74,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 20rpx;
-  height: 176rpx;
+  height: 188rpx;
   margin-top: 0;
-  padding: 0 32rpx;
+  padding: 0 34rpx;
   border-radius: 26rpx;
-  background: linear-gradient(115deg, var(--dark-from) 0%, #6E5F9E 55%, var(--dark-to) 100%);
-  box-shadow: var(--shadow-sm);
+  background: linear-gradient(115deg, #4A4170 0%, #7B6BAE 48%, #5A4F8C 100%);
+  box-shadow: 0 14rpx 32rpx rgba(74, 65, 112, 0.3);
 }
 
 .pf-banner-text {
@@ -88,7 +88,7 @@
 }
 
 .pf-banner-title {
-  font-size: 36rpx;
+  font-size: 40rpx;
   font-weight: 700;
   color: #ffffff;
   letter-spacing: 1rpx;
@@ -104,27 +104,27 @@
 
 .pf-banner-num {
   flex-shrink: 0;
-  font-size: 96rpx;
+  font-size: 104rpx;
   font-weight: 800;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.22);
   letter-spacing: -4rpx;
 }
 
 /* 图标菜单列表 */
 .pf-menu {
-  margin-top: 22rpx;
-  padding: 6rpx 28rpx;
+  margin-top: 24rpx;
+  padding: 4rpx 30rpx;
   background: var(--card);
-  border-radius: 26rpx;
+  border-radius: 28rpx;
   box-shadow: var(--shadow-sm);
 }
 
 .pf-menu-item {
   display: flex;
   align-items: center;
-  gap: 20rpx;
-  min-height: 108rpx;
+  gap: 24rpx;
+  min-height: 116rpx;
   border-bottom: 1rpx solid var(--wb-divider);
   transition: opacity 160ms ease;
 }
@@ -138,15 +138,15 @@
 }
 
 .pf-menu-icon {
-  width: 42rpx;
-  height: 42rpx;
+  width: 44rpx;
+  height: 44rpx;
   flex-shrink: 0;
 }
 
 .pf-menu-name {
   flex: 1;
   min-width: 0;
-  font-size: 29rpx;
+  font-size: 30rpx;
   font-weight: 500;
   color: var(--wb-ink);
 }
@@ -168,12 +168,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 64rpx 0 24rpx;
+  padding: 56rpx 0 20rpx;
 }
 
 .pf-brand-foot-logo {
-  width: 72rpx;
-  height: 72rpx;
+  width: 68rpx;
+  height: 68rpx;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.7);
   margin-bottom: 16rpx;

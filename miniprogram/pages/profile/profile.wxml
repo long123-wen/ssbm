@@ -47,7 +47,7 @@
         <view class="pf-menu-arrow">›</view>
       </view>
       <view class="pf-menu-item" bindtap="onLogout" hover-class="pf-menu-item-active">
-        <image class="pf-menu-icon pf-menu-icon-danger" src="/assets/icons/ic-logout.png" mode="aspectFit" />
+        <image class="pf-menu-icon" src="/assets/icons/ic-logout-danger.png" mode="aspectFit" />
         <view class="pf-menu-name pf-menu-name-danger">退出登录</view>
         <view class="pf-menu-arrow">›</view>
       </view>
