@@ -748,7 +748,7 @@ Page({
     this.setData({ selectedAthleteIds: [] }, () => this.refreshEligibleAthletes());
   },
 
-  /** 确认选人 → 进入 Step3 确认页 */
+  /** 确认选人 → 校验通过后直接加入报名清单 */
   onConfirmAthletes: function () {
     const ids = this.data.selectedAthleteIds;
     if (!ids.length) {
@@ -793,14 +793,8 @@ Page({
       }
     }
 
-    const names = chosen.map((a) => a.name);
-    this.setData({
-      currentStep: 'completed',
-      completedEventName: this.data.activeEventName,
-      completedGroupName: group ? group.name : '',
-      completedAthleteNames: names,
-      completedAthleteText: names.join('、'),
-    });
+    // 点击「确认添加」即写入报名清单并返回项目列表，不再停留在二次确认页
+    this.commitToItems();
   },
 
   /** 返回项目列表（不清空已填） */
@@ -813,8 +807,8 @@ Page({
     this.setData({ currentStep: 'catalog', selectedAthleteIds: [] });
   },
 
-  /** 保存当前填报并返回项目列表 */
-  onSaveReturn: function () {
+  /** 把当前填报写入报名清单并返回项目列表 */
+  commitToItems: function () {
     const ids = this.data.selectedAthleteIds;
     const ev = this.data.allEvents.find((x) => x.id === this.data.activeEventId);
     const group = ev && ev.groups.find((g) => g.id === this.data.activeGroupId);
@@ -877,7 +871,7 @@ Page({
     this.applyFilter();
   },
 
-  /** 提交报名 */
+  /** 提交报名：前置校验 + 二次确认 */
   onSubmit: function () {
     if (this.data.submitting) return;
     // 责任书卡点：仅新报名且赛事启用责任书时要求先签署
@@ -901,6 +895,28 @@ Page({
       return;
     }
 
+    // 提交前二次确认，列出队伍、赛事与清单规模，避免误触
+    const teamName = team.team_name || team.name || '当前队伍';
+    const compName = comp.name || '';
+    const itemCount = this.data.items.length;
+    const athleteCount = this.data.items.reduce((sum, it) => sum + ((it.athleteIds || []).length), 0);
+    wx.showModal({
+      title: '确认提交报名',
+      content: '即将为「' + teamName + '」提交「' + compName + '」的 ' + itemCount + ' 项报名（共 ' + athleteCount + ' 人次）。提交后不可自行修改，确认提交吗？',
+      confirmText: '确认提交',
+      cancelText: '再检查一下',
+      success: (r) => {
+        if (r.confirm) this.doSubmit();
+      },
+    });
+  },
+
+  /** 二次确认通过后执行实际提交 */
+  doSubmit: function () {
+    if (this.data.submitting) return;
+    const comp = this.data.competition;
+    const team = this.data.teamProfile;
+    if (!comp || !team || !this.data.items.length) return;
     this.setData({ submitting: true });
     const payload = {
       competitionId: comp.id,

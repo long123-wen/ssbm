@@ -252,7 +252,7 @@
 
       <view class="reg-step-actions">
         <button class="btn btn-outline grow" bindtap="onContinueCurrentEvent">继续填报其他项目</button>
-        <button class="btn btn-primary grow" bindtap="onSaveReturn">保存并返回</button>
+        <button class="btn btn-primary grow" bindtap="onBackToCatalog">返回</button>
       </view>
     </view>
 
