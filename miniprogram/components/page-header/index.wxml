@@ -1,5 +1,6 @@
 <view class="ph">
-  <view class="ph-icon">{{icon}}</view>
+  <image wx:if="{{iconSrc}}" class="ph-icon-img" src="{{iconSrc}}" mode="aspectFit" />
+  <view wx:else class="ph-icon">{{icon}}</view>
   <view class="ph-main">
     <view class="ph-title">{{title}}</view>
     <view wx:if="{{subtitle}}" class="ph-sub">{{subtitle}}</view>

@@ -1,10 +1,10 @@
 <!-- 我的报名 —— 按项目 / 按运动员双视图 -->
 <view class="page myregs-page {{themeClass}}">
-  <page-header title="我的报名" subtitle="查看已提交项目、审核状态与参赛名单" icon="报" />
+  <page-header title="我的报名" subtitle="查看已提交项目、审核状态与参赛名单" iconSrc="/assets/icons/ic-signup.png" />
 
   <picker class="context-picker" mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
     <view class="context-card comp-context">
-      <view class="icon-tile icon-brand">赛</view>
+      <view class="icon-tile icon-brand"><image class="icon-tile-img" src="/assets/icons/ic-signup.png" mode="aspectFit" /></view>
       <view class="context-main">
         <view class="context-label">当前赛事</view>
         <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
@@ -35,12 +35,12 @@
   </view>
 
   <view wx:elif="{{compIndex < 0}}" class="surface">
-    <empty-state icon="赛" title="请先选择赛事" desc="选择赛事后查看该赛事下的报名记录与审核状态" />
+    <empty-state icon="赛" iconSrc="/assets/icons/ic-signup.png" title="请先选择赛事" desc="选择赛事后查看该赛事下的报名记录与审核状态" />
   </view>
 
   <block wx:else>
     <view wx:if="{{teams.length === 0}}" class="surface">
-      <empty-state icon="队" title="当前赛事还没有队伍" desc="请先创建参赛队伍并上传运动员、教练员和领队信息">
+      <empty-state iconSrc="/assets/icons/ic-signup.png" iconSrc="/assets/icons/ic-team.png" title="当前赛事还没有队伍" desc="请先创建参赛队伍并上传运动员、教练员和领队信息">
         <button class="btn btn-primary mt-24" bindtap="onGoTeam">去队伍管理</button>
       </empty-state>
     </view>
@@ -48,7 +48,7 @@
     <block wx:else>
       <view class="card team-pick-card">
         <view class="team-pick-main">
-          <view class="icon-tile icon-tile-sm icon-green">队</view>
+          <view class="icon-tile icon-tile-sm icon-green"><image class="icon-tile-img" src="/assets/icons/ic-team.png" mode="aspectFit" /></view>
           <view class="team-pick-info">
             <view class="context-label">当前队伍</view>
             <view class="team-pick-name">{{teamProfile ? teamProfile.team_name : '请选择队伍'}}</view>
@@ -69,7 +69,7 @@
         </view>
         <view class="summary-grid summary-two">
           <view class="summary-card summary-blue">
-            <view class="summary-icon">项</view>
+            <image class="summary-icon summary-icon-img" src="/assets/icons/ic-signup.png" mode="aspectFit" />
             <view class="summary-num">{{registrations.length}}</view>
             <view class="summary-label">报名项目</view>
           </view>
@@ -91,14 +91,14 @@
         <view class="segment-item {{viewMode === 'athlete' ? 'segment-item-active' : ''}}" data-mode="athlete" bindtap="onViewChange">按运动员查看</view>
       </view>
 
-      <empty-state wx:if="{{registrations.length === 0}}" icon="单" title="暂无报名记录" desc="当前队伍还没有提交报名项目，可前往在线报名页填报">
+      <empty-state wx:if="{{registrations.length === 0}}" icon="单" iconSrc="/assets/icons/ic-signup.png" title="暂无报名记录" desc="当前队伍还没有提交报名项目，可前往在线报名页填报">
         <button class="btn btn-primary mt-24" bindtap="onGoRegister">去报名</button>
       </empty-state>
 
       <view wx:elif="{{viewMode === 'event'}}" class="view-panel">
         <view class="card event-card" wx:for="{{eventGroups}}" wx:key="eventId" wx:for-item="eg">
           <view class="event-head">
-            <view class="event-icon">项</view>
+            <image class="event-icon event-icon-img" src="/assets/icons/ic-signup.png" mode="aspectFit" />
             <view class="event-head-main">
               <view class="event-name">{{eg.eventName}}</view>
               <view class="event-count">已提交 {{eg.entries.length}} 项</view>

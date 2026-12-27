@@ -1,10 +1,10 @@
 <!-- 计分表自助生成 —— 按队伍 / 按运动员查询 -->
 <view class="page score-page {{themeClass}}">
-  <page-header title="计分表" subtitle="查询出场顺序，选择记录后导出原版计分表" icon="表" />
+  <page-header title="计分表" subtitle="查询出场顺序，选择记录后导出原版计分表" iconSrc="/assets/icons/ic-scorecard.png" />
 
   <picker class="context-picker" mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
     <view class="context-card comp-context">
-      <view class="icon-tile icon-brand">赛</view>
+      <view class="icon-tile icon-brand"><image class="icon-tile-img" src="/assets/icons/ic-scorecard.png" mode="aspectFit" /></view>
       <view class="context-main">
         <view class="context-label">当前赛事</view>
         <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
@@ -40,7 +40,7 @@
   </view>
 
   <view wx:elif="{{compIndex < 0}}" class="surface">
-    <empty-state icon="赛" title="请先选择赛事" desc="选择赛事后查询该赛事的出场顺序并导出计分表" />
+    <empty-state icon="赛" iconSrc="/assets/icons/ic-signup.png" title="请先选择赛事" desc="选择赛事后查询该赛事的出场顺序并导出计分表" />
   </view>
 
   <block wx:else>
@@ -58,7 +58,7 @@
           <view class="card-title">查询条件</view>
           <view class="card-sub query-sub">仅展示计数赛项目，可按队伍或运动员筛选</view>
         </view>
-        <view class="icon-tile icon-tile-sm icon-blue">查</view>
+        <view class="icon-tile icon-tile-sm icon-blue"><image class="icon-tile-img" src="/assets/icons/ic-scorecard.png" mode="aspectFit" /></view>
       </view>
 
       <view class="segment">
@@ -109,11 +109,11 @@
     </view>
 
     <view wx:if="{{!imported}}" class="surface">
-      <empty-state icon="表" title="管理员尚未导入计分表数据" desc="出场顺序导入后，这里会自动生成可预览的计分表清单" />
+      <empty-state iconSrc="/assets/icons/ic-scorecard.png" iconSrc="/assets/icons/ic-scorecard.png" title="管理员尚未导入计分表数据" desc="出场顺序导入后，这里会自动生成可预览的计分表清单" />
     </view>
 
     <view wx:elif="{{!displayEntries.length && !loading}}" class="surface">
-      <empty-state icon="查" title="没有匹配的出场记录" desc="试试切换队伍或更换运动员姓名后重新查询" />
+      <empty-state icon="查" iconSrc="/assets/icons/ic-scorecard.png" title="没有匹配的出场记录" desc="试试切换队伍或更换运动员姓名后重新查询" />
     </view>
 
     <view wx:else class="entry-list">

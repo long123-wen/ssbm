@@ -76,20 +76,19 @@
 
 .login-input-icon {
   position: absolute;
-  left: 22rpx;
+  left: 24rpx;
   top: 50%;
   transform: translateY(-50%);
   width: 40rpx;
   height: 40rpx;
-  border-radius: 10rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--wb-primary-soft);
-  color: var(--wb-primary);
-  font-size: var(--wb-fs-micro);
-  font-weight: 700;
   pointer-events: none;
+}
+
+.login-input-icon-img {
+  background: transparent;
 }
 
 .login-input {

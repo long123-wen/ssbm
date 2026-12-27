@@ -1,5 +1,5 @@
 <view wx:if="{{visible}}" class="wb" bindtap="onTap" hover-class="wb-active">
-  <view class="wb-icon">群</view>
+  <image class="wb-icon wb-icon-img" src="/assets/icons/ic-group.png" mode="aspectFit" />
   <view class="wb-main">
     <view class="wb-title">报名通知群</view>
     <view class="wb-text">{{title || '报名后请加入微信群'}}</view>

@@ -139,8 +139,8 @@
 }
 
 .event-icon {
-  width: 64rpx;
-  height: 64rpx;
+  width: 52rpx;
+  height: 52rpx;
   border-radius: 12rpx;
   display: flex;
   align-items: center;

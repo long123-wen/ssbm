@@ -18,8 +18,8 @@
 }
 
 .wb-icon {
-  width: 64rpx;
-  height: 64rpx;
+  width: 56rpx;
+  height: 56rpx;
   border-radius: 18rpx;
   display: flex;
   align-items: center;

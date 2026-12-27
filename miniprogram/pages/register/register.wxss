@@ -164,8 +164,8 @@
 }
 
 .reg-event-icon {
-  width: 62rpx;
-  height: 62rpx;
+  width: 50rpx;
+  height: 50rpx;
   border-radius: 12rpx;
   display: flex;
   align-items: center;
@@ -470,8 +470,8 @@
 }
 
 .item-icon {
-  width: 58rpx;
-  height: 58rpx;
+  width: 48rpx;
+  height: 48rpx;
   border-radius: 12rpx;
   display: flex;
   align-items: center;

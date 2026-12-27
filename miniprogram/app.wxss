@@ -1127,3 +1127,27 @@ textarea::placeholder {
 .mb-16 { margin-bottom: 16rpx; }
 .mb-24 { margin-bottom: 24rpx; }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== 图标图片容器（汉字图标已全面替换为矢量图标） ===== */
+.icon-tile-img {
+  width: 56rpx;
+  height: 56rpx;
+  flex-shrink: 0;
+}
+
+.empty-icon-img {
+  width: 64rpx;
+  height: 64rpx;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+}
+
+.summary-icon-img,
+.event-icon-img,
+.item-icon-img,
+.reg-event-icon-img {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}

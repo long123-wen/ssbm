@@ -25,6 +25,15 @@
   font-weight: 700;
 }
 
+.ph-icon-img {
+  width: 76rpx;
+  height: 76rpx;
+  flex-shrink: 0;
+  border-radius: 22rpx;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 14rpx;
+}
+
 .ph-main {
   flex: 1;
   min-width: 0;

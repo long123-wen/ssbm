@@ -54,7 +54,7 @@
     </view>
 
     <view wx:elif="{{totalCount === 0}}" class="surface">
-      <empty-state icon="赛" title="{{search ? '没有匹配的赛事' : '暂无赛事'}}" desc="{{search ? '换个关键词再试试' : '新的赛事正在准备中，请稍后再来'}}">
+      <empty-state icon="赛" iconSrc="/assets/icons/ic-signup.png" title="{{search ? '没有匹配的赛事' : '暂无赛事'}}" desc="{{search ? '换个关键词再试试' : '新的赛事正在准备中，请稍后再来'}}">
         <button wx:if="{{search}}" class="btn btn-ghost btn-sm mt-24" bindtap="onClearSearch">清除搜索</button>
       </empty-state>
     </view>
