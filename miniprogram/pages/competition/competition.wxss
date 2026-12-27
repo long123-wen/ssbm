@@ -18,6 +18,23 @@
 }
 
 /* ===== 顶部轮播（横向宽幅，按参考图收紧上下高度） ===== */
+.ev-hero-loading {
+  position: relative;
+  width: 100%;
+  height: 340rpx;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
+}
+
+.ev-hero-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.16) 50%, transparent 80%);
+  animation: shimmer 1.35s infinite;
+}
+
 .ev-swiper {
   width: 100%;
   height: 340rpx;
@@ -373,6 +390,45 @@
 .ev-card-dot-active {
   width: 32rpx;
   background: var(--wb-primary);
+}
+
+/* 首屏加载骨架：与真实卡片完全同框，不溢出、不跳动 */
+.ev-skeleton-card {
+  padding: 12rpx 12rpx 0;
+  border: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.ev-skeleton-cover {
+  width: 100%;
+  height: 230rpx;
+  border-radius: 18rpx;
+}
+
+.ev-skeleton-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 18rpx 24rpx 20rpx;
+  box-sizing: border-box;
+}
+
+.ev-skeleton-line {
+  height: 24rpx;
+  margin-bottom: 12rpx;
+  border-radius: 8rpx;
+}
+
+.ev-skeleton-meta {
+  margin-top: 22rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--wb-divider);
+}
+
+.ev-skeleton-cta {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 50%;
 }
 
 .ev-card-pressed {

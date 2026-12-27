@@ -1,7 +1,10 @@
 <view class="ev-page {{themeClass}}">
   <view class="ev-hero">
+    <!-- 加载中：与轮播同高的薄荷渐变占位，数据到达后无高度跳动 -->
+    <view wx:if="{{loading}}" class="ev-hero-loading"></view>
+
     <swiper
-      wx:if="{{bannerItems.length}}"
+      wx:elif="{{bannerItems.length}}"
       class="ev-swiper"
       circular
       autoplay="{{bannerItems.length > 1}}"
@@ -49,7 +52,7 @@
     </view>
 
     <!-- 轮播指示器 -->
-    <view wx:if="{{bannerItems.length > 1}}" class="ev-dots">
+    <view wx:if="{{!loading && bannerItems.length > 1}}" class="ev-dots">
       <view
         wx:for="{{bannerItems}}"
         wx:key="id"
@@ -78,12 +81,34 @@
       <text class="ev-total">共 {{totalCount}} 场</text>
     </view>
 
-    <view wx:if="{{loading}}" class="ev-skeletons">
-      <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">
-        <view class="skeleton skeleton-cover"></view>
-        <view class="skeleton skeleton-line mt-24" style="width: 72%;"></view>
-        <view class="skeleton skeleton-line" style="width: 46%;"></view>
+    <!-- 加载中：与真实卡片同尺寸的单卡骨架，分页点与提示同步占位 -->
+    <view wx:if="{{loading}}" class="ev-card-stage">
+      <view class="ev-card-swiper">
+        <view class="ev-card-wrap ev-card-wrap-active">
+          <view class="ev-card ev-skeleton-card">
+            <view class="skeleton ev-skeleton-cover"></view>
+            <view class="ev-skeleton-body">
+              <view class="skeleton ev-skeleton-line" style="width: 86%; height: 34rpx;"></view>
+              <view class="skeleton ev-skeleton-line" style="width: 54%; height: 34rpx;"></view>
+              <view class="skeleton ev-skeleton-line" style="width: 42%; height: 32rpx; margin-top: 8rpx;"></view>
+              <view class="ev-skeleton-meta">
+                <view class="skeleton ev-skeleton-line" style="width: 80%;"></view>
+                <view class="skeleton ev-skeleton-line" style="width: 92%;"></view>
+                <view class="skeleton ev-skeleton-line" style="width: 46%;"></view>
+              </view>
+              <view class="ev-cta-wrap">
+                <view class="skeleton ev-skeleton-cta"></view>
+              </view>
+            </view>
+          </view>
+        </view>
       </view>
+      <view class="ev-card-dots">
+        <view class="ev-card-dot ev-card-dot-active"></view>
+        <view class="ev-card-dot"></view>
+        <view class="ev-card-dot"></view>
+      </view>
+      <view class="ev-list-end">左右滑动选择赛事</view>
     </view>
 
     <view wx:elif="{{error}}" class="surface error-state">
