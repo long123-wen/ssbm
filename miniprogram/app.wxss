@@ -220,11 +220,18 @@ textarea::placeholder {
   opacity: 0.72;
 }
 
-/* 布局 */
+/* 布局：整页渐变，顶部品牌绿渐变向下过渡到页面底色 */
 .page {
   min-height: 100vh;
-  padding: var(--wb-space-sm) var(--wb-space-sm) var(--wb-space-lg);
-  background: var(--background);
+  padding: 0 var(--wb-space-sm) var(--wb-space-lg);
+  background: linear-gradient(
+    180deg,
+    var(--hero-from) 0rpx,
+    var(--hero-to) 340rpx,
+    #C4EFE0 560rpx,
+    var(--wb-canvas) 720rpx,
+    var(--wb-canvas) 100%
+  );
 }
 
 .page-footer {
@@ -556,7 +563,7 @@ textarea::placeholder {
   background: var(--card);
   border: none;
   border-radius: 24rpx;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
   margin-bottom: 24rpx;
 }
 

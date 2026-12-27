@@ -1,15 +1,21 @@
 .pf-page {
   min-height: 100vh;
-  background: var(--background);
+  padding: 0 24rpx var(--wb-space-lg);
+  background: linear-gradient(
+    180deg,
+    var(--hero-from) 0rpx,
+    var(--hero-to) 360rpx,
+    #C4EFE0 580rpx,
+    var(--wb-canvas) 740rpx,
+    var(--wb-canvas) 100%
+  );
 }
 
 /* ===== 薄荷绿渐变头部 ===== */
 .pf-hero {
   position: relative;
-  overflow: hidden;
-  padding: 56rpx 32rpx 72rpx;
-  background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
-  border-radius: 0 0 44rpx 44rpx;
+  padding: 56rpx 8rpx 40rpx;
+  background: transparent;
   color: #ffffff;
 }
 
@@ -47,23 +53,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-shadow: 0 2rpx 8rpx rgba(12, 90, 66, 0.26);
 }
 
 .pf-user-sub {
   margin-top: 10rpx;
   font-size: var(--wb-fs-caption);
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.92);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-shadow: 0 2rpx 6rpx rgba(12, 90, 66, 0.22);
 }
 
 /* ===== 内容区 ===== */
 .pf-body {
   position: relative;
   z-index: 3;
-  margin-top: -36rpx;
-  padding: 0 24rpx;
+  padding: 0;
 }
 
 /* 赛事横幅 */

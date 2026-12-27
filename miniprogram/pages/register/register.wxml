@@ -1,4 +1,6 @@
 <view class="page reg-page {{themeClass}}">
+  <page-header title="在线报名" subtitle="先选项目和组别，再选择队员，最后统一提交" iconSrc="/assets/icons/ic-signup.png" />
+
   <view wx:if="{{loading}}" class="reg-skeletons">
     <view class="skeleton skeleton-line" style="width: 46%; height: 40rpx;"></view>
     <view class="skeleton skeleton-line mt-16" style="width: 68%;"></view>
@@ -22,8 +24,6 @@
   </view>
 
   <block wx:else>
-    <page-header title="在线报名" subtitle="先选项目和组别，再选择队员，最后统一提交" iconSrc="/assets/icons/ic-signup.png" />
-
     <!-- 顶部统计：对齐 Web 端「N 个可报名项目 · M 项已填报」 -->
     <view class="reg-statbar">
       <view class="reg-stat-dot"></view>

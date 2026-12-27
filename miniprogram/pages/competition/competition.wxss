@@ -3,6 +3,10 @@
   background: var(--background);
 }
 
+.ev-swiper-wrap {
+  position: relative;
+}
+
 /* ===== 薄荷绿渐变头图 ===== */
 .ev-hero {
   position: relative;

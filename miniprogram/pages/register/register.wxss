@@ -536,25 +536,26 @@
   display: flex;
   align-items: center;
   gap: 8rpx;
-  padding: 0 4rpx var(--wb-space-xs);
+  padding: 0 4rpx 24rpx;
 }
 
 .reg-stat-dot {
-  width: 14rpx;
-  height: 14rpx;
+  width: 12rpx;
+  height: 12rpx;
   border-radius: 50%;
-  background: var(--wb-accent);
+  background: rgba(255, 255, 255, 0.9);
   flex-shrink: 0;
 }
 
 .reg-stat-text {
   font-size: var(--wb-fs-micro);
-  color: var(--muted-foreground);
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 2rpx 6rpx rgba(12, 90, 66, 0.2);
 }
 
 .reg-stat-sep {
   font-size: var(--wb-fs-micro);
-  color: var(--muted-foreground);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 /* 通用信息条 */
