@@ -1,13 +1,8 @@
 <view class="login-page {{themeClass}}">
   <view class="login-main">
     <view class="login-brand">
-      <view class="brand-logo login-logo">
-        <view class="brand-mark">
-          <view class="brand-cross cross-a"></view>
-          <view class="brand-cross cross-b"></view>
-        </view>
-      </view>
-      <view class="login-brand-title">跳绳赛事报名</view>
+      <image class="login-logo-img" src="/assets/brand/logo-icon.png" mode="aspectFit" />
+      <view class="login-brand-title">星跃跳绳赛事报名系统</view>
       <view class="login-brand-sub">队伍账号登录</view>
     </view>
 

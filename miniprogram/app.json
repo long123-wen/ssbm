@@ -10,7 +10,7 @@
     "pages/profile/profile"
   ],
   "window": {
-    "navigationBarTitleText": "跳绳赛事报名",
+    "navigationBarTitleText": "星跃跳绳赛事报名",
     "navigationBarBackgroundColor": "#f8fcfa",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f8fcfa",

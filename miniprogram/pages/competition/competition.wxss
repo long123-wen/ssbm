@@ -56,40 +56,11 @@
   margin-bottom: 40rpx;
 }
 
-.ev-brand-mark {
-  width: 64rpx;
-  height: 64rpx;
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.ev-brand-logo {
+  width: 72rpx;
+  height: 72rpx;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.6);
-  border: 2rpx solid rgba(26, 132, 118, 0.16);
 }
-
-.ev-rope {
-  width: 30rpx;
-  height: 30rpx;
-  border: 4rpx solid var(--primary);
-  border-radius: 50%;
-  position: relative;
-}
-
-.ev-rope::before,
-.ev-rope::after {
-  content: "";
-  position: absolute;
-  left: -10rpx;
-  top: 10rpx;
-  width: 40rpx;
-  height: 4rpx;
-  background: var(--primary);
-  border-radius: 3rpx;
-}
-
-.ev-rope::before { transform: rotate(38deg); }
-.ev-rope::after { transform: rotate(-38deg); }
 
 .ev-brand-name {
   font-size: var(--wb-fs-caption);

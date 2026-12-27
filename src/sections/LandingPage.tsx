@@ -20,8 +20,8 @@ export default function LandingPage({ onAdminClick, onClubClick }: Props) {
             <div className="flex items-center gap-2 sm:gap-3">
               <BrandLogo size={40} radius={12} className="shrink-0" />
               <div>
-                <div className="font-bold text-base sm:text-lg leading-tight">跳绳赛事管理系统</div>
-                <div className="text-xs text-blue-300 hidden sm:block">Jump Rope Competition System</div>
+                <div className="font-bold text-base sm:text-lg leading-tight">星跃跳绳赛事报名系统</div>
+                <div className="text-xs text-blue-300 hidden sm:block">Xingyue Jump Rope Registration System</div>
               </div>
             </div>
             <Badge variant="outline" className="border-primary/40 text-blue-300 text-xs">
@@ -112,7 +112,7 @@ export default function LandingPage({ onAdminClick, onClubClick }: Props) {
       </section>
 
       <footer className="border-t border-white/10 py-6 text-center text-slate-500 text-sm">
-        © {new Date().getFullYear()} 跳绳赛事管理系统 · 专业赛事数字化解决方案
+        © {new Date().getFullYear()} 星跃跳绳赛事报名系统 · 专业赛事数字化解决方案
       </footer>
     </div>
   );

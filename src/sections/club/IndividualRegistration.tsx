@@ -178,7 +178,7 @@ export default function IndividualRegistration({ onBack, onToQuery }: Props) {
           </button>
           <div className="flex items-center gap-2">
             <BrandLogo size={32} radius={9} />
-            <span className="font-semibold text-sm text-foreground">跳绳赛事报名系统</span>
+            <span className="font-semibold text-sm text-foreground">星跃跳绳赛事报名系统</span>
           </div>
         </div>
 

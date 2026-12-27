@@ -8,7 +8,7 @@
         <view class="pf-avatar">{{accountName ? accountName[0] : '参'}}</view>
         <view class="pf-user-info">
           <view class="pf-user-name">{{accountName}}</view>
-          <view class="pf-user-sub">{{contactName ? '联系人 · ' + contactName : '跳绳赛事报名系统'}}</view>
+          <view class="pf-user-sub">{{contactName ? '联系人 · ' + contactName : '星跃跳绳赛事报名系统'}}</view>
         </view>
         <view class="pf-hero-tag">队伍账号</view>
       </view>

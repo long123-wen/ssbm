@@ -5,10 +5,10 @@
     <view class="ev-hero-deco deco-b"></view>
     <view class="ev-hero-inner">
       <view class="ev-brand">
-        <view class="ev-brand-mark"><view class="ev-rope"></view></view>
+        <image class="ev-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
         <view>
-          <view class="ev-brand-name">跳绳赛事报名</view>
-          <view class="ev-brand-en">JUMP ROPE REGISTRATION</view>
+          <view class="ev-brand-name">星跃跳绳赛事报名系统</view>
+          <view class="ev-brand-en">XINGYUE JUMP ROPE</view>
         </view>
       </view>
       <view class="ev-greeting">{{contactName ? '你好，' + contactName : '欢迎回来'}}</view>

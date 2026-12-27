@@ -24,23 +24,11 @@
   margin-bottom: var(--wb-space-lg);
 }
 
-/* 品牌标识：与赛事页 hero 同款「浅底 + 深绿线条」，保持全站视觉语言一致 */
-.login-logo {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 28rpx;
+/* 品牌标识：与裁判员系统「星跃跳绳赛事管理系统」同一套品牌 LOGO */
+.login-logo-img {
+  width: 128rpx;
+  height: 128rpx;
   margin-bottom: var(--wb-space-sm);
-  background: rgba(255, 255, 255, 0.72);
-  border: 2rpx solid var(--wb-primary-soft-strong);
-  box-shadow: 0 8rpx 20rpx rgba(24, 51, 43, 0.06);
-}
-
-.login-logo .brand-mark {
-  border-color: var(--wb-primary);
-}
-
-.login-logo .brand-cross {
-  background: var(--wb-primary);
 }
 
 .login-brand-title {

@@ -35,7 +35,7 @@ export default function AdminLogin({ onLogin }: Props) {
             <BrandLogo size={56} radius={16} className="mx-auto mb-4" />
             <CardTitle className="text-2xl text-white">管理员登录</CardTitle>
             <CardDescription className="text-slate-400">
-              后台管理系统 · 仅限授权人员访问
+              星跃跳绳赛事报名系统 · 仅限授权人员访问
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-4">

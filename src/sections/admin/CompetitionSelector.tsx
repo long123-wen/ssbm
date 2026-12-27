@@ -345,7 +345,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
 
       {/* Footer */}
       <footer className="text-center py-4 text-xs text-muted-foreground">
-        Jump Rope Admin · 赛事管理后台
+        星跃跳绳赛事报名系统 · 赛事管理后台
       </footer>
 
       {/* 创建/编辑赛事弹窗（共用） */}

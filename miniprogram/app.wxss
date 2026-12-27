@@ -1,4 +1,4 @@
-/* 全局设计系统：跳绳赛事报名小程序 */
+/* 全局设计系统：星跃跳绳赛事报名小程序 */
 
 page,
 .theme-light {
@@ -1079,36 +1079,7 @@ textarea::placeholder {
   margin-top: 18rpx;
 }
 
-/* 品牌 */
-.brand-logo {
-  width: 112rpx;
-  height: 112rpx;
-  border-radius: 32rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--primary-soft) 100%);
-  box-shadow: 0 8rpx 20rpx rgba(24, 51, 43, 0.06);
-}
-
-.brand-mark {
-  position: relative;
-  width: 50rpx;
-  height: 50rpx;
-  border: 6rpx solid var(--primary-strong);
-  border-radius: 50%;
-}
-
-.brand-cross {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 60rpx;
-  height: 6rpx;
-  border-radius: 4rpx;
-  background: var(--primary-strong);
-  transform-origin: center;
-}
+/* 品牌（LOGO 与裁判员系统「星跃跳绳赛事管理系统」同源，见 assets/brand/logo-icon.png） */
 
 /* 工具类 */
 .row-between { display: flex; align-items: center; justify-content: space-between; }

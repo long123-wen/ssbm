@@ -45,7 +45,7 @@ export default function ClubLogin({ onLogin, onToRegister, onToIndividual, onToI
             <BrandLogo size={56} radius={16} className="mx-auto mb-4 shadow-glow" />
             <CardTitle className="text-2xl">参赛单位登录</CardTitle>
             <CardDescription>
-              在线自助报名系统 · 参赛单位通用
+              星跃跳绳赛事报名系统 · 参赛单位通用
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-4">

@@ -72,7 +72,7 @@ export default function ClubDashboard({
           <div className="flex items-center gap-3">
             <BrandLogo size={40} radius={12} className="shrink-0 shadow-glow" />
             <div className="flex-1 min-w-0">
-              <div className="font-bold text-sm text-foreground leading-tight">自助报名系统</div>
+              <div className="font-bold text-xs text-foreground leading-tight truncate">星跃跳绳赛事报名系统</div>
               <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{club.clubName}</div>
             </div>
             <button

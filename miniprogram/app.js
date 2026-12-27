@@ -2,7 +2,7 @@ const api = require('./utils/api.js');
 
 App({
   globalData: {
-    appName: '跳绳赛事报名系统',
+    appName: '星跃跳绳赛事报名系统',
     /** 当前登录用户（俱乐部） */
     club: null,
     /** 当前选中的赛事 */

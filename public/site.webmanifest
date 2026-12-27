@@ -1,7 +1,7 @@
 {
-  "name": "跳绳赛事报名系统",
-  "short_name": "跳绳报名",
-  "description": "跳绳赛事在线报名 · 出场顺序编排 · 限报管理",
+  "name": "星跃跳绳赛事报名系统",
+  "short_name": "星跃跳绳报名",
+  "description": "星跃跳绳赛事报名系统：在线报名 · 出场顺序编排 · 限报管理",
   "icons": [
     {
       "src": "/icons/favicon-16x16.png",
@@ -29,7 +29,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#2563eb",
+  "theme_color": "#0c447c",
   "background_color": "#0f172a",
   "display": "standalone",
   "start_url": "/"
