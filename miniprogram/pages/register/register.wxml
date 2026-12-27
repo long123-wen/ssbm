@@ -57,7 +57,8 @@
       <view class="reg-notice-main">
         <text class="reg-notice-title">{{deadlineText}}</text>
       </view>
-      <text wx:if="{{!deadlineInfo.expired && deadlineLabel}}" class="reg-notice-right">截止日：{{deadlineLabel}}</text>
+      <text wx:if="{{forceOpen}}" class="reg-notice-right">报名通道已开启</text>
+      <text wx:elif="{{!deadlineInfo.expired && deadlineLabel}}" class="reg-notice-right">截止日：{{deadlineLabel}}</text>
     </view>
 
     <!-- 无运动员提示 -->

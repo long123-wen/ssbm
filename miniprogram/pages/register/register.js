@@ -265,7 +265,10 @@ Page({
         { status: comp && comp.status, registration_deadline: comp && comp.registration_deadline, force_open: comp && comp.force_open },
         new Date()
       );
-      const deadlineText = deadlineInfo.message || deadline.formatDeadlineRemaining(deadlineInfo);
+      const forceOpen = !!(comp && (comp.force_open === 1 || comp.force_open === true || comp.force_open === '1'));
+      const deadlineText = forceOpen
+        ? '报名开放中（特殊开放）'
+        : (deadlineInfo.message || deadline.formatDeadlineRemaining(deadlineInfo));
       const deadlineLabel = deadline.formatDeadlineValue(comp.registration_deadline);
 
       // 责任书：赛事级开关（默认启用）
@@ -300,7 +303,8 @@ Page({
           deadlineInfo: deadlineInfo,
           deadlineText: deadlineText,
           deadlineLabel: deadlineLabel,
-          deadlineLevel: deadlineInfo.expired || deadlineInfo.level === 'urgent' ? 'danger' : (deadlineInfo.level === 'warning' ? 'warning-level' : 'safe'),
+          forceOpen: forceOpen,
+          deadlineLevel: forceOpen ? 'safe' : (deadlineInfo.expired || deadlineInfo.level === 'urgent' ? 'danger' : (deadlineInfo.level === 'warning' ? 'warning-level' : 'safe')),
           statProjects: allEvents.length,
           statFilled: mergedItems.length,
           limitRuleText: limitRuleParts.join('，'),
