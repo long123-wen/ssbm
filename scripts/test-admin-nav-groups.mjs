@@ -44,7 +44,7 @@ test('导航定义覆盖全部页面且无重复', () => {
 test('四个分类下拉分组均已定义', () => {
   assert.deepEqual(groupIds, ['registration', 'roster', 'output', 'system']);
   assert.match(src, /aria-expanded=\{isOpen\}/, '分组按钮需暴露展开状态');
-  assert.match(src, /setOpenGroups\(prev => \(\{ \.\.\.prev, \[group\.id\]: !prev\[group\.id\] \}\)\)/, '分组需可展开/收起');
+  assert.match(src, /setOpenGroups\(prev => \(\{ \.\.\.prev, \[groupId\]: !prev\[groupId\] \}\)\)/, '分组需可展开/收起');
 });
 
 test('页面渲染分支覆盖全部页面', () => {
