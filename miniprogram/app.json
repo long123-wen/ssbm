@@ -33,11 +33,15 @@
     "list": [
       {
         "pagePath": "pages/competition/competition",
-        "text": "赛事"
+        "text": "赛事",
+        "iconPath": "assets/icons/tab-competition.png",
+        "selectedIconPath": "assets/icons/tab-competition-active.png"
       },
       {
         "pagePath": "pages/profile/profile",
-        "text": "我的"
+        "text": "我的",
+        "iconPath": "assets/icons/tab-profile.png",
+        "selectedIconPath": "assets/icons/tab-profile-active.png"
       }
     ]
   }

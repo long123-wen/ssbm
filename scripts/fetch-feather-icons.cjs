@@ -86,6 +86,17 @@ function main() {
     ok.push('ic-logout-danger');
   } catch (e) { /* 忽略 */ }
 
+  // 底部 tabBar：赛事（calendar）/ 我的（user），默认灰与选中薄荷绿
+  const TAB_COLOR = '#9AAEA7';
+  for (const [feather, base] of [['calendar', 'tab-competition'], ['user', 'tab-profile']]) {
+    try {
+      const svg = fetchSvg(feather);
+      render(svg, path.join(OUT_DIR, base + '.png'), TAB_COLOR, 1.9);
+      render(svg, path.join(OUT_DIR, base + '-active.png'), COLOR, 1.9);
+      ok.push(base, base + '-active');
+    } catch (e) { fail.push([base, feather, '渲染失败 ' + e.message]); }
+  }
+
   console.log('成功 ' + ok.length + ': ' + ok.join(', '));
   if (fail.length) {
     console.log('失败 ' + fail.length + ':');
