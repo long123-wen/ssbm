@@ -132,7 +132,7 @@
   </block>
 
   <view wx:else class="surface">
-    <empty-state iconSrc="/assets/icons/ic-scorecard.png" title="无" desc="当前账号暂无已报名的赛事" />
+    <empty-state iconSrc="/assets/icons/ic-scorecard.png" desc="当前账号暂无已报名的赛事" />
   </view>
 </view>
 

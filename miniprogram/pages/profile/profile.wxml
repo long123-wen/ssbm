@@ -36,11 +36,6 @@
         <view class="pf-menu-name">计分表导出</view>
         <view class="pf-menu-arrow">›</view>
       </view>
-      <view class="pf-menu-item" bindtap="onWechatTap" hover-class="pf-menu-item-active">
-        <image class="pf-menu-icon" src="/assets/icons/ic-group.png" mode="aspectFit" />
-        <view class="pf-menu-name">赛事微信群</view>
-        <view class="pf-menu-arrow">›</view>
-      </view>
       <view class="pf-menu-item" bindtap="onChangePassword" hover-class="pf-menu-item-active">
         <image class="pf-menu-icon" src="/assets/icons/ic-key.png" mode="aspectFit" />
         <view class="pf-menu-name">修改密码</view>

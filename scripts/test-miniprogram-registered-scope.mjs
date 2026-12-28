@@ -166,15 +166,15 @@ function loadPage(relPath) {
 
 console.log('已报名赛事直接展示:');
 
-await test('两页已移除赛事选择器，「我的」入口常驻且无数据时显示「无」', () => {
-  assert.doesNotMatch(read('pages/myregs/myregs.wxml'), /onCompetitionChange|请选择赛事|当前赛事/);
-  assert.doesNotMatch(read('pages/scorecards/scorecards.wxml'), /onCompetitionChange|请选择赛事|当前赛事/);
+await test('两页已移除赛事选择器与「无」字，「我的」入口常驻且无赛事微信群', () => {
+  assert.doesNotMatch(read('pages/myregs/myregs.wxml'), /onCompetitionChange|请选择赛事|当前赛事|title="无"/);
+  assert.doesNotMatch(read('pages/scorecards/scorecards.wxml'), /onCompetitionChange|请选择赛事|当前赛事|title="无"/);
+  assert.match(read('pages/myregs/myregs.wxml'), /desc="当前账号暂无已报名的赛事"/);
+  assert.match(read('pages/scorecards/scorecards.wxml'), /desc="当前账号暂无已报名的赛事"/);
   const profile = read('pages/profile/profile.wxml');
-  assert.doesNotMatch(profile, /registeredCount/);
+  assert.doesNotMatch(profile, /registeredCount|赛事微信群|onWechatTap/);
   assert.match(profile, /onGoMyRegs[\s\S]*我的报名/);
   assert.match(profile, /onGoScorecards[\s\S]*计分表导出/);
-  assert.match(read('pages/myregs/myregs.wxml'), /title="无"/);
-  assert.match(read('pages/scorecards/scorecards.wxml'), /title="无"/);
 });
 
 await test('已报名作用域只返回本账号有报名的赛事与对应已报名队伍', async () => {
