@@ -4,6 +4,7 @@ import BrandLogo from '@/components/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import './admin-login.css';
 
 interface Props {
   onLogin: (user: string, pass: string) => Promise<boolean>;
@@ -26,8 +27,8 @@ export default function AdminLogin({ onLogin }: Props) {
   };
 
   return (
-    <div className="admin-entry-page min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-[440px] admin-entry-card">
+    <div className="admin-login-page min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-[440px] admin-login-card">
         <div className="text-center pb-2">
           <BrandLogo size={60} radius={18} className="mx-auto mb-4" />
           <h1 className="text-2xl font-extrabold text-foreground tracking-tight">管理员登录</h1>

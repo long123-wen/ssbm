@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Users, Trophy, ClipboardList, TrendingUp, Building2, MapPin, Calendar, CheckCircle2, Clock, BarChart3, Lock, Unlock, User, GraduationCap, UserCheck, Shield, Swords, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
+import { Users, Trophy, ClipboardList, TrendingUp, Building2, MapPin, Calendar, CheckCircle2, Clock, BarChart3, Lock, Unlock, User, GraduationCap, UserCheck, Shield, Swords } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import {
   competitionStore, registrationStore,
   eventStore, athleteStore, coachStore, leaderStore, clubStore,
-  teamProfileStore, adminAuth,
+  teamProfileStore,
 } from '@/lib/store';
 import type { TeamProfile } from '@/types';
 import { evaluateDeadline, getCompetitionDisplayStatus } from '@/lib/deadline';
@@ -225,28 +225,16 @@ export default function AdminOverview({ competitionId, onNavigate }: Props) {
   }
 
   return (
-    <div className="space-y-5">
-      <OverviewHomeHeader
+    <div className="p-4 sm:p-6 space-y-6">
+      <OverviewHeader
         competition={stats.openCompetition}
         togglingStatus={togglingStatus}
         onToggleStatus={handleToggleStatus}
-        stats={stats}
-        onNavigate={onNavigate}
       />
 
       <OverviewStatCards stats={stats} onNavigate={onNavigate} />
 
-      <OverviewActivity byEvent={stats.byEvent} onNavigate={onNavigate} />
-
-      <OverviewTeamsRow
-        byClub={stats.byClub}
-        onOpenDetail={openClubDetail}
-        onNavigate={onNavigate}
-      />
-
-      <OverviewPopularEvents byEvent={stats.byEvent} onNavigate={onNavigate} />
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <OverviewReviewPanel stats={stats} />
         <OverviewEventDistribution
           byEvent={stats.byEvent}
@@ -278,242 +266,73 @@ export default function AdminOverview({ competitionId, onNavigate }: Props) {
 // ============================================================================
 
 /**
- * Home 欢迎区 + 统计胶囊 + 赛事状态切换（参考图头部结构）
+ * 顶部赛事横幅 + 状态切换按钮
  */
-interface OverviewHomeHeaderProps {
+interface OverviewHeaderProps {
   competition: any;
   togglingStatus: boolean;
   onToggleStatus: () => void;
-  stats: OverviewStats;
-  onNavigate?: (page: string, eventName?: string) => void;
 }
 
-function OverviewHomeHeader({ competition, togglingStatus, onToggleStatus, stats, onNavigate }: OverviewHomeHeaderProps) {
-  const adminName = adminAuth.getCurrentUser()?.displayName || '管理员';
-  const deadlineDecision = competition ? evaluateDeadline({
+function OverviewHeader({ competition, togglingStatus, onToggleStatus }: OverviewHeaderProps) {
+  if (!competition) return null;
+  // 展示态与截止时间联动：报名截止后、比赛日期未过 → 「报名已截止」；
+  // 超过比赛结束日期 → 「赛事已结束」；force_open=1 → 「报名开放中（特殊开放）」
+  const deadlineDecision = evaluateDeadline({
     status: competition.status,
     registration_deadline: competition.registrationDeadline,
     force_open: competition.forceOpen,
-  }) : null;
-  const effectivelyOpen = !!competition && competition.status === 'open' && !!deadlineDecision?.ok;
-  const displayStatus = competition ? getCompetitionDisplayStatus(competition) : '';
+  });
+  const effectivelyOpen = competition.status === 'open' && deadlineDecision.ok;
+  const displayStatus = getCompetitionDisplayStatus(competition);
   const badgeText = effectivelyOpen
     ? (competition.forceOpen ? '报名开放中（特殊开放）' : '报名开放中')
     : displayStatus === 'completed' ? '赛事已结束'
     : displayStatus === 'closed' ? '报名已截止'
-    : competition?.status === 'draft' ? '草稿' : competition?.status || '';
-  const badgeTitle = competition?.status !== 'open' ? '点击开放报名'
-    : competition?.forceOpen ? '点击取消特殊开放，恢复报名截止'
+    : competition.status === 'draft' ? '草稿' : competition.status;
+  const badgeTitle = competition.status !== 'open' ? '点击开放报名'
+    : competition.forceOpen ? '点击取消特殊开放，恢复报名截止'
     : effectivelyOpen ? '点击截止报名'
     : '已过截止时间，点击可临时开放报名（特殊情况）';
-
   return (
-    <div className="admin-home-greeting">
-      <div className="min-w-0">
-        <div className="text-[26px] font-extrabold tracking-tight text-foreground leading-tight">Home</div>
-        <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
-          <span>欢迎回来，{adminName}</span>
-          <span className="opacity-50">·</span>
-          <span className="font-medium text-foreground/80 truncate">{competition?.name || '当前赛事'}</span>
-          {competition?.venue && (
-            <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{competition.venue}</span>
-          )}
-          {competition?.startDate && (
-            <span className="inline-flex items-center gap-1"><Calendar className="w-3 h-3" />{competition.startDate}</span>
-          )}
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-950 p-6 text-white">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/20 via-transparent to-transparent" />
+      <div className="relative flex items-center gap-5">
+        <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center shrink-0 ring-1 ring-white/20">
+          <Trophy className="w-7 h-7 text-blue-300" />
         </div>
-      </div>
-      <div className="flex items-center gap-2.5 flex-wrap">
-        <button className="admin-pill-stat" onClick={() => onNavigate?.('registrations')} title="查看报名总数">
-          <div className="w-8 h-8 rounded-xl bg-violetbg text-violetfg flex items-center justify-center"><ClipboardList className="w-4 h-4" /></div>
-          <div><div className="text-sm font-bold leading-tight">{stats.totalRegistrations}</div><div className="text-[10px] text-muted-foreground">报名总数</div></div>
+        <div className="flex-1 min-w-0">
+          <div className="text-xs font-medium text-blue-300/90 uppercase tracking-wider mb-1">当前管理赛事</div>
+          <div className="font-bold text-xl truncate">{competition.name}</div>
+          <div className="text-white/70 text-sm mt-1.5 flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5" />
+            {competition.venue}
+            <span className="text-white/40 mx-1">·</span>
+            <Calendar className="w-3.5 h-3.5" />
+            {competition.startDate} ~ {competition.endDate}
+          </div>
+        </div>
+        <button
+          onClick={onToggleStatus}
+          disabled={togglingStatus}
+          className={`shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer ${
+            effectivelyOpen
+              ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30 border-emerald-400/30 hover:bg-emerald-500/30'
+              : 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/30 border-amber-400/30 hover:bg-amber-500/30'
+          } ${togglingStatus ? 'opacity-50 cursor-wait' : ''}`}
+          title={badgeTitle}
+        >
+          {togglingStatus ? (
+            <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          ) : effectivelyOpen ? (
+            <Unlock className="w-3.5 h-3.5" />
+          ) : (
+            <Lock className="w-3.5 h-3.5" />
+          )}
+          {badgeText}
         </button>
-        <button className="admin-pill-stat" onClick={() => onNavigate?.('registrations')} title="查看已确认报名">
-          <div className="w-8 h-8 rounded-xl bg-successbg text-successfg flex items-center justify-center"><CheckCircle2 className="w-4 h-4" /></div>
-          <div><div className="text-sm font-bold leading-tight">{stats.confirmedRegistrations}</div><div className="text-[10px] text-muted-foreground">已确认</div></div>
-        </button>
-        <button className="admin-pill-stat" onClick={() => onNavigate?.('registrations')} title="查看待审核报名">
-          <div className="w-8 h-8 rounded-xl bg-warningbg text-warningfg flex items-center justify-center"><Clock className="w-4 h-4" /></div>
-          <div><div className="text-sm font-bold leading-tight">{stats.pendingRegistrations}</div><div className="text-[10px] text-muted-foreground">待审核</div></div>
-        </button>
-        {competition && (
-          <button
-            onClick={onToggleStatus}
-            disabled={togglingStatus}
-            className={`shrink-0 text-xs font-semibold px-3.5 py-2 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer ${
-              effectivelyOpen
-                ? 'bg-successbg text-successfg border-successbg hover:brightness-95'
-                : 'bg-warningbg text-warningfg border-warningbg hover:brightness-95'
-            } ${togglingStatus ? 'opacity-50 cursor-wait' : ''}`}
-            title={badgeTitle}
-          >
-            {togglingStatus ? (
-              <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-            ) : effectivelyOpen ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-            {badgeText}
-          </button>
-        )}
       </div>
     </div>
-  );
-}
-
-/**
- * My activity 风格：项目报名柱状图（最高/选中柱高亮紫罗兰，点击柱跳转筛选）
- */
-interface OverviewActivityProps {
-  byEvent: OverviewStats['byEvent'];
-  onNavigate?: (page: string, eventName?: string) => void;
-}
-
-function OverviewActivity({ byEvent, onNavigate }: OverviewActivityProps) {
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const list = byEvent.slice(0, 7);
-  if (list.length === 0) return null;
-  const max = Math.max(...list.map(e => e.count), 1);
-  const activeIdx = selectedIdx !== null && selectedIdx < list.length ? selectedIdx : Math.min(3, list.length - 1);
-  const featured = [list[activeIdx], list[(activeIdx + 1) % list.length]].filter(Boolean);
-
-  return (
-    <Card className="bg-card border border-border/70 shadow-xs">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <div>
-          <CardTitle className="text-base font-bold">报名活跃度</CardTitle>
-          <div className="text-[11px] text-muted-foreground mt-0.5">各项目报名人次分布 · 点击柱条筛选</div>
-        </div>
-        <button onClick={() => onNavigate?.('registrations')} className="text-xs text-muted-foreground hover:text-primary flex items-center gap-0.5">See all <ChevronRight className="w-3.5 h-3.5" /></button>
-      </CardHeader>
-      <CardContent className="pt-3 flex flex-col sm:flex-row gap-6">
-        <div className="flex-1 h-[190px] flex items-end justify-around gap-2 px-1">
-          {list.map((item, i) => {
-            const h = Math.max(16, Math.round((item.count / max) * 150));
-            return (
-              <button key={i} onClick={() => { setSelectedIdx(i); onNavigate?.('registrations', item.name); }}
-                className="flex-1 flex flex-col items-center gap-2 group min-w-0" title={`${item.name}：${item.count} 条`}>
-                <span className={`text-[10px] font-semibold tabular-nums ${i === activeIdx ? 'text-primary' : 'text-muted-foreground/70'}`}>{item.count}</span>
-                <div className={`admin-activity-bar w-full max-w-[44px] ${i === activeIdx ? 'is-highlight' : ''}`} style={{ height: `${h}px` }} />
-                <span className="text-[10px] text-muted-foreground truncate w-full text-center group-hover:text-primary">{item.name.slice(0, 4)}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="sm:w-52 shrink-0 space-y-2.5 sm:border-l sm:border-border/60 sm:pl-5">
-          {featured.map((item, i) => (
-            <button key={i} onClick={() => onNavigate?.('registrations', item.name)}
-              className="w-full rounded-2xl bg-secondary/65 hover:bg-secondary px-3.5 py-3 text-left transition-colors">
-              <div className="text-[10px] text-muted-foreground">{i === 0 ? '当前选中' : '热门项目'}</div>
-              <div className="text-xs font-bold text-foreground truncate mt-0.5">{item.name}</div>
-              <div className="text-[11px] text-primary font-semibold mt-1">{item.count} 条报名 <ArrowUpRight className="w-3 h-3 inline" /></div>
-            </button>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-/**
- * Your teachers 风格：参赛单位头像行（点击看详情，+ 进入队伍管理）
- */
-interface OverviewTeamsRowProps {
-  byClub: OverviewStats['byClub'];
-  onOpenDetail: (clubName: string, clubId: string) => void;
-  onNavigate?: (page: string) => void;
-}
-
-const AVATAR_GRADIENTS = [
-  'linear-gradient(135deg,#7B7BF9,#5555EA)',
-  'linear-gradient(135deg,#F0A4C2,#DF6FA5)',
-  'linear-gradient(135deg,#6FD3C3,#29AF9B)',
-  'linear-gradient(135deg,#F6BE7E,#E78C46)',
-  'linear-gradient(135deg,#8FB4FA,#5A86E8)',
-];
-
-function OverviewTeamsRow({ byClub, onOpenDetail, onNavigate }: OverviewTeamsRowProps) {
-  if (byClub.length === 0) return null;
-  const top = byClub.slice(0, 5);
-  return (
-    <Card className="bg-card border border-border/70 shadow-xs">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <div>
-          <CardTitle className="text-base font-bold">参赛单位</CardTitle>
-          <div className="text-[11px] text-muted-foreground mt-0.5">点击查看队伍资料与人员</div>
-        </div>
-        <button onClick={() => onNavigate?.('personnel')} className="text-xs text-muted-foreground hover:text-primary flex items-center gap-0.5">See all <ChevronRight className="w-3.5 h-3.5" /></button>
-      </CardHeader>
-      <CardContent className="pt-3 flex items-start gap-4 overflow-x-auto">
-        {top.map((item, i) => (
-          <button key={item.clubId || i} onClick={() => onOpenDetail(item.name, item.clubId)} className="flex flex-col items-center gap-2 min-w-[92px] max-w-[110px]">
-            <div className="admin-avatar-circle" style={{ background: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length] }}>
-              {item.name?.[0] || '队'}
-            </div>
-            <span className="text-xs font-medium text-foreground truncate w-full text-center">{item.name}</span>
-            <span className="text-[10px] text-muted-foreground">{item.count} 条报名</span>
-          </button>
-        ))}
-        <button onClick={() => onNavigate?.('personnel')} title="管理队伍与人员" className="flex flex-col items-center gap-2 min-w-[68px]">
-          <div className="w-14 h-14 rounded-full bg-secondary border border-border/70 flex items-center justify-center text-xl text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors">+</div>
-          <span className="text-[11px] text-muted-foreground">队伍管理</span>
-        </button>
-      </CardContent>
-    </Card>
-  );
-}
-
-/**
- * Popular courses 风格：热门项目卡片（支持左右翻页与点击筛选）
- */
-interface OverviewPopularEventsProps {
-  byEvent: OverviewStats['byEvent'];
-  onNavigate?: (page: string, eventName?: string) => void;
-}
-
-const TILE_THEMES = [
-  { bg: 'linear-gradient(135deg,#EEF0FF 0%,#F8F9FF 100%)', chip: 'bg-violetbg text-violetfg', icon: <Trophy className="w-6 h-6 text-violetfg" /> },
-  { bg: 'linear-gradient(135deg,#E9F6FF 0%,#F5FBFF 100%)', chip: 'bg-infobg text-infofg', icon: <ClipboardList className="w-6 h-6 text-infofg" /> },
-  { bg: 'linear-gradient(135deg,#E9F9F2 0%,#F4FCF8 100%)', chip: 'bg-successbg text-successfg', icon: <Users className="w-6 h-6 text-successfg" /> },
-];
-
-function OverviewPopularEvents({ byEvent, onNavigate }: OverviewPopularEventsProps) {
-  const [offset, setOffset] = useState(0);
-  if (byEvent.length === 0) return null;
-  const n = byEvent.length;
-  const visible = [0, 1, 2].map(k => byEvent[(offset + k) % n]);
-  const shift = (delta: number) => setOffset(prev => (prev + delta + n) % n);
-
-  return (
-    <Card className="bg-card border border-border/70 shadow-xs">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <div>
-          <CardTitle className="text-base font-bold">热门项目</CardTitle>
-          <div className="text-[11px] text-muted-foreground mt-0.5">点卡片直达该项目报名清单</div>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <button onClick={() => shift(-1)} aria-label="上一组项目" className="w-7 h-7 rounded-full bg-secondary hover:bg-violetbg flex items-center justify-center text-muted-foreground hover:text-primary"><ChevronLeft className="w-4 h-4" /></button>
-          <button onClick={() => shift(1)} aria-label="下一组项目" className="w-7 h-7 rounded-full bg-secondary hover:bg-violetbg flex items-center justify-center text-muted-foreground hover:text-primary"><ChevronRight className="w-4 h-4" /></button>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-3">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          {visible.map((item, i) => {
-            const theme = TILE_THEMES[i % TILE_THEMES.length];
-            return (
-              <button key={`${item.name}-${offset}-${i}`} onClick={() => onNavigate?.('registrations', item.name)}
-                className="admin-feature-tile text-left" style={{ background: theme.bg }}>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${theme.chip}`}>热门 #{((offset + i) % n) + 1}</span>
-                <div className="mt-3 flex items-end justify-between">
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-foreground leading-snug line-clamp-2">{item.name}</div>
-                    <div className="text-[11px] text-muted-foreground mt-1.5">{item.count} 条报名</div>
-                  </div>
-                  {theme.icon}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 

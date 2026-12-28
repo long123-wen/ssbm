@@ -3,6 +3,7 @@ import { KeyRound, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { adminAuth, adminUserStore } from '@/lib/store';
 
 type Props = { onComplete: () => void; onLogout: () => void };
@@ -41,35 +42,37 @@ export default function AdminPasswordReset({ onComplete, onLogout }: Props) {
   };
 
   return (
-    <div className="admin-entry-page min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-[440px] admin-entry-card">
-        <div className="text-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#7B7BF9] to-[#5555EA] flex items-center justify-center mx-auto mb-3 shadow-lg shadow-primary/20">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md bg-slate-800/90 border-slate-700 shadow-2xl">
+        <CardHeader className="text-center">
+          <div className="w-14 h-14 rounded-2xl bg-amber-500 flex items-center justify-center mx-auto mb-3">
             <KeyRound className="w-7 h-7 text-white" />
           </div>
-          <h1 className="text-xl font-extrabold text-foreground tracking-tight">首次登录请修改密码</h1>
-          <p className="text-xs text-muted-foreground mt-1.5">为了保障管理后台安全，必须设置新密码后才能继续</p>
-        </div>
-        <form onSubmit={submit} className="space-y-4 mt-6">
-          <div>
-            <Label className="text-xs font-semibold text-foreground">新密码</Label>
-            <div className="relative mt-1.5">
-              <Input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="至少 12 位" className="h-11 pr-10 bg-secondary/60 border-border/80" required minLength={12} />
-              <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? '隐藏密码' : '显示密码'} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary">{showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+          <CardTitle className="text-2xl text-white">首次登录请修改密码</CardTitle>
+          <CardDescription className="text-slate-400">为了保障管理后台安全，必须设置新密码后才能继续</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="space-y-4">
+            <div>
+              <Label className="text-slate-300 text-sm">新密码</Label>
+              <div className="relative mt-1.5">
+                <Input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="至少 12 位" className="bg-slate-700 border-slate-600 text-white pr-10" required minLength={12} />
+                <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? '隐藏密码' : '显示密码'} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+              </div>
             </div>
-          </div>
-          <div>
-            <Label className="text-xs font-semibold text-foreground">确认新密码</Label>
-            <div className="relative mt-1.5">
-              <Input type={showConfirm ? 'text' : 'password'} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="再次输入新密码" className="h-11 pr-10 bg-secondary/60 border-border/80" required minLength={12} />
-              <button type="button" onClick={() => setShowConfirm(value => !value)} aria-label={showConfirm ? '隐藏密码' : '显示密码'} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary">{showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+            <div>
+              <Label className="text-slate-300 text-sm">确认新密码</Label>
+              <div className="relative mt-1.5">
+                <Input type={showConfirm ? 'text' : 'password'} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="再次输入新密码" className="bg-slate-700 border-slate-600 text-white pr-10" required minLength={12} />
+                <button type="button" onClick={() => setShowConfirm(value => !value)} aria-label={showConfirm ? '隐藏密码' : '显示密码'} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+              </div>
             </div>
-          </div>
-          {error && <div className="bg-dangerbg border border-dangerbg text-dangerfg rounded-xl px-3.5 py-2.5 text-xs font-medium">{error}</div>}
-          <Button type="submit" disabled={saving} className="w-full h-11 rounded-xl">{saving ? '保存中...' : '保存新密码'}</Button>
-          <Button type="button" variant="ghost" onClick={onLogout} className="w-full text-muted-foreground hover:text-foreground">退出登录</Button>
-        </form>
-      </div>
+            {error && <div className="bg-red-500/15 border border-red-500/30 rounded-lg px-3 py-2 text-red-300 text-sm">{error}</div>}
+            <Button type="submit" disabled={saving} className="w-full bg-amber-500 hover:bg-amber-400 text-white h-11">{saving ? '保存中...' : '保存新密码'}</Button>
+            <Button type="button" variant="ghost" onClick={onLogout} className="w-full text-slate-400 hover:text-white">退出登录</Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
