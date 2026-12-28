@@ -1,0 +1,296 @@
+/**
+ * 「我的报名」「计分表」按本账号已报名赛事直接展示的回归测试
+ * 用 mock wx 环境驱动真实页面与 registeredCompetitions.js。
+ */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MP = path.join(ROOT, 'miniprogram');
+const requireFromHere = createRequire(import.meta.url);
+const read = (p) => readFileSync(path.join(MP, p), 'utf8');
+
+let passed = 0;
+let failed = 0;
+async function test(name, fn) {
+  try {
+    await fn();
+    console.log('  ✓', name);
+    passed += 1;
+  } catch (err) {
+    console.error('  ✗', name, '->', err.message);
+    failed += 1;
+  }
+}
+
+const COMP_A = { id: 'comp-A', name: '已报名赛事A', start_date: '2027-05-01' };
+const COMP_B = { id: 'comp-B', name: '已报名赛事B', start_date: '2027-04-01' };
+const COMP_OTHER = { id: 'comp-Other', name: '未报名赛事C', start_date: '2027-06-01' };
+const TEAM_A1 = { id: 'team-A1', competition_id: 'comp-A', team_name: 'A队' };
+const TEAM_B1 = { id: 'team-B1', competition_id: 'comp-B', team_name: 'B一队' };
+const TEAM_B2 = { id: 'team-B2', competition_id: 'comp-B', team_name: 'B二队' };
+
+const FULL_REGS = [
+  { id: 'reg-1', competition_id: 'comp-A', team_profile_id: 'team-A1', event_id: 'ev-1', event_name: '30秒单摇', group_name: 'U9', status: 'pending', athletes: [{ id: 'ath-1', name: '张三' }], coach_id: '', coach_name: '', reject_reason: '', created_at: '2026-12-20' },
+  { id: 'reg-2', competition_id: 'comp-B', team_profile_id: 'team-B1', event_id: 'ev-2', event_name: '1分钟并脚跳', group_name: 'U12', status: 'confirmed', athletes: [{ id: 'ath-2', name: '李四' }], coach_id: '', coach_name: '', reject_reason: '', created_at: '2026-12-18' },
+  { id: 'reg-3', competition_id: 'comp-B', team_profile_id: 'team-B2', event_id: 'ev-2', event_name: '1分钟并脚跳', group_name: 'U12', status: 'rejected', athletes: [{ id: 'ath-3', name: '王五' }], coach_id: '', coach_name: '', reject_reason: '照片不合格', created_at: '2026-12-17' },
+];
+
+function makeEnv({ hasRegistrations = true } = {}) {
+  const reqs = [];
+  const store = { rj_club_token: 'tk-1', rj_club_user: { id: 'club-1', username: '测试单位' } };
+  const app = {
+    globalData: { competition: null, club: { id: 'club-1', username: '测试单位' }, teamProfile: null },
+    setClub: (c) => { app.globalData.club = c; },
+    setContext: (c, t) => { if (c !== undefined) app.globalData.competition = c; if (t !== undefined) app.globalData.teamProfile = t; },
+  };
+  globalThis.getApp = () => app;
+  globalThis.Behavior = (d) => d;
+  globalThis.Component = (d) => d;
+
+  const wx = {
+    env: { USER_DATA_PATH: '/mock-user' },
+    getStorageSync: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : ''),
+    setStorageSync: (k, v) => { store[k] = v; },
+    removeStorageSync: (k) => { delete store[k]; },
+    reLaunch: () => {},
+    navigateTo: () => {},
+    switchTab: () => {},
+    stopPullDownRefresh: () => {},
+    showToast: () => {},
+    showModal: () => {},
+    showLoading: () => {},
+    hideLoading: () => {},
+    setClipboardData: () => {},
+    getFileSystemManager: () => ({ writeFileSync: () => {} }),
+    request: (o) => {
+      reqs.push(o);
+      const route = o.url.replace(/^https:\/\/[^/]+/, '').split('?')[0];
+      const body = o.data || {};
+      const reply = (data) => o.success({ statusCode: 200, data: { data: data } });
+      if (route === '/api/data/registrations/query') {
+        const cid = (body.filters || []).find((f) => f.column === 'competition_id');
+        const rows = (hasRegistrations ? FULL_REGS : []).filter((r) => !cid || r.competition_id === cid.value);
+        if (body.columns && body.columns.indexOf('competition_id') >= 0 && body.columns.indexOf('athletes') < 0) {
+          reply(rows.map((r) => ({ id: r.id, competition_id: r.competition_id, team_profile_id: r.team_profile_id })));
+        } else reply(rows);
+      } else if (route === '/api/data/competitions/query') {
+        reply([COMP_A, COMP_B, COMP_OTHER]);
+      } else if (route === '/api/data/team_profiles/query') {
+        const cid = (body.filters || []).find((f) => f.column === 'competition_id');
+        reply([TEAM_A1, TEAM_B1, TEAM_B2].filter((t) => !cid || t.competition_id === cid.value));
+      } else if (route === '/api/data/events/query') {
+        reply([
+          { id: 'ev-1', name: '30秒单摇', category: '计数赛', max_athletes: 1 },
+          { id: 'ev-2', name: '1分钟并脚跳', category: '计数赛', max_athletes: 1 },
+          { id: 'ev-3', name: '花样跳绳', category: '表演赛', max_athletes: 8 },
+        ]);
+      } else if (route === '/api/data/athletes/query') {
+        reply([{ id: 'ath-1', name: '张三' }, { id: 'ath-2', name: '李四' }, { id: 'ath-3', name: '王五' }]);
+      } else if (route === '/api/data/coaches/query') {
+        reply([]);
+      } else if (route === '/api/club/registrations/edit-state') {
+        reply({ selfEditOpen: true, unlocked: false, selfEditDeadline: '' });
+      } else if (route === '/api/club/scorecards/entries') {
+        const url = new URL(o.url);
+        const cid = url.searchParams.get('competitionId');
+        const tid = url.searchParams.get('teamProfileId');
+        const name = (url.searchParams.get('athleteName') || '').trim();
+        let entries = [];
+        if (cid === 'comp-A' && tid === 'team-A1') {
+          entries = [{ id: 'sc-1', event_name: '30秒单摇', group_name: 'U9', session_label: '第1场', team_name: 'A队', athlete_names: '张三', venue_number: '1' }];
+        } else if (cid === 'comp-B' && tid === 'team-B1') {
+          entries = [
+            { id: 'sc-2', event_name: '1分钟并脚跳', group_name: 'U12', session_label: '第2场', team_name: 'B一队', athlete_names: '李四', venue_number: '2' },
+            { id: 'sc-3', event_name: '花样跳绳', group_name: 'U12', session_label: '第2场', team_name: 'B一队', athlete_names: '李四', venue_number: '3' },
+          ];
+        }
+        if (name) entries = entries.filter((e) => e.athlete_names.includes(name));
+        reply({ import: { id: 'imp-' + cid, source_order_book_version: 1 }, entries: entries });
+      } else {
+        reply([]);
+      }
+    },
+  };
+  globalThis.wx = wx;
+  return { reqs, store, wx, app };
+}
+
+function loadModule(relPath) {
+  const full = path.join(MP, relPath);
+  const Module = requireFromHere('module');
+  const m = new Module(full);
+  m.filename = full;
+  m.paths = Module._nodeModulePaths(path.dirname(full));
+  m.require = (id) => {
+    if (id.startsWith('.') || id.startsWith('/')) {
+      const resolved = id.startsWith('/') ? path.join(MP, id.slice(1)) : path.resolve(path.dirname(full), id);
+      const target = resolved.endsWith('.js') ? resolved : resolved + '.js';
+      return loadModule(path.relative(MP, target));
+    }
+    return requireFromHere(id);
+  };
+  m._compile(readFileSync(full, 'utf8'), full);
+  return m.exports;
+}
+
+function loadPage(relPath) {
+  let def = null;
+  globalThis.Page = (d) => { def = d; };
+  loadModule(relPath);
+  const page = Object.assign({}, def);
+  page.data = Object.assign({}, def.data);
+  page.setData = function (patch, cb) {
+    Object.keys(patch).forEach((key) => {
+      const match = key.match(/^([^[]+)\[(\d+)\]\.(.+)$/);
+      if (match) {
+        const arr = this.data[match[1]].slice();
+        const item = Object.assign({}, arr[Number(match[2])]);
+        const parts = match[3].split('.');
+        let cursor = item;
+        for (let i = 0; i < parts.length - 1; i += 1) cursor = cursor[parts[i]];
+        cursor[parts[parts.length - 1]] = patch[key];
+        arr[Number(match[2])] = item;
+        this.data[match[1]] = arr;
+      } else {
+        this.data[key] = patch[key];
+      }
+    });
+    if (typeof cb === 'function') cb();
+  };
+  return page;
+}
+
+console.log('已报名赛事直接展示:');
+
+await test('两页已移除赛事选择器，「我的」入口按已报名数量显隐', () => {
+  assert.doesNotMatch(read('pages/myregs/myregs.wxml'), /onCompetitionChange|请选择赛事|当前赛事/);
+  assert.doesNotMatch(read('pages/scorecards/scorecards.wxml'), /onCompetitionChange|请选择赛事|当前赛事/);
+  assert.match(read('pages/profile/profile.wxml'), /wx:if="\{\{registeredCount > 0\}\}"/);
+});
+
+await test('已报名作用域只返回本账号有报名的赛事与对应已报名队伍', async () => {
+  makeEnv();
+  const util = loadModule('utils/registeredCompetitions.js');
+  const res = await util.loadRegisteredScope();
+  assert.equal(res.error, null);
+  assert.deepEqual(res.data.competitions.map((c) => c.id), ['comp-B', 'comp-A'].sort());
+  assert.deepEqual(res.data.teamIdsByComp['comp-A'], ['team-A1']);
+  assert.deepEqual(res.data.teamIdsByComp['comp-B'].sort(), ['team-B1', 'team-B2']);
+});
+
+await test('「我的」页根据已报名赛事数量控制入口显示', async () => {
+  makeEnv();
+  const profile = loadPage('pages/profile/profile.js');
+  await profile.loadData();
+  assert.equal(profile.data.registeredCount, 2);
+
+  makeEnv({ hasRegistrations: false });
+  const empty = loadPage('pages/profile/profile.js');
+  await empty.loadData();
+  assert.equal(empty.data.registeredCount, 0);
+});
+
+await test('「我的报名」直接展示两个已报名赛事分组，无需先选赛事', async () => {
+  makeEnv();
+  const page = loadPage('pages/myregs/myregs.js');
+  await page.onShow();
+  assert.equal(page.data.loading, false);
+  assert.equal(page.data.sections.length, 2);
+  const names = page.data.sections.map((s) => s.comp.name).sort();
+  assert.deepEqual(names, ['已报名赛事A', '已报名赛事B']);
+  const b = page.data.sections.find((s) => s.comp.id === 'comp-B');
+  assert.equal(b.registrations.length, 2, '应包含该赛事下本账号两个队伍的报名');
+  assert.equal(b.eventGroups.length, 1);
+  assert.equal(b.canCancelAll, true);
+  assert.equal(b.teams.length, 2);
+});
+
+await test('无已报名赛事时「我的报名」为空且不报错', async () => {
+  makeEnv({ hasRegistrations: false });
+  const page = loadPage('pages/myregs/myregs.js');
+  await page.onShow();
+  assert.equal(page.data.loading, false);
+  assert.equal(page.data.error, '');
+  assert.deepEqual(page.data.sections, []);
+});
+
+await test('「我的报名」修改弹层按报名所属赛事和队伍加载运动员', async () => {
+  const env = makeEnv();
+  const page = loadPage('pages/myregs/myregs.js');
+  await page.onShow();
+  await page.onOpenEdit({ currentTarget: { dataset: { id: 'reg-3' } } });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(page.data.editOpen, true);
+  assert.equal(page.data.editTarget.id, 'reg-3');
+  assert.equal(page.data.editSectionIndex, 1);
+  const athleteReq = env.reqs.find((r) => r.url.indexOf('/api/data/athletes/query') >= 0);
+  assert.ok(athleteReq, '应加载运动员列表');
+  const teamFilter = (athleteReq.data.filters || []).find((f) => f.column === 'team_profile_id');
+  assert.equal(teamFilter.value, 'team-B2');
+});
+
+await test('「计分表」直接展示两个已报名赛事并仅保留计数赛项目', async () => {
+  makeEnv();
+  const page = loadPage('pages/scorecards/scorecards.js');
+  await page.onShow();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(page.data.loading, false);
+  assert.equal(page.data.sections.length, 2);
+  const a = page.data.sections.find((s) => s.comp.id === 'comp-A');
+  const b = page.data.sections.find((s) => s.comp.id === 'comp-B');
+  assert.equal(a.displayEntries.length, 1);
+  assert.equal(b.displayEntries.length, 1, '表演赛应被过滤，仅保留计数赛');
+  assert.equal(b.displayEntries[0].eventName, '1分钟并脚跳');
+  assert.equal(a.teamId, 'team-A1');
+});
+
+await test('「计分表」切换某赛事队伍只刷新该赛事，选择状态各赛事独立', async () => {
+  const env = makeEnv();
+  const page = loadPage('pages/scorecards/scorecards.js');
+  await page.onShow();
+  await new Promise((r) => setTimeout(r, 0));
+  await page.onToggleEntry({ currentTarget: { dataset: { sectionIndex: 0, id: 'sc-1' } } });
+  assert.equal(page.data.sections[0].selectedCount, 1);
+  assert.equal(page.data.sections[1].selectedCount, 0);
+
+  await page.onTeamChange({ currentTarget: { dataset: { sectionIndex: 1 } }, detail: { value: 1 } });
+  await new Promise((r) => setTimeout(r, 0));
+  const entryReqs = env.reqs.filter((r) => r.url.indexOf('/api/club/scorecards/entries') >= 0);
+  const last = new URL(entryReqs[entryReqs.length - 1].url);
+  assert.equal(last.searchParams.get('competitionId'), 'comp-B');
+  assert.equal(last.searchParams.get('teamProfileId'), 'team-B2');
+  assert.equal(page.data.sections[0].selectedCount, 1, '其他赛事的选择不应被清空');
+});
+
+await test('「计分表」预览与导出 PDF 使用对应赛事和队伍参数', async () => {
+  const env = makeEnv();
+  const page = loadPage('pages/scorecards/scorecards.js');
+  await page.onShow();
+  await new Promise((r) => setTimeout(r, 0));
+  await page.onPreview({ currentTarget: { dataset: { sectionIndex: 0 } } });
+  assert.equal(page.data.previewOpen, true);
+  assert.match(page.data.previewText, /30秒单摇/);
+  assert.deepEqual(page.data.previewSection, { index: 0 });
+  await page.onExportPdf();
+  await new Promise((r) => setTimeout(r, 0));
+  const pdfReq = env.reqs.find((r) => r.url.indexOf('/club/scorecards/export-pdf') >= 0);
+  assert.ok(pdfReq, '应发起 PDF 导出请求');
+  assert.match(pdfReq.url, /competitionId=comp-A/);
+  assert.match(pdfReq.url, /teamProfileId=team-A1/);
+  assert.match(pdfReq.url, /ids=sc-1/);
+});
+
+await test('无已报名赛事时「计分表」为空', async () => {
+  makeEnv({ hasRegistrations: false });
+  const page = loadPage('pages/scorecards/scorecards.js');
+  await page.onShow();
+  assert.equal(page.data.loading, false);
+  assert.deepEqual(page.data.sections, []);
+});
+
+console.log(`\n结果：${passed} 通过 / ${failed} 失败`);
+process.exit(failed ? 1 : 0);

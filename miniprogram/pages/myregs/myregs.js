@@ -1,11 +1,11 @@
 /**
- * 我的报名 —— 对齐 Web 端 src/sections/club/ClubMyRegistrations.tsx
+ * 我的报名 —— 直接展示本账号所有已报名赛事的报名记录，无需先选择赛事。
  * 双视图：按项目 / 按运动员；待审核支持修改运动员与教练、单条撤销；未通过支持重新提交。
  */
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 const reg = require('../../utils/registration.js');
-const competitionStatus = require('../../utils/competitionStatus.js');
+const registered = require('../../utils/registeredCompetitions.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
 const xlsx = require('../../utils/xlsx.js');
@@ -33,24 +33,12 @@ Page({
   data: {
     loading: true,
     error: '',
-    competitions: [],
-    compIndex: -1,
-    competition: null,
-    teamProfile: null,
-    teams: [],
-    teamIndex: 0,
-    registrations: [],
-    eventGroups: [],
-    athleteGroups: [],
-    totalAthletes: 0,
+    /** 按已报名赛事分组：[{ comp, teams, registrations, eventGroups, athleteGroups, ... }] */
+    sections: [],
     viewMode: 'event',
-    /** 是否处于自助修改窗口（含管理员解锁） */
-    selfEditOpen: false,
-    selfEditDeadline: '',
-    canCancelAll: false,
-    events: [],
     /** 修改弹层 */
     editOpen: false,
+    editSectionIndex: -1,
     editTarget: null,
     editAthletes: [],
     editCoaches: [],
@@ -66,130 +54,79 @@ Page({
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    this.loadCompetitions();
+    return this.loadCompetitions();
   },
 
   onPullDownRefresh: function () {
     this.loadCompetitions().then(() => wx.stopPullDownRefresh());
   },
 
-  /** 进入页面先加载赛事列表，选定赛事后才读取报名数据 */
+  /** 直接按本账号已报名赛事分组加载，不再要求先选择赛事 */
   loadCompetitions: function () {
     this.setData({ loading: true, error: '' });
-    return data.listCompetitions().then((res) => {
-      if (res.error) {
-        this.setData({ loading: false, error: res.error.message || '赛事列表加载失败' });
+    return registered.loadRegisteredScope().then((scope) => {
+      if (scope.error) {
+        this.setData({ loading: false, error: scope.error.message || '报名信息加载失败' });
         return;
       }
-      const competitions = res.data || [];
-      const prevId = this.data.competition && this.data.competition.id;
-      let idx = prevId ? competitions.findIndex((c) => c.id === prevId) : -1;
-      // 默认选中当前正在报名的赛事，没有则保留未选状态让用户自己选
-      if (idx < 0) {
-        const open = competitions.find((c) => competitionStatus.getDisplayStatus(c) === 'open');
-        idx = open ? competitions.indexOf(open) : -1;
-      }
-      this.setData({ competitions: competitions, compIndex: idx });
-      if (idx >= 0) {
-        this.setData({ competition: competitions[idx] });
-        return this.loadData();
-      }
-      this.setData({ loading: false });
-    });
-  },
-
-  /** 下拉框切换赛事 */
-  onCompetitionChange: function (e) {
-    const idx = Number(e.detail.value);
-    const comp = this.data.competitions[idx];
-    if (!comp) return;
-    store.setCompetition(comp);
-    this.setData({ compIndex: idx, competition: comp, teamProfile: null, teams: [] });
-    this.loadData();
-  },
-
-  loadData: function () {
-    const app = getApp();
-    const comp = this.data.competition;
-    if (!comp) {
-      this.setData({ loading: false });
-      return Promise.resolve();
-    }
-    this.setData({ loading: true, error: '', competition: comp });
-
-    const clubId = (app.globalData.club || {}).id;
-    return data.listTeamProfiles(clubId, comp.id).then((teamRes) => {
-      if (teamRes.error) {
-        this.setData({ loading: false, error: teamRes.error.message || '队伍加载失败' });
+      const comps = scope.data.competitions;
+      if (!comps.length) {
+        this.setData({ loading: false, sections: [] });
         return;
       }
-      const teams = teamRes.data || [];
-      const currentTeam = app.globalData.teamProfile || this.data.teamProfile;
-      const activeTeam = (currentTeam && teams.find((t) => t.id === currentTeam.id)) || teams[0] || null;
-      if (activeTeam) store.setTeam(activeTeam);
-      this.setData({
-        teams: teams,
-        teamProfile: activeTeam,
-        teamIndex: Math.max(0, teams.findIndex((t) => t.id === (activeTeam && activeTeam.id))),
-      });
-      if (!activeTeam) {
-        this.setData({
-          loading: false,
-          registrations: [],
-          eventGroups: [],
-          athleteGroups: [],
-          totalAthletes: 0,
-          editAthletes: [],
-          editCoaches: [],
-        });
-        return;
-      }
-
-      const teamId = activeTeam.id;
-      return Promise.all([
-        data.listRegistrations(clubId, comp.id, teamId),
-        reg.getEditState(comp.id, teamId),
-        data.listEvents(comp.id),
-        data.listAthletes(clubId, comp.id, teamId),
-        data.listCoaches(clubId, comp.id, teamId),
-      ]).then((res) => {
-        const registrations = (res[0].data || []).map((r) => {
-          const meta = STATUS_META[r.status] || { label: r.status || '未知', cls: 'badge-muted' };
-          const athletes = r.athletes || [];
+      const club = getApp().globalData.club || api.getStoredUser() || {};
+      const clubId = club.id;
+      return Promise.all(comps.map((comp) => {
+        const registeredTeams = scope.data.teamIdsByComp[comp.id] || [];
+        return Promise.all([
+          data.listRegistrations(clubId, comp.id),
+          data.listTeamProfiles(clubId, comp.id),
+          reg.getEditState(comp.id),
+        ]).then((res) => {
+          if (res[0].error) throw new Error(res[0].error.message || '报名记录加载失败');
+          const registrations = (res[0].data || []).map((r) => {
+            const meta = STATUS_META[r.status] || { label: r.status || '未知', cls: 'badge-muted' };
+            const athletes = r.athletes || [];
+            return {
+              id: r.id,
+              eventId: r.event_id || '',
+              eventName: r.event_name || '',
+              groupName: r.group_name || '',
+              status: r.status || '',
+              statusLabel: meta.label,
+              statusCls: meta.cls,
+              athletes: athletes,
+              athleteNames: athletes.map((a) => a.name).filter(Boolean),
+              coachId: r.coach_id || '',
+              coachName: r.coach_name || '',
+              rejectReason: r.reject_reason || '',
+              startOrder: r.start_order || '',
+              bibNumber: r.bib_number || '',
+              createdAt: r.created_at || '',
+              teamProfileId: r.team_profile_id || '',
+            };
+          });
+          const teams = res[1].error
+            ? []
+            : (res[1].data || []).filter((t) => registeredTeams.indexOf(t.id) >= 0);
+          const editState = res[2].data || {};
           return {
-            id: r.id,
-            eventId: r.event_id || '',
-            eventName: r.event_name || '',
-            groupName: r.group_name || '',
-            status: r.status || '',
-            statusLabel: meta.label,
-            statusCls: meta.cls,
-            athletes: athletes,
-            athleteNames: athletes.map((a) => a.name).filter(Boolean),
-            coachId: r.coach_id || '',
-            coachName: r.coach_name || '',
-            rejectReason: r.reject_reason || '',
-            startOrder: r.start_order || '',
-            bibNumber: r.bib_number || '',
-            createdAt: r.created_at || '',
+            comp: { id: comp.id, name: comp.name || '' },
+            teams: teams,
+            registrations: registrations,
+            eventGroups: this.buildEventGroups(registrations),
+            athleteGroups: this.buildAthleteGroups(registrations),
+            totalAthletes: registrations.reduce((sum, r) => sum + r.athleteNames.length, 0),
+            selfEditOpen: !!editState.selfEditOpen,
+            selfEditDeadline: editState.selfEditDeadline || '',
+            canCancelAll: !!(editState.selfEditOpen || editState.unlocked),
           };
         });
-
-        const editState = res[1].data || {};
-        this.setData({
-          loading: false,
-          registrations: registrations,
-          eventGroups: this.buildEventGroups(registrations),
-          athleteGroups: this.buildAthleteGroups(registrations),
-          totalAthletes: registrations.reduce((sum, r) => sum + r.athleteNames.length, 0),
-          selfEditOpen: !!editState.selfEditOpen,
-          selfEditDeadline: editState.selfEditDeadline || '',
-          canCancelAll: !!(editState.selfEditOpen || editState.unlocked),
-          events: res[2].data || [],
-          editAthletes: res[3].data || [],
-          editCoaches: res[4].data || [],
-        });
+      })).then((sections) => {
+        this.setData({ loading: false, sections: sections });
       });
+    }).catch((err) => {
+      this.setData({ loading: false, error: (err && err.message) || '报名信息加载失败' });
     });
   },
 
@@ -232,37 +169,30 @@ Page({
       .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
   },
 
-  /** 顶部队伍切换：同步全局状态并重新加载报名清单 */
-  onSwitchTeam: function (e) {
-    const idx = Number(e.detail.value);
-    const team = this.data.teams[idx];
-    if (!team) return;
-    store.setTeam(team);
-    this.setData({ teamProfile: team, teamIndex: idx }, () => this.loadData());
-  },
-
   onViewChange: function (e) {
     this.setData({ viewMode: e.currentTarget.dataset.mode });
   },
 
-  /** 取消本队全部报名 */
-  onCancelAll: function () {
-    const comp = this.data.competition;
-    const team = this.data.teamProfile;
+  /** 取消指定队伍在该赛事下的全部报名 */
+  onCancelAll: function (e) {
+    const idx = Number(e.currentTarget.dataset.sectionIndex);
+    const section = this.data.sections[idx];
+    const teamId = e.currentTarget.dataset.teamId || (section.teams[0] && section.teams[0].id);
+    if (!section || !teamId) return;
     wx.showModal({
       title: '取消全部报名',
-      content: '将取消本队在当前赛事下的全部报名项目。取消后可重新填报，确定继续吗？',
+      content: '将取消「' + section.comp.name + '」中本队全部报名项目。取消后可重新填报，确定继续吗？',
       confirmText: '确定取消',
       confirmColor: '#dc2626',
       success: (res) => {
         if (!res.confirm) return;
-        reg.cancelAll(comp.id, team && team.id).then((r) => {
+        reg.cancelAll(section.comp.id, teamId).then((r) => {
           if (r.error) {
             showError('取消失败', r.error);
             return;
           }
           wx.showToast({ title: '已取消 ' + (r.data.deleted || 0) + ' 项', icon: 'success' });
-          this.loadData();
+          this.loadCompetitions();
         });
       },
       fail: () => wx.showToast({ title: '确认窗口未能显示，请重试', icon: 'none' }),
@@ -285,7 +215,7 @@ Page({
             return;
           }
           wx.showToast({ title: '已撤销', icon: 'success' });
-          this.loadData();
+          this.loadCompetitions();
         });
       },
     });
@@ -300,36 +230,44 @@ Page({
         return;
       }
       wx.showToast({ title: '已重新提交', icon: 'success' });
-      this.loadData();
+      this.loadCompetitions();
     });
   },
 
-  /** 打开待审核报名的修改弹层 */
+  /** 打开待审核报名的修改弹层（按需加载该报名所属队伍的运动员/教练） */
   onOpenEdit: function (e) {
     const id = e.currentTarget.dataset.id;
-    const target = this.data.registrations.find((r) => r.id === id);
+    let sIdx = -1;
+    let target = null;
+    (this.data.sections || []).forEach((sec, i) => {
+      const found = sec.registrations.find((r) => r.id === id);
+      if (found) { sIdx = i; target = found; }
+    });
     if (!target) return;
-    const ev = this.data.events.find((x) => x.id === target.eventId);
-    const ids = target.athletes.map(athleteIdOf).filter(Boolean);
-    this.setData({
-      editOpen: true,
-      editTarget: target,
-      editAthleteIds: ids,
-      editCoachId: target.coachId || '_none_',
-      editMaxAthletes: Number(ev && ev.max_athletes) || 1,
-    }, () => this.syncEditAthleteSelected());
-  },
-
-  /** 同步编辑弹层运动员的 selected 字段（WXML 不能调用 indexOf） */
-  syncEditAthleteSelected: function () {
-    const selected = {};
-    (this.data.editAthleteIds || []).forEach((id) => { selected[id] = true; });
-    const list = (this.data.editAthletes || []).map((a) => ({ ...a, selected: !!selected[a.id] }));
-    this.setData({ editAthletes: list });
-  },
-
-  onCloseEdit: function () {
-    this.setData({ editOpen: false, editTarget: null });
+    const section = this.data.sections[sIdx];
+    const app = getApp();
+    const club = app.globalData.club || api.getStoredUser() || {};
+    const teamId = target.teamProfileId || (section.teams[0] && section.teams[0].id) || '';
+    Promise.all([
+      data.listEvents(section.comp.id),
+      data.listAthletes(club.id, section.comp.id, teamId),
+      data.listCoaches(club.id, section.comp.id, teamId),
+    ]).then((res) => {
+      const ev = (res[0].data || []).find((x) => x.id === target.eventId);
+      const ids = target.athletes.map(athleteIdOf).filter(Boolean);
+      const selected = {};
+      ids.forEach((aid) => { selected[aid] = true; });
+      this.setData({
+        editOpen: true,
+        editSectionIndex: sIdx,
+        editTarget: target,
+        editAthleteIds: ids,
+        editCoachId: target.coachId || '_none_',
+        editMaxAthletes: Number(ev && ev.max_athletes) || 1,
+        editAthletes: (res[1].data || []).map((a) => ({ ...a, selected: !!selected[a.id] })),
+        editCoaches: res[2].data || [],
+      });
+    });
   },
 
   onToggleEditAthlete: function (e) {
@@ -348,8 +286,20 @@ Page({
     this.setData({ editAthleteIds: list }, () => this.syncEditAthleteSelected());
   },
 
+  /** 同步编辑弹层运动员的 selected 字段（WXML 不能调用 indexOf） */
+  syncEditAthleteSelected: function () {
+    const selected = {};
+    (this.data.editAthleteIds || []).forEach((id) => { selected[id] = true; });
+    const list = (this.data.editAthletes || []).map((a) => ({ ...a, selected: !!selected[a.id] }));
+    this.setData({ editAthletes: list });
+  },
+
   onSelectCoach: function (e) {
     this.setData({ editCoachId: e.currentTarget.dataset.id || '_none_' });
+  },
+
+  onCloseEdit: function () {
+    this.setData({ editOpen: false, editTarget: null, editSectionIndex: -1 });
   },
 
   onSaveEdit: function () {
@@ -371,15 +321,17 @@ Page({
       }
       this.setData({ editOpen: false, editTarget: null });
       wx.showToast({ title: '修改已保存', icon: 'success' });
-      this.loadData();
+      this.loadCompetitions();
     });
   },
 
   /** 直接生成标准 .xlsx 并调用微信文档查看器打开 */
-  onExport: function () {
-    const rows = this.data.registrations;
+  onExport: function (e) {
     if (this.data.exporting) return;
-    if (!rows.length) {
+    const idx = Number(e.currentTarget.dataset.sectionIndex);
+    const section = this.data.sections[idx];
+    const rows = section && section.registrations;
+    if (!rows || !rows.length) {
       wx.showToast({ title: '暂无报名记录可导出', icon: 'none' });
       return;
     }
@@ -392,7 +344,7 @@ Page({
       + '-' + pad(now.getHours()) + pad(now.getMinutes());
     const club = getApp().globalData.club || api.getStoredUser() || {};
     const clubName = club.username || club.club_name || club.clubName || '参赛单位';
-    const competitionName = (this.data.competition && this.data.competition.name) || '赛事';
+    const competitionName = section.comp.name || '赛事';
     const safeName = (value) => String(value || '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60);
     const fileName = safeName(clubName + '_' + competitionName + '_报名表_' + stamp) + '.xlsx';
     const filePath = wx.env.USER_DATA_PATH + '/' + fileName;
@@ -433,7 +385,10 @@ Page({
     }
   },
 
-  onGoRegister: function () {
+  onGoRegister: function (e) {
+    const idx = Number(e.currentTarget.dataset.sectionIndex);
+    const section = this.data.sections[idx];
+    if (section && section.comp) store.setCompetition(section.comp);
     wx.navigateTo({ url: '/pages/register/register' });
   },
 

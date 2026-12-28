@@ -26,12 +26,12 @@
         <view class="pf-menu-name">队伍与人员</view>
         <view class="pf-menu-arrow">›</view>
       </view>
-      <view class="pf-menu-item" bindtap="onGoMyRegs" hover-class="pf-menu-item-active">
+      <view wx:if="{{registeredCount > 0}}" class="pf-menu-item" bindtap="onGoMyRegs" hover-class="pf-menu-item-active">
         <image class="pf-menu-icon" src="/assets/icons/ic-signup.png" mode="aspectFit" />
         <view class="pf-menu-name">我的报名</view>
         <view class="pf-menu-arrow">›</view>
       </view>
-      <view class="pf-menu-item" bindtap="onGoScorecards" hover-class="pf-menu-item-active">
+      <view wx:if="{{registeredCount > 0}}" class="pf-menu-item" bindtap="onGoScorecards" hover-class="pf-menu-item-active">
         <image class="pf-menu-icon" src="/assets/icons/ic-scorecard.png" mode="aspectFit" />
         <view class="pf-menu-name">计分表导出</view>
         <view class="pf-menu-arrow">›</view>

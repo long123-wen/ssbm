@@ -1,17 +1,6 @@
-<!-- 我的报名 —— 按项目 / 按运动员双视图 -->
+<!-- 我的报名 —— 直接按本账号已报名赛事分组展示 -->
 <view class="page myregs-page {{themeClass}}">
   <page-header title="我的报名" subtitle="查看已提交项目、审核状态与参赛名单" iconSrc="/assets/icons/ic-signup.png" />
-
-  <picker class="context-picker" mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
-    <view class="context-card comp-context">
-      <view class="icon-tile icon-brand"><image class="icon-tile-img" src="/assets/icons/ic-signup.png" mode="aspectFit" /></view>
-      <view class="context-main">
-        <view class="context-label">当前赛事</view>
-        <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
-      </view>
-      <view class="context-chevron">⌄</view>
-    </view>
-  </picker>
 
   <view wx:if="{{loading}}" class="myregs-skeletons">
     <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">
@@ -34,56 +23,43 @@
     <view class="retry-link" bindtap="loadCompetitions">重新加载</view>
   </view>
 
-  <view wx:elif="{{compIndex < 0}}" class="surface">
-    <empty-state icon="赛" iconSrc="/assets/icons/ic-signup.png" title="请先选择赛事" desc="选择赛事后查看该赛事下的报名记录与审核状态" />
-  </view>
-
-  <block wx:else>
-    <view wx:if="{{teams.length === 0}}" class="surface">
-      <empty-state iconSrc="/assets/icons/ic-signup.png" iconSrc="/assets/icons/ic-team.png" title="当前赛事还没有队伍" desc="请先创建参赛队伍并上传运动员、教练员和领队信息">
-        <button class="btn btn-primary mt-24" bindtap="onGoTeam">去队伍管理</button>
-      </empty-state>
-    </view>
-
-    <block wx:else>
-      <view class="card team-pick-card">
-        <view class="team-pick-main">
-          <view class="icon-tile icon-tile-sm icon-green"><image class="icon-tile-img" src="/assets/icons/ic-team.png" mode="aspectFit" /></view>
-          <view class="team-pick-info">
-            <view class="context-label">当前队伍</view>
-            <view class="team-pick-name">{{teamProfile ? teamProfile.team_name : '请选择队伍'}}</view>
+  <block wx:elif="{{sections.length}}">
+    <view class="myregs-section" wx:for="{{sections}}" wx:key="comp.id" wx:for-item="sec" wx:for-index="sIdx">
+      <view class="card myregs-comp-card">
+        <view class="myregs-comp-main">
+          <view class="icon-tile icon-brand"><image class="icon-tile-img" src="/assets/icons/ic-signup.png" mode="aspectFit" /></view>
+          <view class="context-main">
+            <view class="context-label">已报名赛事</view>
+            <view class="context-value">{{sec.comp.name}}</view>
           </view>
         </view>
-        <picker mode="selector" range="{{teams}}" range-key="team_name" value="{{teamIndex}}" bindchange="onSwitchTeam">
-          <view class="team-pick-button">切换 ⌄</view>
-        </picker>
+        <button class="btn btn-outline btn-sm" data-section-index="{{sIdx}}" bindtap="onExport" disabled="{{exporting}}">{{exporting ? '生成中...' : '导出 Excel'}}</button>
       </view>
 
       <view class="card overview-card">
         <view class="card-header">
           <view>
             <view class="card-title">报名概览</view>
-            <view class="card-sub overview-sub">当前队伍在本赛事下的提交情况</view>
+            <view class="card-sub overview-sub">本账号在本赛事下的提交情况</view>
           </view>
-          <button class="btn btn-outline btn-sm" bindtap="onExport" disabled="{{exporting}}">{{exporting ? '生成中...' : '导出 Excel'}}</button>
         </view>
         <view class="summary-grid summary-two">
           <view class="summary-card summary-blue">
             <image class="summary-icon summary-icon-img" src="/assets/icons/ic-signup.png" mode="aspectFit" />
-            <view class="summary-num">{{registrations.length}}</view>
+            <view class="summary-num">{{sec.registrations.length}}</view>
             <view class="summary-label">报名项目</view>
           </view>
           <view class="summary-card summary-green">
             <image class="summary-icon summary-icon-img" src="/assets/icons/ic-team.png" mode="aspectFit" />
-            <view class="summary-num">{{totalAthletes}}</view>
+            <view class="summary-num">{{sec.totalAthletes}}</view>
             <view class="summary-label">参赛人次</view>
           </view>
         </view>
       </view>
 
-      <view wx:if="{{selfEditOpen}}" class="notice notice-success self-edit-notice">
-        <text class="grow">自助修改窗口已开放{{selfEditDeadline ? '（截止 ' + selfEditDeadline + '）' : ''}}</text>
-        <text class="notice-action" bindtap="onGoRegister">去调整</text>
+      <view wx:if="{{sec.selfEditOpen}}" class="notice notice-success self-edit-notice">
+        <text class="grow">自助修改窗口已开放{{sec.selfEditDeadline ? '（截止 ' + sec.selfEditDeadline + '）' : ''}}</text>
+        <text class="notice-action" data-section-index="{{sIdx}}" bindtap="onGoRegister">去调整</text>
       </view>
 
       <view class="segment view-tabs">
@@ -91,10 +67,8 @@
         <view class="segment-item {{viewMode === 'athlete' ? 'segment-item-active' : ''}}" data-mode="athlete" bindtap="onViewChange">按运动员查看</view>
       </view>
 
-      <empty-state wx:if="{{registrations.length === 0}}" icon="单" iconSrc="/assets/icons/ic-signup.png" title="暂无报名记录" desc="当前队伍还没有提交报名项目，请前往「赛事」选择对应赛事，在赛事详情页点击「立即报名」填报"></empty-state>
-
-      <view wx:elif="{{viewMode === 'event'}}" class="view-panel">
-        <view class="card event-card" wx:for="{{eventGroups}}" wx:key="eventId" wx:for-item="eg">
+      <block wx:if="{{viewMode === 'event'}}">
+        <view class="card event-card" wx:for="{{sec.eventGroups}}" wx:key="eventId" wx:for-item="eg">
           <view class="event-head">
             <image class="event-icon event-icon-img" src="/assets/icons/ic-signup.png" mode="aspectFit" />
             <view class="event-head-main">
@@ -131,10 +105,10 @@
             </view>
           </view>
         </view>
-      </view>
+      </block>
 
-      <view wx:else class="view-panel">
-        <view class="card athlete-card" wx:for="{{athleteGroups}}" wx:key="athleteId" wx:for-item="ag">
+      <block wx:else>
+        <view class="card athlete-card" wx:for="{{sec.athleteGroups}}" wx:key="athleteId" wx:for-item="ag">
           <view class="athlete-head">
             <view class="athlete-avatar">{{ag.name[0]}}</view>
             <view class="athlete-main">
@@ -152,19 +126,29 @@
             <text class="badge {{en.statusCls}}">{{en.statusLabel}}</text>
           </view>
         </view>
-      </view>
+      </block>
 
-      <view class="card bulk-card" wx:if="{{registrations.length > 0}}">
+      <block wx:if="{{sec.canCancelAll}}">
+        <view class="card bulk-card" wx:for="{{sec.teams}}" wx:key="id" wx:for-item="tm">
+          <image class="bulk-icon bulk-icon-img" src="/assets/icons/ic-undo.png" mode="aspectFit" />
+          <view class="bulk-main">
+            <view class="bulk-title">取消「{{tm.team_name}}」全部报名</view>
+            <view class="bulk-desc">取消后保留原项目为草稿，可重新填报；请谨慎操作。</view>
+          </view>
+          <button class="btn btn-danger btn-sm" data-section-index="{{sIdx}}" data-team-id="{{tm.id}}" bindtap="onCancelAll">取消全部</button>
+        </view>
+      </block>
+      <view wx:elif="{{sec.registrations.length > 0}}" class="card bulk-card">
         <image class="bulk-icon bulk-icon-img" src="/assets/icons/ic-undo.png" mode="aspectFit" />
         <view class="bulk-main">
           <view class="bulk-title">取消本队全部报名</view>
-          <view class="bulk-desc">{{canCancelAll ? '取消后保留原项目为草稿，可重新填报；请谨慎操作。' : '自助修改窗口已关闭，如需调整请联系管理员解锁。'}}</view>
+          <view class="bulk-desc">自助修改窗口已关闭，如需调整请联系管理员解锁。</view>
         </view>
-        <button wx:if="{{canCancelAll}}" class="btn btn-danger btn-sm" bindtap="onCancelAll">取消全部</button>
       </view>
 
-      <view class="page-footer"></view>
-    </block>
+      <view class="myregs-section-gap"></view>
+    </view>
+    <view class="page-footer"></view>
   </block>
 </view>
 

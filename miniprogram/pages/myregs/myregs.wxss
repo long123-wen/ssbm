@@ -411,3 +411,33 @@
   flex: 1;
   min-width: 0;
 }
+
+.myregs-section {
+  margin-bottom: 28rpx;
+}
+
+.myregs-comp-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 24rpx;
+}
+
+.myregs-comp-main {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.myregs-comp-main .context-value {
+  font-size: var(--wb-fs-base);
+  font-weight: 700;
+  white-space: normal;
+}
+
+.myregs-section-gap {
+  height: 8rpx;
+}

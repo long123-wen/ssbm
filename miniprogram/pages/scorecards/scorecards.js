@@ -1,13 +1,11 @@
 /**
- * 计分表自助生成 —— 对齐 Web 端 src/sections/club/ClubScorecards.tsx
+ * 计分表自助生成 —— 直接按本账号所有已报名赛事分组展示，无需先选择赛事。
  * 查询能力一致：按队伍 / 按运动员，仅显示计数赛项目，支持选择与导出清单。
- * 小程序不内嵌 PDF，提供文本预览与复制，方便转到电脑端打印。
  */
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
-const competitionStatus = require('../../utils/competitionStatus.js');
+const registered = require('../../utils/registeredCompetitions.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
-const store = require('../../utils/store.js');
 const errMsg = require('../../utils/errorMessages.js');
 
 function namesOf(value) {
@@ -27,25 +25,13 @@ Page({
   data: {
     loading: true,
     error: '',
-    competitions: [],
-    compIndex: -1,
-    competition: null,
-    teams: [],
-    teamId: '',
-    teamIndex: 0,
+    /** 按已报名赛事分组：[{ comp, teams, teamId, entries, displayEntries, selected, imported, ... }] */
+    sections: [],
     mode: 'team',
     athleteName: '',
-    allAthleteNames: [],
-    entries: [],
-    displayEntries: [],
-    selected: {},
-    selectedCount: 0,
-    allSelected: false,
-    imported: null,
-    eventsLoaded: false,
-    events: [],
     previewOpen: false,
     previewText: '',
+    previewSection: null,
     exporting: false,
   },
 
@@ -54,96 +40,90 @@ Page({
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    this.loadCompetitions();
+    return this.loadCompetitions();
   },
 
   onPullDownRefresh: function () {
     this.loadCompetitions().then(() => wx.stopPullDownRefresh());
   },
 
-  /** 进入页面先加载赛事列表，选定赛事后才读取计分表数据 */
+  /** 直接按本账号已报名赛事分组加载，不再要求先选择赛事 */
   loadCompetitions: function () {
     this.setData({ loading: true, error: '' });
-    return data.listCompetitions().then((res) => {
-      if (res.error) {
-        this.setData({ loading: false, error: res.error.message || '赛事列表加载失败' });
+    return registered.loadRegisteredScope().then((scope) => {
+      if (scope.error) {
+        this.setData({ loading: false, error: scope.error.message || '赛事加载失败' });
         return;
       }
-      const competitions = res.data || [];
-      const prevId = this.data.competition && this.data.competition.id;
-      let idx = prevId ? competitions.findIndex((c) => c.id === prevId) : -1;
-      if (idx < 0) {
-        const open = competitions.find((c) => competitionStatus.getDisplayStatus(c) === 'open');
-        idx = open ? competitions.indexOf(open) : -1;
-      }
-      this.setData({ competitions: competitions, compIndex: idx });
-      if (idx >= 0) {
-        this.setData({ competition: competitions[idx] });
-        return this.init();
-      }
-      this.setData({ loading: false, teams: [], entries: [], displayEntries: [] });
-    });
-  },
-
-  /** 下拉框切换赛事 */
-  onCompetitionChange: function (e) {
-    const idx = Number(e.detail.value);
-    const comp = this.data.competitions[idx];
-    if (!comp) return;
-    store.setCompetition(comp);
-    this.setData({ compIndex: idx, competition: comp, teams: [], teamId: '', entries: [], displayEntries: [] });
-    this.init();
-  },
-
-  init: function () {
-    const app = getApp();
-    const comp = this.data.competition;
-    if (!comp) {
-      this.setData({ loading: false });
-      return Promise.resolve();
-    }
-    this.setData({ loading: true, error: '', competition: comp });
-    const clubId = (app.globalData.club || {}).id;
-
-    return Promise.all([
-      data.listTeamProfiles(clubId, comp.id),
-      data.listEvents(comp.id),
-    ]).then((res) => {
-      if (res[0].error) {
-        this.setData({ loading: false, error: res[0].error.message || '队伍加载失败' });
+      const comps = scope.data.competitions;
+      if (!comps.length) {
+        this.setData({ loading: false, sections: [] });
         return;
       }
-      const teams = res[0].data || [];
-      let team = app.globalData.teamProfile;
-      if (!team || !teams.some((t) => t.id === team.id)) team = teams[0] || null;
-      app.setContext(undefined, team);
-      this.setData({
-        loading: false,
-        teams: teams,
-        teamId: team ? team.id : '',
-        teamIndex: Math.max(0, teams.findIndex((t) => t.id === (team && team.id))),
-        events: res[1].data || [],
-        eventsLoaded: !res[1].error,
+      const app = getApp();
+      const club = app.globalData.club || api.getStoredUser() || {};
+      const clubId = club.id;
+      const globalTeam = app.globalData.teamProfile;
+      return Promise.all(comps.map((comp) => {
+        const registeredTeams = scope.data.teamIdsByComp[comp.id] || [];
+        return Promise.all([
+          data.listTeamProfiles(clubId, comp.id),
+          data.listEvents(comp.id),
+        ]).then((res) => {
+          const teams = res[0].error
+            ? []
+            : (res[0].data || []).filter((t) => registeredTeams.indexOf(t.id) >= 0);
+          const preferred = teams.find((t) => globalTeam && t.id === globalTeam.id) || teams[0] || null;
+          return {
+            comp: { id: comp.id, name: comp.name || '' },
+            teams: teams,
+            teamId: preferred ? preferred.id : '',
+            teamIndex: Math.max(0, teams.findIndex((t) => t.id === (preferred && preferred.id))),
+            events: res[1].data || [],
+            eventsLoaded: !res[1].error,
+            entries: [],
+            displayEntries: [],
+            allAthleteNames: [],
+            selected: {},
+            selectedCount: 0,
+            allSelected: false,
+            imported: null,
+          };
+        });
+      })).then((sections) => {
+        this.setData({ loading: false, sections: sections });
+        return Promise.all(sections.map((_, idx) => this.loadSectionEntries(idx)));
       });
-      return this.loadEntries();
+    }).catch((err) => {
+      this.setData({ loading: false, error: (err && err.message) || '赛事加载失败' });
     });
   },
 
-  /** 查询计分表条目（服务端已按当前俱乐部 + 队伍隔离） */
-  loadEntries: function () {
-    const comp = this.data.competition;
-    if (!comp) return Promise.resolve();
-    const params = ['competitionId=' + encodeURIComponent(comp.id)];
-    if (this.data.teamId) params.push('teamProfileId=' + encodeURIComponent(this.data.teamId));
+  /** 切换查询方式 / 运动员姓名时，对所有已报名赛事重新查询条目 */
+  reloadEntries: function () {
+    return Promise.all((this.data.sections || []).map((_, idx) => this.loadSectionEntries(idx)));
+  },
+
+  /** 查询单个赛事当前队伍的计分表条目（服务端已按俱乐部 + 队伍隔离） */
+  loadSectionEntries: function (idx) {
+    const section = this.data.sections[idx];
+    if (!section || !section.teamId) return Promise.resolve();
+    const params = [
+      'competitionId=' + encodeURIComponent(section.comp.id),
+      'teamProfileId=' + encodeURIComponent(section.teamId),
+    ];
     if (this.data.mode === 'athlete' && this.data.athleteName.trim()) {
       params.push('athleteName=' + encodeURIComponent(this.data.athleteName.trim()));
     }
-    this.setData({ loading: true, error: '' });
-
+    const prefix = 'sections[' + idx + '].';
     return api.request('/club/scorecards/entries?' + params.join('&'), { method: 'GET' }).then((res) => {
-      this.setData({ loading: false });
       if (res.error) {
-        this.setData({ error: res.error.message || '读取计分表数据失败' });
+        this.setData({
+          [prefix + 'imported']: null,
+          [prefix + 'entries']: [],
+          [prefix + 'displayEntries']: [],
+          [prefix + 'allAthleteNames']: [],
+        });
         return;
       }
       const payload = res.data || {};
@@ -156,36 +136,29 @@ Page({
         athleteNames: namesOf(e.athlete_names),
         venueNumber: e.venue_number || '',
       }));
-      const imported = payload.import || null;
+      // 与 Web 端一致：只显示计数赛（速度类）项目，events 缺失时不过滤
+      const events = section.events || [];
+      const displayEntries = entries.filter((entry) => {
+        if (!events.length) return true;
+        const ev = events.find((x) => x.name === entry.eventName);
+        return !ev || ev.category === '计数赛';
+      });
+      const names = [];
+      displayEntries.forEach((entry) => {
+        entry.athleteNames.forEach((name) => {
+          if (names.indexOf(name) < 0) names.push(name);
+        });
+      });
+      names.sort((a, b) => String(a).localeCompare(String(b), 'zh-CN'));
       this.setData({
-        entries: entries,
-        imported: imported,
-        selected: {},
-        selectedCount: 0,
-        allSelected: false,
+        [prefix + 'entries']: entries,
+        [prefix + 'displayEntries']: displayEntries,
+        [prefix + 'allAthleteNames']: names,
+        [prefix + 'imported']: payload.import || null,
+        [prefix + 'selected']: {},
+        [prefix + 'selectedCount']: 0,
+        [prefix + 'allSelected']: false,
       });
-      this.applyCountingFilter();
-    });
-  },
-
-  /** 与 Web 端一致：只显示计数赛（速度类）项目，events 缺失时不过滤 */
-  applyCountingFilter: function () {
-    const events = this.data.events || [];
-    const displayEntries = this.data.entries.filter((entry) => {
-      if (!events.length) return true;
-      const ev = events.find((x) => x.name === entry.eventName);
-      return !ev || ev.category === '计数赛';
-    });
-    const names = [];
-    displayEntries.forEach((entry) => {
-      entry.athleteNames.forEach((name) => {
-        if (names.indexOf(name) < 0) names.push(name);
-      });
-    });
-    names.sort((a, b) => String(a).localeCompare(String(b), 'zh-CN'));
-    this.setData({
-      displayEntries: displayEntries,
-      allAthleteNames: names,
     });
   },
 
@@ -193,25 +166,7 @@ Page({
     this.setData({
       mode: e.currentTarget.dataset.mode,
       athleteName: '',
-      selected: {},
-      selectedCount: 0,
-    }, () => this.loadEntries());
-  },
-
-  onTeamChange: function (e) {
-    const idx = Number(e.detail.value);
-    const team = this.data.teams[idx];
-    if (!team) return;
-    getApp().setContext(undefined, team);
-    this.setData({ teamId: team.id, teamIndex: idx }, () => this.loadEntries());
-  },
-
-  /** 顶部队伍切换：同步全局状态并重新查询 */
-  onSwitchTeam: function (e) {
-    pageBehavior.methods.onSwitchTeam.call(this, e);
-    const idx = e.detail.value;
-    const team = this.data.teams[idx];
-    if (team) this.setData({ teamId: team.id, teamIndex: idx }, () => this.loadEntries());
+    }, () => this.reloadEntries());
   },
 
   onAthleteInput: function (e) {
@@ -219,46 +174,72 @@ Page({
   },
 
   onSearch: function () {
-    this.loadEntries();
+    this.reloadEntries();
   },
 
   onPickAthlete: function (e) {
-    const name = e.currentTarget.dataset.name;
-    this.setData({ athleteName: name }, () => this.loadEntries());
+    this.setData({ athleteName: e.currentTarget.dataset.name }, () => this.reloadEntries());
+  },
+
+  onTeamChange: function (e) {
+    const idx = Number(e.currentTarget.dataset.sectionIndex);
+    const section = this.data.sections[idx];
+    const teamIdx = Number(e.detail.value);
+    const team = section && section.teams[teamIdx];
+    if (!section || !team) return;
+    getApp().setContext(undefined, team);
+    this.setData({
+      ['sections[' + idx + '].teamId']: team.id,
+      ['sections[' + idx + '].teamIndex']: teamIdx,
+    }, () => this.loadSectionEntries(idx));
   },
 
   onToggleEntry: function (e) {
+    const idx = Number(e.currentTarget.dataset.sectionIndex);
     const id = e.currentTarget.dataset.id;
-    const selected = Object.assign({}, this.data.selected);
+    const section = this.data.sections[idx];
+    if (!section || !id) return;
+    const selected = Object.assign({}, section.selected);
     if (selected[id]) delete selected[id];
     else selected[id] = true;
     const count = Object.keys(selected).length;
+    const prefix = 'sections[' + idx + '].';
     this.setData({
-      selected: selected,
-      selectedCount: count,
-      allSelected: count > 0 && count === this.data.displayEntries.length,
+      [prefix + 'selected']: selected,
+      [prefix + 'selectedCount']: count,
+      [prefix + 'allSelected']: count > 0 && count === section.displayEntries.length,
     });
   },
 
-  onToggleAll: function () {
-    if (this.data.allSelected) {
-      this.setData({ selected: {}, selectedCount: 0, allSelected: false });
+  onToggleAll: function (e) {
+    const idx = Number(e.currentTarget.dataset.sectionIndex);
+    const section = this.data.sections[idx];
+    if (!section) return;
+    const prefix = 'sections[' + idx + '].';
+    if (section.allSelected) {
+      this.setData({ [prefix + 'selected']: {}, [prefix + 'selectedCount']: 0, [prefix + 'allSelected']: false });
       return;
     }
     const selected = {};
-    this.data.displayEntries.forEach((entry) => { selected[entry.id] = true; });
-    this.setData({ selected: selected, selectedCount: this.data.displayEntries.length, allSelected: true });
+    section.displayEntries.forEach((entry) => { selected[entry.id] = true; });
+    this.setData({
+      [prefix + 'selected']: selected,
+      [prefix + 'selectedCount']: section.displayEntries.length,
+      [prefix + 'allSelected']: true,
+    });
   },
 
-  onClearSelected: function () {
-    this.setData({ selected: {}, selectedCount: 0, allSelected: false });
+  onClearSelected: function (e) {
+    const idx = Number(e.currentTarget.dataset.sectionIndex);
+    const prefix = 'sections[' + idx + '].';
+    this.setData({ [prefix + 'selected']: {}, [prefix + 'selectedCount']: 0, [prefix + 'allSelected']: false });
   },
 
-  /** 选中的条目；未选时按全量预览，与 Web 端预览按钮行为一致 */
-  rowsForExport: function () {
-    const selected = this.data.selected;
-    const rows = this.data.displayEntries.filter((e) => selected[e.id]);
-    return rows.length ? rows : this.data.displayEntries;
+  /** 选中的条目；未选时按该赛事全量预览 */
+  rowsForExport: function (section) {
+    const selected = section.selected || {};
+    const rows = section.displayEntries.filter((e) => selected[e.id]);
+    return rows.length ? rows : section.displayEntries;
   },
 
   buildText: function (rows) {
@@ -273,17 +254,20 @@ Page({
     return lines.join('\n');
   },
 
-  onPreview: function () {
-    const rows = this.rowsForExport();
+  onPreview: function (e) {
+    const idx = Number(e.currentTarget.dataset.sectionIndex);
+    const section = this.data.sections[idx];
+    if (!section) return;
+    const rows = this.rowsForExport(section);
     if (!rows.length) {
       wx.showToast({ title: '请先选择至少一条出场记录', icon: 'none' });
       return;
     }
-    this.setData({ previewOpen: true, previewText: this.buildText(rows) });
+    this.setData({ previewOpen: true, previewText: this.buildText(rows), previewSection: { index: idx } });
   },
 
   onClosePreview: function () {
-    this.setData({ previewOpen: false });
+    this.setData({ previewOpen: false, previewSection: null });
   },
 
   onCopyPreview: function () {
@@ -296,16 +280,18 @@ Page({
 
   /** 生成原版三联 PDF 并用系统查看器打开（与网页端同一模板） */
   onExportPdf: function () {
-    const rows = this.rowsForExport();
-    if (!rows.length || this.data.exporting) return;
-    const comp = this.data.competition;
-    if (!comp || !this.data.teamId) {
-      wx.showToast({ title: '请先选择赛事和队伍', icon: 'none' });
+    if (this.data.exporting || !this.data.previewSection) return;
+    const idx = Number(this.data.previewSection.index);
+    const section = this.data.sections[idx];
+    if (!section || !section.teamId) {
+      wx.showToast({ title: '请先选择队伍', icon: 'none' });
       return;
     }
+    const rows = this.rowsForExport(section);
+    if (!rows.length) return;
     const params = [
-      'competitionId=' + encodeURIComponent(comp.id),
-      'teamProfileId=' + encodeURIComponent(this.data.teamId),
+      'competitionId=' + encodeURIComponent(section.comp.id),
+      'teamProfileId=' + encodeURIComponent(section.teamId),
       'ids=' + encodeURIComponent(rows.map((r) => r.id).join(',')),
     ];
     this.setData({ exporting: true });
@@ -330,10 +316,6 @@ Page({
         showError('PDF 保存失败', e);
       }
     });
-  },
-
-  onChangeCompetition: function () {
-    wx.switchTab({ url: '/pages/competition/competition' });
   },
 
   noop: function () {},

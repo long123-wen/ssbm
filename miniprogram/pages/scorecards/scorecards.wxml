@@ -1,19 +1,8 @@
-<!-- 计分表自助生成 —— 按队伍 / 按运动员查询 -->
+<!-- 计分表自助生成 —— 直接按本账号已报名赛事分组展示 -->
 <view class="page score-page {{themeClass}}">
   <page-header title="计分表" subtitle="查询出场顺序，选择记录后导出原版计分表" iconSrc="/assets/icons/ic-scorecard.png" />
 
-  <picker class="context-picker" mode="selector" range="{{competitions}}" range-key="name" value="{{compIndex}}" bindchange="onCompetitionChange">
-    <view class="context-card comp-context">
-      <view class="icon-tile icon-brand"><image class="icon-tile-img" src="/assets/icons/ic-scorecard.png" mode="aspectFit" /></view>
-      <view class="context-main">
-        <view class="context-label">当前赛事</view>
-        <view class="context-value">{{compIndex >= 0 ? competitions[compIndex].name : '请选择赛事'}}</view>
-      </view>
-      <view class="context-chevron">⌄</view>
-    </view>
-  </picker>
-
-  <view wx:if="{{loading && !entries.length}}" class="score-skeletons">
+  <view wx:if="{{loading && !sections.length}}" class="score-skeletons">
     <view class="skeleton-card">
       <view class="skeleton skeleton-line" style="width: 42%; height: 32rpx;"></view>
       <view class="skeleton skeleton-line mt-16" style="width: 100%;"></view>
@@ -39,20 +28,8 @@
     <view class="retry-link" bindtap="loadCompetitions">重新加载</view>
   </view>
 
-  <view wx:elif="{{compIndex < 0}}" class="surface">
-    <empty-state icon="赛" iconSrc="/assets/icons/ic-signup.png" title="请先选择赛事" desc="选择赛事后查询该赛事的出场顺序并导出计分表" />
-  </view>
-
-  <block wx:else>
-    <view wx:if="{{imported}}" class="notice notice-success import-notice">
-      <view class="import-check">✓</view>
-      <view class="grow">
-        <view class="import-title">计分表数据已就绪</view>
-        <view class="import-desc">已加载第 {{imported.source_order_book_version}} 版出场顺序</view>
-      </view>
-    </view>
-
-    <view class="card query-card">
+  <block wx:elif="{{sections.length}}">
+    <view class="card query-card score-global-query">
       <view class="card-header">
         <view>
           <view class="card-title">查询条件</view>
@@ -66,72 +43,91 @@
         <view class="segment-item {{mode === 'athlete' ? 'segment-item-active' : ''}}" data-mode="athlete" bindtap="onModeChange">按运动员姓名</view>
       </view>
 
-      <view wx:if="{{mode === 'team'}}" class="field query-field">
-        <text class="field-label">选择队伍</text>
-        <picker mode="selector" range="{{teams}}" range-key="team_name" value="{{teamIndex}}" bindchange="onTeamChange">
-          <view class="picker team-picker">{{teams.length ? teams[teamIndex].team_name : '暂无队伍'}} <text class="picker-arrow">⌄</text></view>
-        </picker>
-        <view wx:if="{{!teams.length}}" class="field-hint">当前赛事还没有队伍，请先到「我的 → 队伍管理」创建。</view>
-      </view>
-
-      <view wx:else class="query-field">
+      <view wx:if="{{mode === 'athlete'}}" class="query-field">
         <text class="field-label">运动员姓名</text>
         <view class="query-search">
           <input class="input grow" placeholder="输入姓名，如：周嘉怡" value="{{athleteName}}" bindinput="onAthleteInput" confirm-type="search" bindconfirm="onSearch" />
           <button class="btn btn-primary btn-sm" bindtap="onSearch">查询</button>
         </view>
-        <view wx:if="{{allAthleteNames.length}}" class="name-chips">
-          <text class="name-chip" wx:for="{{allAthleteNames}}" wx:key="*this" data-name="{{item}}" bindtap="onPickAthlete">{{item}}</text>
+      </view>
+    </view>
+
+    <view class="score-section" wx:for="{{sections}}" wx:key="comp.id" wx:for-item="sec" wx:for-index="sIdx">
+      <view class="card score-comp-card">
+        <view class="icon-tile icon-brand"><image class="icon-tile-img" src="/assets/icons/ic-scorecard.png" mode="aspectFit" /></view>
+        <view class="context-main">
+          <view class="context-label">已报名赛事</view>
+          <view class="context-value">{{sec.comp.name}}</view>
         </view>
       </view>
-    </view>
 
-    <view class="card score-result-card">
-      <view class="result-main">
-        <view class="result-kicker">查询结果</view>
-        <view class="result-number">{{displayEntries.length}}</view>
-        <view class="result-desc">条出场记录 · 仅计数赛</view>
+      <view wx:if="{{sec.imported}}" class="notice notice-success import-notice">
+        <view class="import-check">✓</view>
+        <view class="grow">
+          <view class="import-title">计分表数据已就绪</view>
+          <view class="import-desc">已加载第 {{sec.imported.source_order_book_version}} 版出场顺序</view>
+        </view>
       </view>
-      <view class="result-side">
-        <view class="badge {{selectedCount ? 'badge-primary' : 'badge-muted'}}">已选 {{selectedCount}} 条</view>
-        <button class="btn btn-primary btn-sm" bindtap="onPreview" disabled="{{loading || !displayEntries.length}}">
-          {{loading ? '正在查询...' : (selectedCount ? '预览已选 ' + selectedCount + ' 条' : '预览计分表')}}
-        </button>
+
+      <view wx:if="{{mode === 'team'}}" class="card query-card">
+        <view class="field query-field">
+          <text class="field-label">选择队伍</text>
+          <picker mode="selector" range="{{sec.teams}}" range-key="team_name" value="{{sec.teamIndex}}" data-section-index="{{sIdx}}" bindchange="onTeamChange">
+            <view class="picker team-picker">{{sec.teams.length ? sec.teams[sec.teamIndex].team_name : '暂无队伍'}} <text class="picker-arrow">⌄</text></view>
+          </picker>
+        </view>
       </view>
-    </view>
-
-    <view wx:if="{{displayEntries.length}}" class="select-bar">
-      <view class="select-all" bindtap="onToggleAll">
-        <view class="checkbox {{allSelected ? 'checkbox-checked' : ''}}">{{allSelected ? '✓' : ''}}</view>
-        <text>{{allSelected ? '取消全选' : '全选当前列表'}}（{{displayEntries.length}} 条）</text>
+      <view wx:elif="{{sec.allAthleteNames.length}}" class="name-chips score-name-chips">
+        <text class="name-chip" wx:for="{{sec.allAthleteNames}}" wx:key="*this" data-name="{{item}}" bindtap="onPickAthlete">{{item}}</text>
       </view>
-      <text wx:if="{{selectedCount}}" class="select-clear" bindtap="onClearSelected">清空选择</text>
-    </view>
 
-    <view wx:if="{{!imported}}" class="surface">
-      <empty-state iconSrc="/assets/icons/ic-scorecard.png" iconSrc="/assets/icons/ic-scorecard.png" title="管理员尚未导入计分表数据" desc="出场顺序导入后，这里会自动生成可预览的计分表清单" />
-    </view>
+      <view class="card score-result-card">
+        <view class="result-main">
+          <view class="result-kicker">查询结果</view>
+          <view class="result-number">{{sec.displayEntries.length}}</view>
+          <view class="result-desc">条出场记录 · 仅计数赛</view>
+        </view>
+        <view class="result-side">
+          <view class="badge {{sec.selectedCount ? 'badge-primary' : 'badge-muted'}}">已选 {{sec.selectedCount}} 条</view>
+          <button class="btn btn-primary btn-sm" data-section-index="{{sIdx}}" bindtap="onPreview" disabled="{{loading || !sec.displayEntries.length}}">
+            {{loading ? '正在查询...' : (sec.selectedCount ? '预览已选 ' + sec.selectedCount + ' 条' : '预览计分表')}}
+          </button>
+        </view>
+      </view>
 
-    <view wx:elif="{{!displayEntries.length && !loading}}" class="surface">
-      <empty-state icon="查" iconSrc="/assets/icons/ic-scorecard.png" title="没有匹配的出场记录" desc="试试切换队伍或更换运动员姓名后重新查询" />
-    </view>
+      <view wx:if="{{sec.displayEntries.length}}" class="select-bar">
+        <view class="select-all" data-section-index="{{sIdx}}" bindtap="onToggleAll">
+          <view class="checkbox {{sec.allSelected ? 'checkbox-checked' : ''}}">{{sec.allSelected ? '✓' : ''}}</view>
+          <text>{{sec.allSelected ? '取消全选' : '全选当前列表'}}（{{sec.displayEntries.length}} 条）</text>
+        </view>
+        <text wx:if="{{sec.selectedCount}}" class="select-clear" data-section-index="{{sIdx}}" bindtap="onClearSelected">清空选择</text>
+      </view>
 
-    <view wx:else class="entry-list">
-      <entry-card
-        wx:for="{{displayEntries}}"
-        wx:key="id"
-        data-id="{{item.id}}"
-        title="{{item.eventName}}"
-        meta="{{item.groupName}} · {{item.sessionLabel}} · {{item.teamName}}"
-        names="{{item.athleteNames}}"
-        badge-text="{{item.venueNumber ? '场地 ' + item.venueNumber : ''}}"
-        badge-class="badge-info"
-        selected="{{selected[item.id]}}"
-        show-checkbox="{{true}}"
-        bind:select="onToggleEntry"
-      />
-    </view>
+      <view wx:if="{{!sec.imported}}" class="surface">
+        <empty-state iconSrc="/assets/icons/ic-scorecard.png" title="管理员尚未导入计分表数据" desc="出场顺序导入后，这里会自动生成可预览的计分表清单" />
+      </view>
+      <view wx:elif="{{!sec.displayEntries.length && !loading}}" class="surface">
+        <empty-state icon="查" iconSrc="/assets/icons/ic-scorecard.png" title="没有匹配的出场记录" desc="试试切换队伍或更换运动员姓名后重新查询" />
+      </view>
+      <view wx:else class="entry-list">
+        <entry-card
+          wx:for="{{sec.displayEntries}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          data-section-index="{{sIdx}}"
+          title="{{item.eventName}}"
+          meta="{{item.groupName}} · {{item.sessionLabel}} · {{item.teamName}}"
+          names="{{item.athleteNames}}"
+          badge-text="{{item.venueNumber ? '场地 ' + item.venueNumber : ''}}"
+          badge-class="badge-info"
+          selected="{{sec.selected[item.id]}}"
+          show-checkbox="{{true}}"
+          bind:select="onToggleEntry"
+        />
+      </view>
 
+      <view class="score-section-gap"></view>
+    </view>
     <view class="page-footer"></view>
   </block>
 </view>

@@ -242,3 +242,33 @@
   padding-right: 12rpx;
   font-size: var(--wb-fs-caption);
 }
+
+.score-section {
+  margin-bottom: 28rpx;
+}
+
+.score-global-query,
+.score-comp-card {
+  margin-bottom: 20rpx;
+}
+
+.score-comp-card {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 24rpx;
+}
+
+.score-comp-card .context-value {
+  font-size: var(--wb-fs-base);
+  font-weight: 700;
+  white-space: normal;
+}
+
+.score-name-chips {
+  margin-bottom: 20rpx;
+}
+
+.score-section-gap {
+  height: 8rpx;
+}

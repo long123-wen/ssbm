@@ -1,0 +1,45 @@
+/**
+ * 本账号「已报名赛事」作用域。
+ * 以 registrations.club_id 为唯一依据（与 Web 端俱乐部隔离口径一致），
+ * 反推出已报名赛事及每个赛事下已报名的队伍，供「我的报名」「计分表」直接展示。
+ */
+const api = require('./api.js');
+const data = require('./data.js');
+
+function emptyScope() {
+  return { competitions: [], teamIdsByComp: {} };
+}
+
+function loadRegisteredScope() {
+  const app = typeof getApp === 'function' ? getApp() : null;
+  const club = (app && app.globalData && app.globalData.club) || api.getStoredUser() || {};
+  const clubId = club.id;
+  if (!clubId) return Promise.resolve({ data: emptyScope(), error: null });
+
+  return data.select('registrations', 'id,competition_id,team_profile_id', [
+    { op: 'eq', column: 'club_id', value: clubId },
+  ]).then((res) => {
+    if (res.error) return { data: emptyScope(), error: res.error };
+    const teamIdsByComp = {};
+    const compIds = new Set();
+    (res.data || []).forEach((r) => {
+      if (!r.competition_id) return;
+      compIds.add(r.competition_id);
+      if (!teamIdsByComp[r.competition_id]) teamIdsByComp[r.competition_id] = [];
+      if (r.team_profile_id && teamIdsByComp[r.competition_id].indexOf(r.team_profile_id) < 0) {
+        teamIdsByComp[r.competition_id].push(r.team_profile_id);
+      }
+    });
+    if (!compIds.size) return { data: emptyScope(), error: null };
+
+    return data.listCompetitions().then((compRes) => {
+      if (compRes.error) return { data: emptyScope(), error: compRes.error };
+      const competitions = (compRes.data || []).filter((c) => compIds.has(c.id));
+      return { data: { competitions: competitions, teamIdsByComp: teamIdsByComp }, error: null };
+    });
+  });
+}
+
+module.exports = {
+  loadRegisteredScope: loadRegisteredScope,
+};
