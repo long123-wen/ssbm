@@ -1,7 +1,6 @@
 const api = require('../../utils/api.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
-const registered = require('../../utils/registeredCompetitions.js');
 
 Page({
   behaviors: [pageBehavior],
@@ -14,8 +13,6 @@ Page({
     teamProfile: null,
     teams: [],
     athleteCount: 0,
-    /** 已报名赛事数量：为 0 时隐藏「我的报名」「计分表导出」入口 */
-    registeredCount: 0,
     loading: true,
     /** 修改密码弹层 */
     pwdOpen: false,
@@ -53,11 +50,9 @@ Page({
       return Promise.resolve();
     }
 
-    // 「我的报名」「计分表导出」只对本账号已有报名的赛事展示
+    // 「我的报名」「计分表导出」入口常驻，空态由各功能页自行展示「无」
     this.setData({ loading: false });
-    return registered.loadRegisteredScope().then((res) => {
-      this.setData({ registeredCount: res.data.competitions.length });
-    });
+    return Promise.resolve();
   },
 
   /** 切换当前队伍（与 Web 端顶栏队伍切换一致） */

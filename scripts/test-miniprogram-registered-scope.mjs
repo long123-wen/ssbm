@@ -166,10 +166,15 @@ function loadPage(relPath) {
 
 console.log('已报名赛事直接展示:');
 
-await test('两页已移除赛事选择器，「我的」入口按已报名数量显隐', () => {
+await test('两页已移除赛事选择器，「我的」入口常驻且无数据时显示「无」', () => {
   assert.doesNotMatch(read('pages/myregs/myregs.wxml'), /onCompetitionChange|请选择赛事|当前赛事/);
   assert.doesNotMatch(read('pages/scorecards/scorecards.wxml'), /onCompetitionChange|请选择赛事|当前赛事/);
-  assert.match(read('pages/profile/profile.wxml'), /wx:if="\{\{registeredCount > 0\}\}"/);
+  const profile = read('pages/profile/profile.wxml');
+  assert.doesNotMatch(profile, /registeredCount/);
+  assert.match(profile, /onGoMyRegs[\s\S]*我的报名/);
+  assert.match(profile, /onGoScorecards[\s\S]*计分表导出/);
+  assert.match(read('pages/myregs/myregs.wxml'), /title="无"/);
+  assert.match(read('pages/scorecards/scorecards.wxml'), /title="无"/);
 });
 
 await test('已报名作用域只返回本账号有报名的赛事与对应已报名队伍', async () => {
@@ -182,16 +187,12 @@ await test('已报名作用域只返回本账号有报名的赛事与对应已�
   assert.deepEqual(res.data.teamIdsByComp['comp-B'].sort(), ['team-B1', 'team-B2']);
 });
 
-await test('「我的」页根据已报名赛事数量控制入口显示', async () => {
-  makeEnv();
+await test('「我的」页入口常驻，不再为入口显隐额外查询作用域', async () => {
+  const env = makeEnv();
   const profile = loadPage('pages/profile/profile.js');
   await profile.loadData();
-  assert.equal(profile.data.registeredCount, 2);
-
-  makeEnv({ hasRegistrations: false });
-  const empty = loadPage('pages/profile/profile.js');
-  await empty.loadData();
-  assert.equal(empty.data.registeredCount, 0);
+  assert.equal(profile.data.loading, false);
+  assert.equal(env.reqs.length, 0);
 });
 
 await test('「我的报名」直接展示两个已报名赛事分组，无需先选赛事', async () => {

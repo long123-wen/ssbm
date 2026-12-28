@@ -150,6 +150,10 @@
     </view>
     <view class="page-footer"></view>
   </block>
+
+  <view wx:else class="surface">
+    <empty-state iconSrc="/assets/icons/ic-signup.png" title="无" desc="当前账号暂无已报名的赛事" />
+  </view>
 </view>
 
 <!-- 待审核报名修改弹层 -->

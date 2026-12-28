@@ -130,6 +130,10 @@
     </view>
     <view class="page-footer"></view>
   </block>
+
+  <view wx:else class="surface">
+    <empty-state iconSrc="/assets/icons/ic-scorecard.png" title="无" desc="当前账号暂无已报名的赛事" />
+  </view>
 </view>
 
 <!-- 文本预览（小程序不内嵌 PDF） -->
