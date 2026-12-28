@@ -353,7 +353,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
           {page === 'orderbook' && <AdminOrderBook competitionId={activeComp.id} />}
           {page === 'scorecards' && <AdminScorecards competitionId={activeComp.id} />}
           {page === 'accounts' && <AdminAccounts />}
-          {page === 'banners' && <AdminCompetitionBanners comp={activeComp} />}
+          {page === 'banners' && <AdminCompetitionBanners />}
         </main>
       </div>
     </div>

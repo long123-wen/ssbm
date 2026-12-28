@@ -10,14 +10,14 @@ import { toast } from 'sonner';
 import { competitionBannerStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { compressImageFile } from '@/lib/imageCompress';
-import type { Competition, CompetitionBanner } from '@/types';
+import type { CompetitionBanner } from '@/types';
 
 /**
- * 赛事轮播图管理（管理端独立板块）。
- * 一个赛事可配置多张轮播图：上传图片、填标题/副标题、调排序、启用停用、删除。
- * 小程序首页优先播放这里配置的自定义图；一个都没配时回退展示赛事信息卡。
+ * 系统首页轮播图管理（全系统通用，不按赛事区分）。
+ * 可配置多张轮播图：上传图片、填标题/副标题、调排序、启用停用、删除。
+ * 小程序首页统一播放这里配置的自定义图；一个都没配时回退展示赛事信息卡。
  */
-export default function AdminCompetitionBanners({ comp }: { comp: Competition }) {
+export default function AdminCompetitionBanners() {
   const [list, setList] = useState<CompetitionBanner[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -29,7 +29,7 @@ export default function AdminCompetitionBanners({ comp }: { comp: Competition })
   const load = async () => {
     setLoading(true);
     try {
-      setList(await competitionBannerStore.listByCompetition(comp.id));
+      setList(await competitionBannerStore.listAll());
     } catch (err: any) {
       toast.error('轮播图加载失败：' + (err?.message || '未知错误'));
     } finally {
@@ -37,7 +37,7 @@ export default function AdminCompetitionBanners({ comp }: { comp: Competition })
     }
   };
 
-  useEffect(() => { load(); }, [comp.id]);
+  useEffect(() => { load(); }, []);
 
   const handleUpload = async (file?: File) => {
     if (!file) return;
@@ -47,7 +47,7 @@ export default function AdminCompetitionBanners({ comp }: { comp: Competition })
       // 轮播图为宽幅封面，压缩到 1200px 宽、质量 0.82
       const compressed = await compressImageFile(file, 1200, 0.82);
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-      const fileName = `competition-banner/${comp.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const fileName = `competition-banner/global/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from('athlete-avatars')
         .upload(fileName, compressed, { upsert: true, contentType: compressed.type || 'image/jpeg' });
@@ -67,7 +67,6 @@ export default function AdminCompetitionBanners({ comp }: { comp: Competition })
     if (!form.imageUrl) { toast.error('请先上传图片'); return; }
     try {
       await competitionBannerStore.create({
-        competitionId: comp.id,
         imageUrl: form.imageUrl,
         title: form.title,
         subtitle: form.subtitle,
@@ -155,9 +154,9 @@ export default function AdminCompetitionBanners({ comp }: { comp: Competition })
               <Images className="w-4.5 h-4.5" />
             </span>
             <div>
-              <h3 className="font-semibold text-foreground text-base">首页轮播图</h3>
+              <h3 className="font-semibold text-foreground text-base">首页轮播图（全系统通用）</h3>
               <p className="text-sm text-muted-foreground mt-0.5">
-                配置后小程序首页顶部轮播播放这些自定义图片；一个都不配置时自动回退显示赛事信息卡。
+                面向整个报名系统统一展示，不区分具体赛事；配置后小程序首页顶部轮播播放这些自定义图片，一个都不配置时自动回退显示赛事信息卡。
               </p>
             </div>
           </div>
@@ -240,7 +239,7 @@ export default function AdminCompetitionBanners({ comp }: { comp: Competition })
             <div>
               <Label>标题（选填）</Label>
               <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
-                placeholder="如：德州市首届全民跳绳大赛" className="mt-1.5" />
+                placeholder="如：全民跳绳大赛宣传图" className="mt-1.5" />
             </div>
 
             <div>

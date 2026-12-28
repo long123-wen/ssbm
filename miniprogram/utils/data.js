@@ -56,7 +56,7 @@ function getCompetition(id) {
   });
 }
 
-/** 管理员配置的启用中轮播图（按 sort_order 升序） */
+/** 全系统启用的首页轮播图（按 sort_order 升序，不按赛事过滤） */
 function listEnabledBanners() {
   return select(TABLES.competition_banners, '*', [
     { op: 'eq', column: 'is_enabled', value: true },

@@ -99,7 +99,8 @@ Page({
 
   /**
    * 构造顶部轮播。
-   * 管理员配置了启用中的自定义图片时优先播放；一张都没配时回退展示赛事信息卡。
+   * 全系统轮播图面向整个报名系统，不绑定具体赛事；
+   * 管理员配置了启用中的自定义图片时优先播放，一张都没配时回退展示赛事信息卡。
    */
   buildBanner: function (rows, customBanners) {
     const custom = (customBanners || [])
@@ -107,7 +108,7 @@ Page({
       .map((b) => ({
         id: 'banner-' + b.id,
         kind: 'custom',
-        compId: b.competition_id || '',
+        compId: '',
         imageUrl: this.resolveBannerImage(b.image_url),
         title: b.title || '',
         subtitle: b.subtitle || '',
@@ -154,7 +155,7 @@ Page({
     this.setData({ bannerIndex: e.detail.current });
   },
 
-  /** 点击轮播：自定义图仅在关联到报名中赛事时跳转，否则作展示 */
+  /** 点击轮播：全系统自定义图为宣传展示，不跳转具体赛事；回退赛事卡可点选赛事 */
   onBannerTap: function () {
     const item = this.data.bannerItems[this.data.bannerIndex];
     if (!item || !item.compId) return;

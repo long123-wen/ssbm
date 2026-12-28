@@ -43,9 +43,10 @@ export interface Competition {
   updatedAt: string;
 }
 
-/** 赛事轮播图（小程序首页顶部轮播；赛事未配置自定义图时回退赛事信息卡） */
+/** 系统首页轮播图（全系统通用，不区分具体赛事；未配置时回退赛事信息卡） */
 export interface CompetitionBanner {
   id: string;
+  /** 兼容旧表非空列，新增轮播统一写 'global'，业务不再按赛事区分 */
   competitionId: string;
   imageUrl: string;
   title: string;

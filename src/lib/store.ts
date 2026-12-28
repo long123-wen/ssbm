@@ -112,7 +112,8 @@ export const competitionStore = {
   },
 };
 
-// ========== 赛事轮播图 ==========
+// ========== 系统首页轮播图（全系统通用） ==========
+const GLOBAL_BANNER_SCOPE = 'global';
 function mapCompetitionBanner(row: Record<string, unknown>): CompetitionBanner {
   return {
     id: row.id as string,
@@ -128,10 +129,9 @@ function mapCompetitionBanner(row: Record<string, unknown>): CompetitionBanner {
 }
 
 export const competitionBannerStore = {
-  /** 某赛事的全部轮播图（含停用），管理端用 */
-  async listByCompetition(competitionId: string): Promise<CompetitionBanner[]> {
+  /** 全部轮播图（含停用），管理端用；不按赛事过滤 */
+  async listAll(): Promise<CompetitionBanner[]> {
     const { data } = await supabase.from(TABLES.competition_banners).select('*')
-      .eq('competition_id', competitionId)
       .order('sort_order', { ascending: true });
     return (data || []).map(mapCompetitionBanner);
   },
@@ -143,12 +143,12 @@ export const competitionBannerStore = {
     return (data || []).map(mapCompetitionBanner);
   },
   async create(input: {
-    competitionId: string; imageUrl: string; title?: string;
+    imageUrl: string; title?: string;
     subtitle?: string; sortOrder?: number; isEnabled?: boolean;
   }): Promise<CompetitionBanner> {
     const { data, error } = await supabase.from(TABLES.competition_banners).insert({
       id: uid(),
-      competition_id: input.competitionId,
+      competition_id: GLOBAL_BANNER_SCOPE,
       image_url: input.imageUrl || '',
       title: input.title || '',
       subtitle: input.subtitle || '',
