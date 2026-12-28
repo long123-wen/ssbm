@@ -290,7 +290,7 @@
         <image class="item-icon item-icon-img" src="/assets/icons/ic-signup.png" mode="aspectFit" />
         <view class="row-main">
           <view class="item-title">{{item.eventName}} · {{item.groupName}}</view>
-          <view class="item-sub">{{item.athleteIds.length}} 名运动员</view>
+          <view class="item-sub">{{item.athleteNames}}</view>
         </view>
         <view class="item-del" data-index="{{index}}" bindtap="onRemoveItem">移除</view>
       </view>

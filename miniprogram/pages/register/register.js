@@ -62,6 +62,18 @@ function normalizeDraftItems(rawItems, allEvents, athletes) {
   }).filter((it) => it.eventId && eventIds.has(it.eventId) && it.athleteIds.length > 0);
 }
 
+/** 为清单项附加运动员姓名串，供「已填报项目」抽屉直接显示 */
+function decorateItems(items, athletes) {
+  const nameMap = {};
+  (athletes || []).forEach((a) => { nameMap[a.id] = a.name || ''; });
+  return (items || []).map((it) => {
+    const names = (it.athleteIds || []).map((id) => nameMap[id]).filter(Boolean);
+    return Object.assign({}, it, {
+      athleteNames: names.length ? names.join('、') : ((it.athleteIds || []).length + ' 名运动员'),
+    });
+  });
+}
+
 /**
  * 报名页 —— 对齐 Web 端 src/sections/club/ClubRegForm.tsx
  * 三步流程：catalog（选项目）→ picker（选组别+队员）→ completed（确认）
@@ -310,7 +322,7 @@ Page({
           activeCategory: '全部',
           activeType: '全部',
           athletes: athletes,
-          items: mergedItems,
+          items: decorateItems(mergedItems, athletes),
           currentStep: 'catalog',
           deadlineInfo: deadlineInfo,
           deadlineText: deadlineText,
@@ -611,7 +623,7 @@ Page({
         const mergedItems = items.concat(draftItems);
         this.setData({
           athletes: athletes,
-          items: mergedItems,
+          items: decorateItems(mergedItems, athletes),
           noAthletes: athletes.length === 0,
           statFilled: mergedItems.length,
           submittedLocked: submittedLocked,
@@ -911,7 +923,7 @@ Page({
       items.push({ ...base, athleteIds: ids });
     }
     this.setData({
-      items: items,
+      items: decorateItems(items, this.data.athletes),
       canSubmit: canSubmitNow(this.data) && items.length > 0,
       statFilled: items.length,
       currentStep: 'catalog',
@@ -952,7 +964,7 @@ Page({
     const items = this.data.items.slice();
     items.splice(idx, 1);
     this.setData({
-      items: items,
+      items: decorateItems(items, this.data.athletes),
       canSubmit: canSubmitNow(this.data) && items.length > 0,
       statFilled: items.length,
     });
