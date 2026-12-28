@@ -158,9 +158,9 @@
         <image class="bulk-icon bulk-icon-img" src="/assets/icons/ic-undo.png" mode="aspectFit" />
         <view class="bulk-main">
           <view class="bulk-title">取消本队全部报名</view>
-          <view class="bulk-desc">取消后保留原项目为草稿，可重新填报；请谨慎操作。</view>
+          <view class="bulk-desc">{{canCancelAll ? '取消后保留原项目为草稿，可重新填报；请谨慎操作。' : '自助修改窗口已关闭，如需调整请联系管理员解锁。'}}</view>
         </view>
-        <button class="btn btn-danger btn-sm" bindtap="onCancelAll">取消全部</button>
+        <button wx:if="{{canCancelAll}}" class="btn btn-danger btn-sm" bindtap="onCancelAll">取消全部</button>
       </view>
 
       <view class="page-footer"></view>

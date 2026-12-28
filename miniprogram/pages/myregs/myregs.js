@@ -9,6 +9,7 @@ const competitionStatus = require('../../utils/competitionStatus.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
 const xlsx = require('../../utils/xlsx.js');
+const errMsg = require('../../utils/errorMessages.js');
 
 const STATUS_META = {
   pending: { label: '待审核', cls: 'badge-warning' },
@@ -22,7 +23,8 @@ function athleteIdOf(a) {
 }
 
 function showError(title, error) {
-  const message = (error && (error.message || error.details || error.hint)) || '未知错误';
+  const fallback = (error && (error.message || error.details || error.hint)) || '未知错误';
+  const message = errMsg.lookupErrorMessage(error && error.code, fallback);
   wx.showModal({ title: title, content: message, showCancel: false, confirmText: '知道了' });
 }
 
@@ -42,9 +44,10 @@ Page({
     athleteGroups: [],
     totalAthletes: 0,
     viewMode: 'event',
-    /** 是否处于自助修改窗口 */
+    /** 是否处于自助修改窗口（含管理员解锁） */
     selfEditOpen: false,
     selfEditDeadline: '',
+    canCancelAll: false,
     events: [],
     /** 修改弹层 */
     editOpen: false,
@@ -181,6 +184,7 @@ Page({
           totalAthletes: registrations.reduce((sum, r) => sum + r.athleteNames.length, 0),
           selfEditOpen: !!editState.selfEditOpen,
           selfEditDeadline: editState.selfEditDeadline || '',
+          canCancelAll: !!(editState.selfEditOpen || editState.unlocked),
           events: res[2].data || [],
           editAthletes: res[3].data || [],
           editCoaches: res[4].data || [],
@@ -261,6 +265,7 @@ Page({
           this.loadData();
         });
       },
+      fail: () => wx.showToast({ title: '确认窗口未能显示，请重试', icon: 'none' }),
     });
   },
 

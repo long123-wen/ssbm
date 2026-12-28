@@ -55,6 +55,7 @@ const AUTH = {
 const COMPETITION = {
     COMPETITION_NOT_OPEN: '当前赛事未开放报名',
     DEADLINE_PASSED: '报名截止时间已过，无法提交',
+    SELF_EDIT_CLOSED: '自助修改窗口已关闭，如需调整请联系管理员解锁',
     REGISTRATION_CLOSED: '报名已关闭',
     REGISTRATION_IMMUTABLE: '报名记录已确认，无法修改',
     REGISTRATION_NOT_UNLOCKED: '此报名记录尚未被管理员解锁',
@@ -105,6 +106,7 @@ const MEDIA = {
     OBJECT_NOT_FOUND: '未找到对应的文件',
     INVALID_IMAGE_TYPE: '仅支持 JPEG、PNG、WebP、GIF、AVIF 格式的图片',
     IMAGE_TOO_LARGE: '图片大小超过 10MB 上限',
+    PHOTO_REQUIRED: '运动员免冠照片和身份证照片均为必填，请补齐后重试',
 };
 // === 数据库代理 ===
 const DB_PROXY = {

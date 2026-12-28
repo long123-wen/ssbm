@@ -50,6 +50,7 @@ const AUTH: Record<string, string> = {
 const COMPETITION: Record<string, string> = {
   COMPETITION_NOT_OPEN: '当前赛事未开放报名',
   DEADLINE_PASSED: '报名截止时间已过，无法提交',
+  SELF_EDIT_CLOSED: '自助修改窗口已关闭，如需调整请联系管理员解锁',
   REGISTRATION_CLOSED: '报名已关闭',
   REGISTRATION_IMMUTABLE: '报名记录已确认，无法修改',
   REGISTRATION_NOT_UNLOCKED: '此报名记录尚未被管理员解锁',

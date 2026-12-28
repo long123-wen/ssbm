@@ -25,14 +25,17 @@ function enterRegistration(comp) {
     if (!res.data || res.data.length === 0) {
       wx.showModal({
         title: '请先创建队伍',
-        content: '本次赛事还没有创建队伍。请先到「我的 → 队伍管理」选择该赛事，创建队伍并上传运动员、教练员、领队信息，再来报名。',
+        content: '本次赛事还没有队伍，请先创建队伍并上传运动员信息后再报名。',
         showCancel: true,
-        confirmText: '去队伍管理',
+        confirmText: '去建队',
         cancelText: '稍后',
         success: function (r) {
           if (!r.confirm) return;
           store.setCompetition(comp);
           wx.navigateTo({ url: '/pages/team/team' });
+        },
+        fail: function () {
+          wx.showToast({ title: '请先到「我的 → 队伍管理」建队', icon: 'none' });
         },
       });
       return;

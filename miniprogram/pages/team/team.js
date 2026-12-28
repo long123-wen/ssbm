@@ -4,6 +4,7 @@ const competitionStatus = require('../../utils/competitionStatus.js');
 const wechat = require('../../utils/wechat.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
+const errMsg = require('../../utils/errorMessages.js');
 
 const EMPTY_FORM = {
   name: '', gender: 'male', birthDate: '', idCard: '', phone: '', position: '',
@@ -11,7 +12,8 @@ const EMPTY_FORM = {
 };
 
 function showBackendError(title, error) {
-  const message = (error && (error.message || error.details || error.hint)) || '未知错误';
+  const fallback = (error && (error.message || error.details || error.hint)) || '未知错误';
+  const message = errMsg.lookupErrorMessage(error && error.code, fallback);
   wx.showModal({ title: title, content: message, showCancel: false, confirmText: '知道了' });
 }
 
@@ -577,7 +579,7 @@ Page({
         api.request('/club/athletes/inherit', {
           method: 'POST',
           data: { competitionId: comp.id, teamProfileId: teamId },
-          timeout: 120000,
+          timeout: 60000,
         }).then((r) => {
           this.setData({ inheriting: false });
           if (r.error) {

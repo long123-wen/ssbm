@@ -151,9 +151,12 @@ export function formatDeadlineRemaining(decision: DeadlineDecision): string {
  */
 export function isCompetitionSelfEditOpen(comp: {
   status?: string | null;
+  forceOpen?: unknown;
   selfEditDeadline?: string | null;
 }): boolean {
   if (comp.status !== 'open') return false;
+  // 与后端 evaluateSelfEditWindow 一致：特殊开放通道同步放行自助修改
+  if (comp.forceOpen === 1 || comp.forceOpen === true || comp.forceOpen === '1') return true;
   const at = parseDeadlineAt(comp.selfEditDeadline);
   return at !== null && at.getTime() > Date.now();
 }

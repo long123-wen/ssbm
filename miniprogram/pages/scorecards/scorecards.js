@@ -8,6 +8,7 @@ const data = require('../../utils/data.js');
 const competitionStatus = require('../../utils/competitionStatus.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
 const store = require('../../utils/store.js');
+const errMsg = require('../../utils/errorMessages.js');
 
 function namesOf(value) {
   if (Array.isArray(value)) return value.filter(Boolean).map(String);
@@ -16,7 +17,8 @@ function namesOf(value) {
 }
 
 function showError(title, error) {
-  const message = (error && (error.message || error.details || error.hint)) || '未知错误';
+  const fallback = (error && (error.message || error.details || error.hint)) || '未知错误';
+  const message = errMsg.lookupErrorMessage(error && error.code, fallback);
   wx.showModal({ title: title, content: message, showCancel: false, confirmText: '知道了' });
 }
 

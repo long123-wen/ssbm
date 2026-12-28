@@ -131,9 +131,14 @@ export function assertCompetitionOpen(row: Row, now: Date = new Date(), options:
  * - 时间未到/正好等于截止时刻 → 开放；之后 → 关闭
  */
 export function evaluateSelfEditWindow(
-  row: { self_edit_deadline?: unknown },
+  row: { status?: unknown; force_open?: unknown; self_edit_deadline?: unknown },
   now: Date = new Date(),
 ): { ok: boolean; reason?: 'SELF_EDIT_CLOSED'; deadlineAt: Date | null; remaining_ms: number | null } {
+  // 管理端「特殊情况强制开放」：force_open=1 时报名链路（含取消/替换）同步放行，
+  // 避免出现「能提交新报名却不能取消旧报名」的半开放状态（状态仍须为 open）。
+  if (row.status === 'open' && (row.force_open === 1 || row.force_open === true || row.force_open === '1')) {
+    return { ok: true, reason: undefined, deadlineAt: null, remaining_ms: null };
+  }
   const deadlineAt = parseDeadlineAt(row.self_edit_deadline);
   if (!deadlineAt) {
     return { ok: false, reason: 'SELF_EDIT_CLOSED', deadlineAt: null, remaining_ms: null };
