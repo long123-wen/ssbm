@@ -18,12 +18,6 @@
     "backgroundTextStyle": "dark"
   },
   "style": "v2",
-  "usingComponents": {
-    "page-header": "components/page-header/index",
-    "empty-state": "components/empty-state/index",
-    "confirm-modal": "components/confirm-modal/index",
-    "entry-card": "components/entry-card/index"
-  },
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents",
   "tabBar": {

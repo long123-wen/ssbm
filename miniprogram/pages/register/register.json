@@ -1,5 +1,9 @@
 {
   "navigationBarTitleText": "在线报名",
   "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "page-header": "/components/page-header/index",
+    "empty-state": "/components/empty-state/index"
+  }
 }

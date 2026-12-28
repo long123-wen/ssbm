@@ -1,5 +1,9 @@
 {
   "navigationBarTitleText": "队伍管理",
   "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "page-header": "/components/page-header/index",
+    "empty-state": "/components/empty-state/index"
+  }
 }

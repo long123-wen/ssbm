@@ -1,5 +1,10 @@
 {
   "navigationBarTitleText": "计分表",
   "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "page-header": "/components/page-header/index",
+    "empty-state": "/components/empty-state/index",
+    "entry-card": "/components/entry-card/index"
+  }
 }
