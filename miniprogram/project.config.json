@@ -9,6 +9,18 @@
       {
         "value": "node_modules",
         "type": "folder"
+      },
+      {
+        "value": "test",
+        "type": "folder"
+      },
+      {
+        "value": "components/confirm-modal",
+        "type": "folder"
+      },
+      {
+        "value": "package.json",
+        "type": "file"
       }
     ],
     "include": []
