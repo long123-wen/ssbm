@@ -410,6 +410,60 @@ function downloadBinary(path, options) {
 }
 
 /**
+ * 大文件流式下载（如竞赛规程 PDF，数 MB 级别）。
+ * 与 downloadBinary 的区别：wx.downloadFile 直接落本地临时文件，
+ * 不会把整份 PDF 作为 ArrayBuffer 一次性读进 JS 内存，弱网下更稳。
+ * 返回 { filePath, error, status }。
+ */
+function downloadFile(path, options) {
+  const opts = options || {};
+  const API_BASE = currentBaseUrl() + '/api';
+  const viaProxy = currentBaseUrl() === PROXY_BASE_URL;
+  const url = viaProxy
+    ? API_BASE + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + PROXY_SHARE_CODE
+    : API_BASE + path;
+  const header = {
+    'X-Client': 'miniprogram',
+    'X-RJ-Portal': 'club',
+  };
+  const token = getToken();
+  if (token) {
+    if (viaProxy) header['x-rj-authorization'] = token;
+    else header.Authorization = 'Bearer ' + token;
+  }
+  return new Promise(function (resolve) {
+    wx.downloadFile({
+      url: url,
+      header: header,
+      timeout: opts.timeout || TIMEOUT_MS,
+      success: function (res) {
+        if (res.statusCode >= 200 && res.statusCode < 300 && res.tempFilePath) {
+          resolve({ filePath: res.tempFilePath, error: null, status: res.statusCode });
+          return;
+        }
+        resolve({
+          filePath: '',
+          error: { message: '下载失败（' + res.statusCode + '）', code: 'HTTP_' + res.statusCode, status: res.statusCode },
+          status: res.statusCode,
+        });
+      },
+      fail: function (err) {
+        resolve({
+          filePath: '',
+          error: {
+            message: friendlyNetworkMessage(err),
+            code: 'NETWORK_ERROR',
+            status: 0,
+            raw: (err && err.errMsg) || '',
+          },
+          status: 0,
+        });
+      },
+    });
+  });
+}
+
+/**
  * 把数据库中存的照片地址转成小程序 <image> 可直接加载的 URL。
  *
  * 背景：avatar_url / id_card_photo 存的是网页端 getPublicUrl 生成的绝对地址
@@ -511,6 +565,7 @@ module.exports = {
   currentBaseUrl: currentBaseUrl,
   request: request,
   downloadBinary: downloadBinary,
+  downloadFile: downloadFile,
   mediaUrl: mediaUrl,
   uploadImage: uploadImage,
   query: query,

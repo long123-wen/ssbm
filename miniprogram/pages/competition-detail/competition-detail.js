@@ -14,8 +14,8 @@ const STATUS_LABEL = {
 };
 
 /**
- * 把数据库里的规程地址归一化成 downloadBinary 需要的 path。
- * downloadBinary 内部会拼 `${base}/api` + path，因此这里必须去掉开头的 `/api`，
+ * 把数据库里的规程地址归一化成 downloadFile 需要的 path。
+ * downloadFile 内部会拼 `${base}/api` + path，因此这里必须去掉开头的 `/api`，
  * 否则会请求 `/api/api/storage/...` 并返回「API route not found」。
  */
 function storageDownloadPath(raw) {
@@ -125,7 +125,41 @@ Page({
     registrationEntry.enterRegistration(this.data.comp);
   },
 
-  /** 打开竞赛规程 PDF：request 二进制 → 写入本地 → 微信内置文档查看器 */
+  /**
+   * 规程本地缓存路径：由完整文件地址生成稳定文件名。
+   * 管理员重新上传后 URL 带新时间戳，缓存自然失效，不需要手动清理。
+   */
+  pdfCachePath: function (url) {
+    let hash = 5381;
+    for (let i = 0; i < url.length; i += 1) {
+      hash = ((hash << 5) + hash + url.charCodeAt(i)) >>> 0;
+    }
+    return wx.env.USER_DATA_PATH + '/regulation-' + hash.toString(16) + '.pdf';
+  },
+
+  /** 调起微信内置 PDF 查看器；打开失败时清掉可能损坏的缓存 */
+  openPdfFile: function (filePath, cachePath) {
+    const self = this;
+    wx.openDocument({
+      filePath: filePath,
+      fileType: 'pdf',
+      showMenu: true,
+      success: function () { self.setData({ pdfOpening: false }); },
+      fail: function () {
+        if (cachePath && filePath === cachePath) {
+          try { wx.getFileSystemManager().unlink({ filePath: cachePath }); } catch (e) { /* 忽略 */ }
+        }
+        self.setData({ pdfOpening: false });
+        wx.showToast({ title: '打开 PDF 失败，请重新下载', icon: 'none' });
+      },
+    });
+  },
+
+  /**
+   * 打开竞赛规程 PDF：先查本地缓存 → 未命中走 wx.downloadFile 流式下载并缓存。
+   * 规程文件可能数 MB，旧实现用 wx.request arraybuffer 全量读进内存，
+   * 弱网下容易超过 60 秒超时；缓存后重复打开无需再次联网。
+   */
   onOpenPdf: function () {
     const self = this;
     const url = this.data.comp && this.data.comp.regulationPdfUrl;
@@ -135,38 +169,51 @@ Page({
       wx.showToast({ title: '规程文件地址无效', icon: 'none' });
       return;
     }
+    const cachePath = this.pdfCachePath(url);
+    const fs = wx.getFileSystemManager();
+    try {
+      fs.access({
+        path: cachePath,
+        success: function () { self.openPdfFile(cachePath, cachePath); },
+        fail: function () { self.downloadPdf(path, cachePath); },
+      });
+    } catch (e) {
+      this.downloadPdf(path, cachePath);
+    }
+  },
+
+  /** 流式下载规程 → 落本地缓存 → 打开 */
+  downloadPdf: function (path, cachePath) {
+    const self = this;
     this.setData({ pdfOpening: true });
-    wx.showLoading({ title: '打开规程中...', mask: true });
-    api.downloadBinary(path).then(function (res) {
-      if (res.error || !res.data) {
+    wx.showLoading({ title: '下载规程中...', mask: true });
+    api.downloadFile(path).then(function (res) {
+      if (res.error || !res.filePath) {
         throw new Error((res.error && res.error.message) || '下载规程失败');
       }
-      const filePath = wx.env.USER_DATA_PATH + '/competition-regulation.pdf';
-      wx.getFileSystemManager().writeFile({
-        filePath: filePath,
-        data: res.data,
-        success: function () {
-          wx.hideLoading();
-          self.setData({ pdfOpening: false });
-          wx.openDocument({
-            filePath: filePath,
-            fileType: 'pdf',
-            showMenu: true,
-            fail: function () {
-              wx.showToast({ title: '打开 PDF 失败，请稍后重试', icon: 'none' });
-            },
+      return new Promise(function (resolve) {
+        try {
+          wx.getFileSystemManager().copyFile({
+            srcPath: res.filePath,
+            destPath: cachePath,
+            success: function () { resolve({ filePath: cachePath, cached: true }); },
+            fail: function () { resolve({ filePath: res.filePath, cached: false }); },
           });
-        },
-        fail: function () {
-          wx.hideLoading();
-          self.setData({ pdfOpening: false });
-          wx.showToast({ title: '保存规程文件失败', icon: 'none' });
-        },
+        } catch (e) {
+          resolve({ filePath: res.filePath, cached: false });
+        }
       });
+    }).then(function (out) {
+      wx.hideLoading();
+      self.openPdfFile(out.filePath, out.cached ? cachePath : '');
     }).catch(function (err) {
       wx.hideLoading();
       self.setData({ pdfOpening: false });
-      wx.showToast({ title: (err && err.message) || '打开规程失败', icon: 'none' });
+      const msg = (err && err.message) || '';
+      const tip = /超时|timeout/i.test(msg)
+        ? '网络较慢，规程下载超时，请切换网络重试'
+        : (msg.indexOf('下载失败') >= 0 ? '规程下载失败，请检查网络' : '打开规程失败，请重试');
+      wx.showToast({ title: tip, icon: 'none' });
     });
   },
 
