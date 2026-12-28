@@ -45,7 +45,7 @@
     <view wx:else class="ev-hero-static">
       <view class="ev-brand">
         <image class="ev-brand-logo" src="/assets/brand/logo-icon.png" mode="aspectFit" />
-        <text class="ev-brand-name">星跃跳绳赛事报名</text>
+        <text class="ev-brand-name">星跃跳绳赛事报名系统</text>
       </view>
       <view class="ev-hero-title">赛事活动</view>
       <view class="ev-hero-sub">{{contactName ? contactName + '，' : ''}}{{clubName || '选择赛事，立即在线报名'}}</view>
@@ -135,9 +135,7 @@
       >
         <swiper-item wx:for="{{displayComps}}" wx:key="id">
           <view class="ev-card-wrap {{cardIndex === index ? 'ev-card-wrap-active' : ''}}">
-            <view
-              class="ev-card {{currentCompId === item.id ? 'ev-card-current' : ''}}"
-            >
+            <view class="ev-card">
               <view class="ev-cover">
                 <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" lazy-load />
                 <view wx:else class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
@@ -150,7 +148,6 @@
 
                 <view class="ev-tag-row">
                   <text class="ev-tag">报名截止 {{item.regText || '—'}}</text>
-                  <text wx:if="{{currentCompId === item.id}}" class="ev-tag ev-tag-solid">当前赛事</text>
                 </view>
 
                 <view class="ev-meta">

@@ -116,7 +116,7 @@ test('小程序标题与品牌文案统一', () => {
   assert.match(read('miniprogram/project.config.json'), new RegExp(`${BRAND} · 微信小程序`));
   assert.match(read('miniprogram/pages/login/login.wxml'), new RegExp(`>${BRAND}<`));
   assert.match(read('miniprogram/pages/competition/competition.wxml'), new RegExp(`>${BRAND}<`));
-  assert.match(read('miniprogram/pages/profile/profile.wxml'), /'星跃跳绳赛事报名系统'/);
+  assert.match(read('miniprogram/pages/profile/profile.wxml'), />星跃跳绳赛事报名系统</);
 });
 
 test('小程序登录页与赛事页改用品牌 LOGO 图片', () => {

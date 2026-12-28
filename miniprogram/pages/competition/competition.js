@@ -55,7 +55,6 @@ Page({
     ],
     clubName: '',
     contactName: '',
-    currentCompId: '',
     openCount: 0,
     closedCount: 0,
     /** 顶部轮播：custom=管理员自定义图片，fallback=赛事信息卡 */
@@ -80,7 +79,6 @@ Page({
     this.setData({
       clubName: user.club_name || user.clubName || '',
       contactName: user.contact_name || user.contactName || '',
-      currentCompId: (getApp().globalData.competition || {}).id || '',
     });
 
     if (cached) {
@@ -169,10 +167,7 @@ Page({
     }
 
     const list = (rows || []).filter((r) => r && r.name);
-    const currentId = this.data.currentCompId;
-    const current = currentId ? list.filter((r) => r.id === currentId) : [];
-    const rest = currentId ? list.filter((r) => r.id !== currentId) : list;
-    const picked = current.concat(rest).slice(0, 5);
+    const picked = list.slice(0, 5);
     this.setData({
       bannerMode: 'fallback',
       bannerItems: picked.map((r) => ({

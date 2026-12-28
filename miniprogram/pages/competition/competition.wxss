@@ -452,10 +452,6 @@
   box-shadow: var(--shadow-md);
 }
 
-.ev-card-current {
-  box-shadow: 0 0 0 3rpx var(--wb-primary-soft-strong), var(--shadow-sm);
-}
-
 .ev-cover {
   position: relative;
   height: 230rpx;
@@ -573,11 +569,6 @@
   font-size: 22rpx;
   font-weight: 500;
   line-height: 1.5;
-}
-
-.ev-tag-solid {
-  background: var(--wb-primary);
-  color: #ffffff;
 }
 
 .ev-meta {

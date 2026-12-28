@@ -123,6 +123,15 @@ await test('登录/注册已移除域名探测，首页图片启用 lazy-load', 
   assert.equal((wxml.match(/lazy-load/g) || []).length, 3);
 });
 
+await test('赛事卡片已移除「当前赛事」标签与专属高亮', () => {
+  const wxml = read('pages/competition/competition.wxml');
+  const wxss = read('pages/competition/competition.wxss');
+  const js = read('pages/competition/competition.js');
+  assert.doesNotMatch(wxml, /当前赛事|currentCompId|ev-card-current|ev-tag-solid/);
+  assert.doesNotMatch(wxss, /\.ev-card-current|\.ev-tag-solid/);
+  assert.doesNotMatch(js, /currentCompId/);
+});
+
 await test('resolveBaseUrl 同一会话只探测一次域名白名单', async () => {
   const env = makeEnv({
     routes: { '/api/auth/club/login': (o) => o.success({ statusCode: 401, data: { error: { message: 'bad' } } }) },
