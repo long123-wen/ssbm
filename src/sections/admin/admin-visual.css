@@ -1,0 +1,475 @@
+/* ==========================================================================
+   管理端「柔和蓝紫卡片」视觉体系（admin-theme 作用域，不影响俱乐部端/落地页）
+   参考感觉：浅蓝紫玻璃外壳、悬浮圆角容器、胶囊高亮导航、柔阴影、紫罗兰强调
+   60-30-10：60% 中性浅底与白卡 / 30% 淡紫辅助 / 10% 紫罗兰主色强调
+   ========================================================================== */
+
+:root.admin-theme {
+  /* ── 主色：紫罗兰 Indigo（参考图高亮柱/主按钮） ── */
+  --primary: 243 84% 62%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 248 86% 70%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 243 84% 62%;
+
+  /* ── 中性：冷雾蓝灰与纯白卡片 ── */
+  --background: 224 44% 94%;
+  --foreground: 226 38% 18%;
+  --card: 0 0% 100%;
+  --card-foreground: 226 38% 18%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 226 38% 18%;
+  --secondary: 228 46% 96%;
+  --secondary-foreground: 226 32% 26%;
+  --muted: 228 40% 95%;
+  --muted-foreground: 226 18% 48%;
+  --border: 228 28% 90%;
+  --input: 228 28% 90%;
+
+  /* ── 侧边栏：浅雾蓝底 + 深色文字（保持测试要求的 HSL 亮度区间） ── */
+  --sidebar-background: 226 52% 95%;
+  --sidebar-foreground: 226 38% 18%;
+  --sidebar-primary: 243 84% 62%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 0 0% 100%;
+  --sidebar-accent-foreground: 226 38% 18%;
+  --sidebar-border: 226 30% 89%;
+  --sidebar-ring: 243 84% 62%;
+
+  /* ── 语义色（淡彩底 + 深色字，WCAG AA） ── */
+  --success-bg: 152 70% 95%;
+  --success-fg: 152 72% 27%;
+  --warning-bg: 38 92% 94%;
+  --warning-fg: 26 83% 30%;
+  --danger-bg: 0 86% 96%;
+  --danger-fg: 0 72% 38%;
+  --info-bg: 228 92% 96%;
+  --info-fg: 235 76% 48%;
+  --violet-bg: 246 90% 96%;
+  --violet-fg: 246 72% 50%;
+  --pink-bg: 340 90% 96%;
+  --pink-fg: 340 78% 42%;
+  --orange-bg: 28 96% 95%;
+  --orange-fg: 21 88% 40%;
+
+  /* ── 圆角与柔阴影 ── */
+  --radius: 1.25rem;
+  --admin-shell-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 248, 255, 0.82) 100%);
+  --admin-shell-shadow: 0 28px 70px rgba(66, 82, 140, 0.16), 0 2px 10px rgba(66, 82, 140, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --admin-card-shadow: 0 8px 26px rgba(93, 106, 160, 0.07), 0 1px 3px rgba(93, 106, 160, 0.04);
+  --admin-card-shadow-hover: 0 16px 38px rgba(93, 106, 160, 0.13);
+}
+
+:root.admin-theme.dark {
+  --primary: 247 90% 74%;
+  --primary-foreground: 230 40% 10%;
+  --accent: 248 86% 68%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 247 90% 74%;
+
+  --background: 230 34% 8%;
+  --foreground: 226 28% 92%;
+  --card: 229 32% 12%;
+  --card-foreground: 226 28% 92%;
+  --popover: 229 32% 12%;
+  --popover-foreground: 226 28% 92%;
+  --secondary: 229 28% 16%;
+  --secondary-foreground: 226 22% 88%;
+  --muted: 229 28% 15%;
+  --muted-foreground: 226 16% 64%;
+  --border: 229 24% 20%;
+  --input: 229 24% 20%;
+
+  --sidebar-background: 230 34% 10%;
+  --sidebar-foreground: 226 28% 90%;
+  --sidebar-primary: 247 90% 74%;
+  --sidebar-primary-foreground: 230 40% 10%;
+  --sidebar-accent: 229 28% 17%;
+  --sidebar-accent-foreground: 226 28% 90%;
+  --sidebar-border: 229 24% 18%;
+  --sidebar-ring: 247 90% 74%;
+
+  --success-bg: 152 60% 45% / 0.16;
+  --success-fg: 152 76% 68%;
+  --warning-bg: 38 92% 50% / 0.16;
+  --warning-fg: 38 95% 68%;
+  --danger-bg: 0 72% 51% / 0.18;
+  --danger-fg: 0 91% 74%;
+  --info-bg: 228 92% 66% / 0.16;
+  --info-fg: 230 90% 78%;
+  --violet-bg: 246 80% 66% / 0.18;
+  --violet-fg: 248 90% 80%;
+  --pink-bg: 330 80% 60% / 0.16;
+  --pink-fg: 330 85% 78%;
+  --orange-bg: 27 96% 55% / 0.16;
+  --orange-fg: 27 95% 72%;
+
+  --admin-shell-bg: linear-gradient(135deg, rgba(28, 33, 58, 0.92) 0%, rgba(23, 27, 48, 0.88) 100%);
+  --admin-shell-shadow: 0 28px 70px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --admin-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+  --admin-card-shadow-hover: 0 16px 38px rgba(0, 0, 0, 0.32);
+}
+
+/* ── 外层画布与悬浮应用窗 ── */
+.admin-theme body {
+  background: radial-gradient(1200px 720px at 12% 0%, #E8EEFC 0%, transparent 62%),
+    radial-gradient(900px 620px at 92% 100%, #E2E8F9 0%, transparent 60%),
+    #DCE4F5;
+}
+
+.admin-theme.dark body {
+  background: radial-gradient(1200px 720px at 12% 0%, #1A1F3A 0%, transparent 62%),
+    #0E1224;
+}
+
+.admin-shell {
+  margin: 16px;
+  height: calc(100vh - 32px);
+  border-radius: 32px;
+  background: var(--admin-shell-bg);
+  box-shadow: var(--admin-shell-shadow);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  overflow: hidden;
+}
+
+.admin-theme.dark .admin-shell {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.admin-shell > aside {
+  border-radius: 32px 0 0 32px;
+  background: linear-gradient(180deg, hsl(var(--sidebar-background) / 0.92), hsl(var(--sidebar-background) / 0.72));
+  backdrop-filter: blur(18px);
+  border-right: 1px solid hsl(var(--sidebar-border) / 0.7);
+}
+
+/* ── 侧边导航：胶囊高亮 + 柔和图标 ── */
+.admin-shell > aside nav button {
+  border-radius: 999px;
+}
+
+.admin-theme .admin-nav-active {
+  background: hsl(var(--sidebar-accent)) !important;
+  color: hsl(var(--sidebar-primary)) !important;
+  box-shadow: 0 6px 18px rgba(91, 91, 247, 0.12), 0 1px 2px rgba(91, 91, 247, 0.08);
+}
+
+.admin-theme .admin-nav-group {
+  border-radius: 999px;
+}
+
+.admin-theme .admin-nav-subbutton {
+  border-radius: 14px;
+}
+
+.admin-theme .admin-sidebar-user {
+  border-radius: 20px;
+  background: hsl(var(--sidebar-accent) / 0.85);
+  box-shadow: 0 4px 14px rgba(93, 106, 160, 0.06);
+}
+
+/* ── 顶栏：极简通透 ── */
+.admin-topbar {
+  background: transparent !important;
+  border-bottom: 1px solid hsl(var(--border) / 0.7) !important;
+  backdrop-filter: blur(12px);
+}
+
+.admin-topbar h1 {
+  letter-spacing: -0.02em;
+}
+
+/* ── 右侧工具栏 ── */
+.admin-rail {
+  width: 300px;
+  border-left: 1px solid hsl(var(--border) / 0.65);
+  background: linear-gradient(180deg, hsl(var(--card) / 0.72), hsl(var(--secondary) / 0.42));
+  backdrop-filter: blur(16px);
+}
+
+.admin-rail-card {
+  background: hsl(var(--card) / 0.94);
+  border: 1px solid hsl(var(--border) / 0.65);
+  border-radius: 22px;
+  box-shadow: var(--admin-card-shadow);
+}
+
+.admin-rail-promo {
+  background: linear-gradient(135deg, #6B6BF8 0%, #5454EA 58%, #7B6BF6 100%);
+  color: #fff;
+  border-radius: 24px;
+  box-shadow: 0 14px 32px rgba(90, 90, 240, 0.28);
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-rail-promo::after {
+  content: "";
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  right: -42px;
+  bottom: -54px;
+}
+
+.admin-rail-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  transition: background-color 180ms ease, transform 180ms ease;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+}
+
+.admin-rail-action:hover {
+  background: hsl(var(--secondary) / 0.85);
+  transform: translateX(2px);
+}
+
+/* ── 内容区通用卡片（覆盖全站 shadcn Card） ── */
+.admin-theme [data-slot="card"] {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border) / 0.72);
+  border-radius: 22px;
+  box-shadow: var(--admin-card-shadow);
+  gap: 1rem;
+}
+
+.admin-theme [data-slot="card-header"] {
+  padding: 20px 22px 0;
+}
+
+.admin-theme [data-slot="card-content"] {
+  padding: 18px 22px 22px;
+}
+
+.admin-theme [data-slot="card-title"] {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* ── 按钮：胶囊与柔和渐变 ── */
+.admin-theme [data-slot="button"] {
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.admin-theme [data-slot="button"][data-variant="default"] {
+  background: linear-gradient(135deg, #6B6BF8 0%, #5555EA 100%);
+  box-shadow: 0 6px 16px rgba(91, 91, 247, 0.22);
+}
+
+.admin-theme [data-slot="button"][data-variant="default"]:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 10px 22px rgba(91, 91, 247, 0.28);
+}
+
+.admin-theme [data-slot="button"][data-variant="outline"] {
+  background: hsl(var(--card) / 0.9);
+  border-color: hsl(var(--border));
+}
+
+.admin-theme [data-slot="button"][data-variant="secondary"] {
+  background: hsl(var(--secondary));
+}
+
+.admin-theme.dark [data-slot="button"][data-variant="default"] {
+  color: hsl(var(--primary-foreground));
+}
+
+/* ── 输入与表单 ── */
+.admin-theme input:not([type="checkbox"]):not([type="radio"]),
+.admin-theme textarea,
+.admin-theme select {
+  border-radius: 12px;
+}
+
+.admin-theme [data-slot="badge"] {
+  border-radius: 999px;
+}
+
+/* ── 数据表格：柔分隔线与圆角容器 ── */
+.admin-theme table th {
+  background: hsl(var(--secondary) / 0.65);
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.admin-theme table td {
+  border-color: hsl(var(--border) / 0.62);
+}
+
+.admin-theme table tbody tr:hover {
+  background: hsl(var(--violet-bg) / 0.45);
+}
+
+/* ── 弹窗：柔和圆角与轻阴影 ── */
+.admin-theme [data-slot="dialog-content"] {
+  border-radius: 24px;
+  border: 1px solid hsl(var(--border) / 0.8);
+  box-shadow: 0 28px 70px rgba(46, 56, 104, 0.22);
+}
+
+/* ── 滚动条 ── */
+.admin-theme ::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.18);
+}
+
+/* ── 首页 Home 卡片组件 ── */
+.admin-home-greeting {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-pill-stat {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: hsl(var(--card) / 0.85);
+  border: 1px solid hsl(var(--border) / 0.65);
+  box-shadow: var(--admin-card-shadow);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.admin-pill-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--admin-card-shadow-hover);
+}
+
+.admin-activity-bar {
+  border-radius: 12px 12px 6px 6px;
+  background: linear-gradient(180deg, #E8EBFA 0%, #F1F3FD 100%);
+  transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms ease, transform 180ms ease;
+  cursor: pointer;
+  position: relative;
+}
+
+.admin-activity-bar:hover {
+  filter: brightness(0.97);
+  transform: translateY(-2px);
+}
+
+.admin-activity-bar.is-highlight {
+  background: linear-gradient(180deg, #6B6BF8 0%, #5B5BF2 100%);
+  box-shadow: 0 10px 22px rgba(91, 91, 247, 0.28);
+}
+
+.admin-theme.dark .admin-activity-bar {
+  background: linear-gradient(180deg, rgba(129, 140, 248, 0.32) 0%, rgba(129, 140, 248, 0.16) 100%);
+}
+
+.admin-theme.dark .admin-activity-bar.is-highlight {
+  background: linear-gradient(180deg, #7C7CF9 0%, #6366F1 100%);
+  box-shadow: 0 10px 22px rgba(99, 102, 241, 0.34);
+}
+
+.admin-avatar-circle {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(93, 106, 160, 0.14);
+  border: 3px solid #fff;
+  cursor: pointer;
+  transition: transform 180ms ease;
+}
+
+.admin-avatar-circle:hover {
+  transform: translateY(-3px) scale(1.04);
+}
+
+.admin-theme.dark .admin-avatar-circle {
+  border-color: hsl(var(--card));
+}
+
+.admin-feature-tile {
+  border-radius: 20px;
+  padding: 16px 14px 18px;
+  border: 1px solid hsl(var(--border) / 0.6);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.admin-feature-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--admin-card-shadow-hover);
+}
+
+/* ── 入口页（登录 / 强制改密 / 赛事选择）统一柔和玻璃卡片 ── */
+.admin-entry-page {
+  background: radial-gradient(900px 600px at 14% 8%, #E4EBFD 0%, transparent 62%),
+    radial-gradient(760px 560px at 88% 92%, #E6E9FC 0%, transparent 60%),
+    #DCE4F5;
+}
+
+.admin-theme.dark .admin-entry-page {
+  background: radial-gradient(900px 600px at 14% 8%, #1A1F3A 0%, transparent 62%), #0E1224;
+}
+
+.admin-entry-card {
+  background: var(--admin-shell-bg);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 28px;
+  box-shadow: var(--admin-shell-shadow);
+  backdrop-filter: blur(22px);
+  padding: 36px 34px 28px;
+}
+
+.admin-theme.dark .admin-entry-card {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.admin-entry-page header {
+  background: hsl(var(--card) / 0.8) !important;
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid hsl(var(--border) / 0.7);
+}
+
+.admin-entry-page .bg-card {
+  border-radius: 20px;
+  box-shadow: var(--admin-card-shadow);
+}
+
+/* ── 响应式：平板收起右侧栏，手机收窄外框 ── */
+@media (max-width: 1279px) {
+  .admin-rail {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-shell {
+    margin: 6px;
+    height: calc(100vh - 12px);
+    border-radius: 22px;
+  }
+  .admin-shell > aside {
+    border-radius: 22px 0 0 22px;
+  }
+  .admin-topbar-subtitle {
+    display: none;
+  }
+}

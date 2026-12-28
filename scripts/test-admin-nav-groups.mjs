@@ -1,6 +1,6 @@
 /**
  * 管理端分组导航完整性测试
- * 确保分类折叠后 11 个页面入口一个不丢、不重复，且导航定义与页面渲染一致
+ * 确保分类折叠后 12 个页面入口一个不丢、不重复，且导航定义与页面渲染一致
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,8 +33,8 @@ function test(name, fn) {
 
 console.log('管理端分组导航:');
 
-test('AdminPage 联合类型共 11 个页面', () => {
-  assert.equal(pages.length, 11);
+test('AdminPage 联合类型共 12 个页面', () => {
+  assert.equal(pages.length, 12);
 });
 
 test('导航定义覆盖全部页面且无重复', () => {

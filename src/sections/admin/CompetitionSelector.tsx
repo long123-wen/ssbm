@@ -254,7 +254,7 @@ export default function CompetitionSelector({ onSelect, onLogout }: Props) {
   const hasComps = comps.length > 0;
 
   return (
-    <div className="min-h-screen bg-muted flex flex-col">
+    <div className="admin-entry-page min-h-screen bg-muted flex flex-col">
       {/* Header */}
       <header className="h-14 bg-card border-b border-border flex items-center px-4 sm:px-6 gap-3 shrink-0">
         <div className="flex items-center gap-3">

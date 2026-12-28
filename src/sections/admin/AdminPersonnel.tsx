@@ -440,14 +440,14 @@ export default function AdminPersonnel({ competitionId }: Props) {
               onClick={s.clickable ? () => { setViewMode(s.key as 'accounts' | 'teams'); setExpandedClubId(null); setExpandedTeamId(null); setSearch(''); } : undefined}
               className={`bg-card shadow-sm transition-all ${s.clickable ? 'cursor-pointer border-2 hover:shadow-md' : 'border-0'} ${active ? 'border-primary ring-2 ring-primary/20' : 'border-transparent'}`}
             >
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${bgMap[s.color]}`}>{s.icon}</div>
+              <CardContent className="p-3.5 flex flex-col gap-2">
+                <div className="flex items-center justify-between w-full">
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${bgMap[s.color]}`}>{s.icon}</div>
+                  {s.clickable && <ChevronRight className="w-3.5 h-3.5 text-primary" />}
+                </div>
                 <div>
-                  <div className="text-2xl font-bold text-foreground">{s.count}</div>
-                  <div className="text-sm text-muted-foreground flex items-center gap-1">
-                    {s.label}
-                    {s.clickable && <ChevronRight className="w-3 h-3 text-primary" />}
-                  </div>
+                  <div className="text-xl font-bold leading-tight text-foreground">{s.count}</div>
+                  <div className="text-xs text-muted-foreground whitespace-nowrap mt-0.5">{s.label}</div>
                 </div>
               </CardContent>
             </Card>
