@@ -2,7 +2,7 @@ import type { D1PreparedStatement, Env, Row, SessionPrincipal } from './types';
 import { audit } from './auth';
 import { HttpError, readJson } from './http';
 import { assertCompetitionOpen, evaluateSelfEditWindow } from './deadline';
-import { isAthletePhotoUrl } from './db';
+import { isAthletePhotoUrl, normalizePersonalUnitNames } from './db';
 import { createScorecardPdf } from './scorecardPdf';
 
 const MAX_MUTATION_BYTES = 96 * 1024;
@@ -1188,7 +1188,8 @@ export async function queryClubScorecardEntries(
   const values: unknown[] = [competitionId, actor.userId, teamProfileId, imported.id];
   const rows = await env.REGISTRATION_DB.prepare(`SELECT id, competition_id, registration_id, team_profile_id, club_name, team_name, event_name, group_name, session_label, session_number, venue_number, athlete_names
     FROM scorecard_entries se WHERE ${filters.join(' AND ')} ORDER BY session_number ASC, venue_number ASC, id ASC`).bind(...values).all<Row>();
-  const entries = (rows.results || []).map(row => ({ ...row, athlete_names: athleteNames(row.athlete_names) })).filter(row => {
+  const normalized = await normalizePersonalUnitNames(env, 'scorecard_entries', rows.results || []);
+  const entries = normalized.map(row => ({ ...row, athlete_names: athleteNames(row.athlete_names) })).filter(row => {
     if (!athleteName) return true;
     return (row.athlete_names as string[]).some(name => name.includes(athleteName));
   });
@@ -1233,7 +1234,8 @@ export async function queryAdminScorecardEntries(
      WHERE competition_id = ? AND team_profile_id = ? AND scorecard_import_id = ?
      ORDER BY session_number ASC, venue_number ASC, id ASC`,
   ).bind(competitionId, teamProfileId, imported.id).all<Row>();
-  const entries = (rows.results || []).map(row => ({ ...row, athlete_names: athleteNames(row.athlete_names) })).filter(row => {
+  const normalized = await normalizePersonalUnitNames(env, 'scorecard_entries', rows.results || []);
+  const entries = normalized.map(row => ({ ...row, athlete_names: athleteNames(row.athlete_names) })).filter(row => {
     if (!athleteName) return true;
     return (row.athlete_names as string[]).some(name => name.includes(athleteName));
   });

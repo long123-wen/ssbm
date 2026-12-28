@@ -50,8 +50,10 @@ const ID_CARD_URL = '/api/storage/athlete-avatars/object/individual/aaaaaaaa-aaa
 function makeEnv() {
   const db = new DatabaseSync(':memory:');
   db.exec(SCHEMA);
+  // 夹具日期相对当前时间生成，避免测试随时间推移因固定截止日过期而失效
+  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
   db.prepare(`INSERT INTO competitions (id,name,status,start_date,end_date,registration_deadline,force_open,liability_required) VALUES (?,?,?,?,?,?,?,?)`)
-    .run('comp-1', '测试赛事', 'open', '2026-12-28', '2026-12-30', '2026-12-27', 0, 1);
+    .run('comp-1', '测试赛事', 'open', day(30), day(32), day(20), 0, 1);
   db.prepare(`INSERT INTO events (id,competition_id,name,is_individual,min_athletes,max_athletes) VALUES (?,?,?,?,?,?)`)
     .run('ev-1', 'comp-1', '30秒单摇跳', 1, 1, 1);
   db.prepare(`INSERT INTO events (id,competition_id,name,is_individual,min_athletes,max_athletes) VALUES (?,?,?,?,?,?)`)
@@ -217,13 +219,15 @@ await testAsync('个人报名写入与单位报名同一套业务表', async () 
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM liability_agreements').get().c, 1);
   const reg = db.prepare('SELECT * FROM registrations').get();
   assert.equal(reg.competition_id, 'comp-1');
-  assert.equal(reg.club_name, '王小花（个人报名）');
+  assert.equal(reg.club_name, '个人');
   assert.equal(reg.event_id, 'ev-1');
   assert.equal(reg.status, 'confirmed');
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM registration_athletes').get().c, 1);
   const tr = db.prepare('SELECT * FROM registration_state_transitions').get();
   assert.equal(tr.registration_type, 'individual');
   const club = db.prepare('SELECT * FROM clubs').get();
+  assert.equal(club.club_name, '个人');
+  assert.equal(db.prepare('SELECT * FROM team_profiles').get().team_name, '个人');
   assert.match(club.password_hash, /^disabled\$/);
 });
 

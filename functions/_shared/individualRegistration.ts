@@ -5,8 +5,8 @@
  * registrations / registration_athletes 表，与单位报名完全同源；
  * 管理端出场顺序、计分表、限报、责任书与统计自动同步，无需任何双写。
  *
- * 每位个人报名者映射为一个「个人报名单位 + 同名队伍」：
- *   club_name / team_name = "<姓名>（个人报名）"
+ * 每位个人报名者映射为一个独立的「个人单位 + 个人队伍」：
+ *   club_name / team_name = "个人"（单位列统一显示「个人」，不展示姓名）
  *   password_hash = "disabled$<uuid>"（不可登录，避免产生可冒用的账号）
  */
 import type { D1PreparedStatement, Env, Row, SessionPrincipal } from './types';
@@ -258,7 +258,8 @@ export async function submitIndividualRegistration(request: Request, env: Env, r
     clubId = crypto.randomUUID();
     teamProfileId = crypto.randomUUID();
     athleteId = crypto.randomUUID();
-    const displayName = `${body.name}（个人报名）`;
+    // 单位与队名统一为「个人」，与 src/lib/teamNameRules.ts 的 PERSONAL_TEAM_NAME 一致
+    const displayName = '个人';
     const statements: D1PreparedStatement[] = [
       env.REGISTRATION_DB.prepare(`INSERT INTO clubs (id,username,password_hash,club_name,contact_name,phone,is_approved,created_at,updated_at)
         VALUES (?,?,?,?,?,?,1,?,?)`).bind(clubId, `ind_${clubId.replace(/-/g, '').slice(0, 24)}`, `disabled$${crypto.randomUUID()}`, displayName, body.name, body.phone, now, now),

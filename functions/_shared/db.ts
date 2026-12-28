@@ -153,6 +153,36 @@ function decodeRow(config: TableConfig, row: Row): Row {
   return stripSecrets(decoded) || {};
 }
 
+/**
+ * 个人报名的单位与队名统一显示「个人」（与 src/lib/teamNameRules.ts 的 PERSONAL_TEAM_NAME 一致）。
+ *
+ * 仅在读取层归一化，不改写数据库历史数据：
+ *  - 个人报名账号以 username='ind_*' 且 password_hash='disabled$*' 标识；
+ *  - 历史记录中形如「<姓名>（个人报名）」的单位/队名在返回给各端前统一替换为「个人」；
+ *  - 正式参赛单位账号不受影响。
+ */
+export const PERSONAL_UNIT_NAME = '个人';
+const PERSONAL_UNIT_TABLES: ReadonlySet<string> = new Set([
+  'clubs', 'team_profiles', 'registrations', 'order_entries', 'order_book_entries', 'scorecard_entries',
+]);
+
+export async function normalizePersonalUnitNames(env: Env, tableName: TableName, rows: Row[]): Promise<Row[]> {
+  if (!rows.length || !PERSONAL_UNIT_TABLES.has(tableName)) return rows;
+  if (!rows.some(row => 'club_name' in row || 'team_name' in row)) return rows;
+  const personal = await env.REGISTRATION_DB.prepare(
+    `SELECT id FROM clubs WHERE substr(username,1,4)='ind_' AND substr(password_hash,1,9)='disabled$'`
+  ).all<{ id: string }>();
+  const ids = new Set((personal.results || []).map(row => String(row.id)));
+  if (!ids.size) return rows;
+  return rows.map(row => {
+    if (!ids.has(String(row.club_id || row.id || ''))) return row;
+    const out = { ...row };
+    if ('club_name' in out) out.club_name = PERSONAL_UNIT_NAME;
+    if ('team_name' in out) out.team_name = PERSONAL_UNIT_NAME;
+    return out;
+  });
+}
+
 function filtersSql(config: TableConfig, filters: QueryFilter[] = [], values: unknown[]): string[] {
   if (!Array.isArray(filters) || filters.length > 20) throw new HttpError(400, 'Too many filters', 'INVALID_FILTERS');
   const clauses: string[] = [];
@@ -415,7 +445,7 @@ async function selectRows(env: Env, config: TableConfig & { name: TableName }, b
   const result = effectiveOffset > 0
     ? await env.REGISTRATION_DB.prepare(sql).bind(...values, effectiveLimit, effectiveOffset).all<Row>()
     : await env.REGISTRATION_DB.prepare(sql).bind(...values, effectiveLimit).all<Row>();
-  const rows = (result.results || []).map(row => decodeRow(config, row));
+  const rows = await normalizePersonalUnitNames(env, config.name, (result.results || []).map(row => decodeRow(config, row)));
   if (body.single) {
     if (rows.length > 1) throw new HttpError(406, 'JSON object requested, multiple rows returned', 'PGRST116');
     if (!rows.length && body.single === 'single') throw new HttpError(406, 'JSON object requested, no rows returned', 'PGRST116');
