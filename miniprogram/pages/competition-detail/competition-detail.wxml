@@ -76,15 +76,15 @@
     <view class="cd-bottom-space"></view>
   </block>
 
-  <!-- 底部固定操作栏：报名中显示「立即报名」，已截止/未开放显示对应状态 -->
+  <!-- 底部固定操作栏：已提交显示「查看我的报名」，否则按报名状态显示「立即报名」/状态 -->
   <view wx:if="{{comp}}" class="cd-footer safe-bottom">
     <view class="cd-footer-hint">
-      <text class="cd-footer-hint-main">{{canRegister ? '报名进行中' : comp.statusLabel}}</text>
-      <text class="cd-footer-hint-sub">{{canRegister ? '点击右侧按钮填写报名信息' : '当前暂不可报名'}}</text>
+      <text class="cd-footer-hint-main">{{hasRegistered ? '已提交报名' : (canRegister ? '报名进行中' : comp.statusLabel)}}</text>
+      <text class="cd-footer-hint-sub">{{hasRegistered ? '点击查看或调整本队报名记录' : (canRegister ? '点击右侧按钮填写报名信息' : '当前暂不可报名')}}</text>
     </view>
     <view
-      class="cd-footer-btn {{canRegister ? 'cd-footer-btn-on' : 'cd-footer-btn-off'}}"
-      hover-class="{{canRegister ? 'cd-footer-btn-pressed' : ''}}"
+      class="cd-footer-btn {{ctaActive ? 'cd-footer-btn-on' : 'cd-footer-btn-off'}}"
+      hover-class="{{ctaActive ? 'cd-footer-btn-pressed' : ''}}"
       bindtap="onRegisterTap"
     >{{ctaText}}</view>
   </view>
