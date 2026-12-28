@@ -196,5 +196,100 @@ await test('开关、提交与查询请求体对接后端同名字段', async ()
   });
 });
 
+// 赛事开放判定：必须识别 D1 snake_case 原始行，不能把已截止/已结束赛事列为可报名
+const statusPath = path.join(MP, 'utils', 'competitionStatus.js');
+delete requireFromHere.cache[statusPath];
+const competitionStatus = requireFromHere(statusPath);
+const NOW = new Date('2026-12-28T19:22:54+08:00');
+
+await test('已截止且已结束的赛事不再判定为可报名（D1 原始 snake_case 行）', () => {
+  const expired = [
+    {
+      id: 'c1', name: '2026年“绳舞飞扬，逐梦德州”大学生跳绳比赛',
+      status: 'open', start_date: '2026-12-22', end_date: '2026-12-22',
+      registration_deadline: '2026-12-15T12:00', force_open: 0,
+    },
+    {
+      id: 'c2', name: '德州市首届全民跳绳大赛',
+      status: 'open', start_date: '2026-12-05', end_date: '2026-12-05',
+      registration_deadline: '2026-12-03T12:00', force_open: 0,
+    },
+  ];
+  for (const row of expired) {
+    assert.equal(competitionStatus.isRegOpen(row, NOW), false, `${row.name} 不应可报名`);
+    assert.notEqual(competitionStatus.getDisplayStatus(row, NOW), 'open');
+  }
+});
+
+await test('开放中、强制开放、无截止但已结束、已关闭赛事判定正确', () => {
+  assert.equal(competitionStatus.isRegOpen({
+    status: 'open', end_date: '2027-01-10', registration_deadline: '2027-01-05T12:00', force_open: 0,
+  }, NOW), true);
+  assert.equal(competitionStatus.isRegOpen({
+    status: 'open', end_date: '2027-01-10', registration_deadline: '2026-12-01T12:00', force_open: 1,
+  }, NOW), true);
+  assert.equal(competitionStatus.isRegOpen({
+    status: 'open', end_date: '2026-12-05', registration_deadline: null, force_open: 0,
+  }, NOW), false);
+  assert.equal(competitionStatus.isRegOpen({
+    status: 'closed', end_date: '2027-01-10', registration_deadline: '2027-01-05T12:00', force_open: 0,
+  }, NOW), false);
+});
+
+await test('个人报名页用 competitionStatus.isRegOpen 过滤并在进入/提交时复核', () => {
+  const js = read('pages/individual-register/individual-register.js');
+  assert.match(js, /require\('..\/..\/utils\/competitionStatus\.js'\)/);
+  assert.match(js, /all\.filter\(\(row\) => competitionStatus\.isRegOpen\(row\)\)/);
+  assert.doesNotMatch(js, /deadline\.isCompetitionRegOpen\(/);
+  assert.ok((js.match(/competitionStatus\.isRegOpen\(raw\)/g) || []).length >= 1, 'chooseComp 未复核开放状态');
+  assert.match(js, /competitionStatus\.isRegOpen\(this\._compRaw\)/);
+});
+
+await test('页面级复现：两个已结束赛事被过滤且无法进入', async () => {
+  const pagePath = path.join(MP, 'pages', 'individual-register', 'individual-register.js');
+  delete requireFromHere.cache[pagePath];
+  const Module = requireFromHere('module');
+  const m = new Module(pagePath);
+  m.filename = pagePath;
+  m.paths = Module._nodeModulePaths(path.dirname(pagePath));
+  const expiredRows = [
+    { id: '5fcf4316-d41a-4741-ba7b-231c7e1e38e4', name: '2026年“绳舞飞扬，逐梦德州”大学生跳绳比赛', status: 'open', start_date: '2026-12-22', end_date: '2026-12-22', registration_deadline: '2026-12-15T12:00', force_open: 0 },
+    { id: 'cc79d864-0e04-46c7-9515-eb1f8cb41870', name: '德州市首届全民跳绳大赛', status: 'open', start_date: '2026-12-05', end_date: '2026-12-05', registration_deadline: '2026-12-03T12:00', force_open: 0 },
+  ];
+  const resolved = (v) => Promise.resolve(v);
+  m.require = (id) => {
+    if (id === '../../utils/data.js') {
+      return {
+        listCompetitions: () => resolved({ data: expiredRows, error: null }),
+        listEvents: () => resolved({ data: [], error: null }),
+        listGroupsByEventIds: () => resolved({ data: [], error: null }),
+      };
+    }
+    if (id === '../../utils/individualRegistration.js') {
+      return { getChannelEnabled: () => resolved({ enabled: true, error: null }) };
+    }
+    if (id === '../../utils/theme.js') return { apply: () => {} };
+    if (id.startsWith('.')) return requireFromHere(path.resolve(path.dirname(pagePath), id));
+    return requireFromHere(id);
+  };
+  let def = null;
+  globalThis.Page = (d) => { def = d; };
+  m._compile(read('pages/individual-register/individual-register.js'), pagePath);
+  delete globalThis.Page;
+  assert.ok(def, '页面未注册');
+  const page = Object.assign({}, def, {
+    data: JSON.parse(JSON.stringify(def.data)),
+    setData(patch, cb) { Object.assign(this.data, patch); if (cb) cb(); },
+    showAlert(title, message, variant) { this.shownAlert = { title, message, variant }; },
+  });
+  page.onLoad({});
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(page.data.compLoading, false);
+  assert.equal(page.data.competitions.length, 0, '已截止赛事不应出现在选择列表');
+  page.chooseComp(expiredRows[0].id);
+  assert.equal(page.data.comp, null, '已截止赛事不应可进入');
+  assert.match(page.shownAlert.message, /已截止|已结束/);
+});
+
 console.log(`\n结果：${passed} 通过 / ${failed} 失败`);
 if (failed) process.exit(1);

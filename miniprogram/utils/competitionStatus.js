@@ -29,6 +29,23 @@ function getDisplayStatus(row, now) {
   }, now);
 }
 
+/**
+ * 传入 D1 原始赛事行，判断是否可报名。
+ * 与赛事首页 canRegister 完全同口径：同时拦截报名截止与比赛已结束，
+ * 不直接把原始行交给 deadline.isCompetitionRegOpen（该函数期望 camelCase 字段）。
+ */
+function isRegOpen(row, now) {
+  if (getDisplayStatus(row, now) !== 'open') return false;
+  const force = row && (row.force_open !== undefined ? row.force_open : row.forceOpen);
+  if (force === 1 || force === true || force === '1') return true;
+  // 兜底：若未配置报名截止时间但比赛结束日期已过，也不应继续开放报名
+  const endAt = deadline.parseDeadlineAt(pick(row, 'endDate', 'end_date'));
+  const current = now || new Date();
+  if (endAt && endAt.getTime() <= current.getTime()) return false;
+  return true;
+}
+
 module.exports = {
   getDisplayStatus: getDisplayStatus,
+  isRegOpen: isRegOpen,
 };

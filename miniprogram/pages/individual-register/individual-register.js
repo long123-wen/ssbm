@@ -1,6 +1,7 @@
 const theme = require('../../utils/theme.js');
 const data = require('../../utils/data.js');
 const deadline = require('../../utils/deadline.js');
+const competitionStatus = require('../../utils/competitionStatus.js');
 const gm = require('../../utils/groupMatcher.js');
 const agreement = require('../../utils/agreement.js');
 const individual = require('../../utils/individualRegistration.js');
@@ -83,7 +84,8 @@ Page({
       }
       const all = res.data || [];
       this._rawCompetitions = all;
-      const open = all.filter((row) => deadline.isCompetitionRegOpen(row));
+      // 与赛事首页 canRegister 同口径：按 D1 原始行正确识别报名截止与比赛结束
+      const open = all.filter((row) => competitionStatus.isRegOpen(row));
       const list = open.map((row) => ({
         id: row.id,
         name: row.name || '',
@@ -101,6 +103,11 @@ Page({
     const id = typeof arg === 'string' ? arg : (arg && arg.currentTarget && arg.currentTarget.dataset.id);
     const raw = (this._rawCompetitions || []).find((row) => row.id === id);
     if (!raw) return;
+    if (!competitionStatus.isRegOpen(raw)) {
+      this.showAlert('', '该赛事报名已截止或已结束，无法报名', 'error');
+      return;
+    }
+    this._compRaw = raw;
     this.resetForm();
     this.setData({
       comp: { id: raw.id, name: raw.name || '' },
@@ -302,6 +309,9 @@ Page({
   onSubmit: function () {
     const d = this.data;
     if (!d.comp) return;
+    if (this._compRaw && !competitionStatus.isRegOpen(this._compRaw)) {
+      return this.showAlert('', '该赛事报名已截止或已结束，无法提交', 'error');
+    }
     if (!String(d.name || '').trim()) return this.showAlert('', '请填写真实姓名', 'error');
     if (!ID_CARD_RE.test(d.idCard)) return this.showAlert('', '请填写正确的 18 位身份证号', 'error');
     if (!DATE_RE.test(d.birthDate)) return this.showAlert('', '请填写出生日期', 'error');
