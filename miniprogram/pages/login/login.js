@@ -22,11 +22,12 @@ Page({
 
   onLoad: function () {
     theme.apply(this);
-    this.loadIndividualChannel();
-    // 已登录则直接进首页
+    // 已登录则直接进首页，不再白请求一次个人通道开关
     if (api.getToken()) {
       wx.reLaunch({ url: '/pages/competition/competition' });
+      return;
     }
+    this.loadIndividualChannel();
   },
 
   /** 对齐 Web 端 ClubLogin：按后端开关展示个人报名与查询入口 */
@@ -77,13 +78,9 @@ Page({
 
     this.setData({ loading: true, error: '' });
 
-    // 先探测可用域名（微信域名白名单可能只放行了裸域或只放行了 www）
-    api.resolveBaseUrl().then(function (probe) {
-      return api.login(username, password).then(function (res) {
-        return { res: res, probe: probe };
-      });
-    }).then(({ res, probe }) => {
-      this.setData({ probedDomains: (probe && probe.tried) || [] });
+    // 白名单内仅一个主域名，直接登录；避免先用 __probe__ 假账号打一次
+    // /api/auth/club/login（既多耗约 1 秒，又白白占一次登录限流计数）
+    return api.login(username, password).then((res) => {
       this.setData({ loading: false });
       if (res.error) {
         const isConfig = res.error.code === 'NETWORK_ERROR'

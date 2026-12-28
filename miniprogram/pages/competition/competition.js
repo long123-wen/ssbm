@@ -11,6 +11,32 @@ const STATUS_LABEL = {
   completed: { label: '已结束', cls: 'ev-badge-done' },
 };
 
+/** 首页缓存：秒开 + 后台刷新，避免每次切回首页都闪骨架并等两个接口 */
+const HOME_CACHE_KEY = 'rj_home_cache_v1';
+const HOME_CACHE_FRESH_MS = 120000;      // 2 分钟内直接用缓存，不发网络请求
+const HOME_CACHE_MAX_AGE_MS = 6 * 3600000; // 本地缓存最多保留 6 小时用于冷启动秒开
+let memoryHomeCache = null;
+
+function readHomeCache() {
+  const now = Date.now();
+  let cache = memoryHomeCache;
+  if (!cache) {
+    try {
+      const saved = wx.getStorageSync(HOME_CACHE_KEY);
+      if (saved && saved.at && Array.isArray(saved.competitions)) cache = saved;
+    } catch (e) { /* 忽略 */ }
+    if (cache) memoryHomeCache = cache;
+  }
+  if (!cache || !cache.at || now - cache.at > HOME_CACHE_MAX_AGE_MS) return null;
+  return { data: cache, fresh: now - cache.at < HOME_CACHE_FRESH_MS };
+}
+
+function writeHomeCache(competitions, banners) {
+  const cache = { at: Date.now(), competitions: competitions, banners: banners };
+  memoryHomeCache = cache;
+  try { wx.setStorageSync(HOME_CACHE_KEY, cache); } catch (e) { /* 忽略 */ }
+}
+
 Page({
   behaviors: [pageBehavior],
   data: {
@@ -45,11 +71,11 @@ Page({
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    this.loadData();
+    return this.loadData();
   },
 
-  loadData: function () {
-    this.setData({ loading: true, error: '' });
+  loadData: function (force) {
+    const cached = force ? null : readHomeCache();
     const user = api.getStoredUser() || {};
     this.setData({
       clubName: user.club_name || user.clubName || '',
@@ -57,44 +83,68 @@ Page({
       currentCompId: (getApp().globalData.competition || {}).id || '',
     });
 
+    if (cached) {
+      // 先秒开缓存内容，过期缓存再后台静默刷新，不闪骨架屏
+      this.renderHome(cached.data.competitions, cached.data.banners || []);
+      if (cached.fresh) return Promise.resolve();
+    } else {
+      this.setData({ loading: true, error: '' });
+    }
+
     return Promise.all([data.listCompetitions(), data.listEnabledBanners()]).then((results) => {
       const res = results[0];
       const bannerRes = results[1] || {};
-      this.setData({ loading: false });
       if (res.error) {
+        this.setData({ loading: false });
+        // 已有缓存展示时不切换到错误页
+        if (cached) return;
         this.setData({ error: res.error.message || '加载赛事失败' });
         return;
       }
-      const rows = (res.data || []).map((c) => {
-        const status = competitionStatus.getDisplayStatus(c);
-        const st = STATUS_LABEL[status] || STATUS_LABEL.draft;
-        const start = deadline.formatDeadlineValue(c.start_date || '');
-        const end = deadline.formatDeadlineValue(c.end_date || '');
-        return {
-          id: c.id,
-          raw: c,
-          name: c.name,
-          subtitle: c.subtitle || '',
-          venue: c.venue || '',
-          logoUrl: api.mediaUrl(c.logo_url || ''),
-          statusLabel: st.label,
-          statusCls: st.cls,
-          canRegister: status === 'open',
-          regText: deadline.formatDeadlineValue(c.registration_deadline || null),
-          eventText: start && end ? (start === end ? start : start + ' ~ ' + end) : (start || end || '待定'),
-        };
-      });
-      // 报名中的排在前面，其次按赛事时间倒序（数据本身已按 start_date 倒序）
-      rows.sort((a, b) => (b.canRegister ? 1 : 0) - (a.canRegister ? 1 : 0));
-      this.setData({
-        allRows: rows,
-        showSearch: rows.length > 5,
-        openCount: rows.filter((r) => r.canRegister).length,
-        closedCount: rows.filter((r) => !r.canRegister).length,
-      });
-      this.applyFilter();
-      this.buildBanner(rows, bannerRes.data || []);
+      const competitions = res.data || [];
+      const banners = bannerRes.data || [];
+      writeHomeCache(competitions, banners);
+      this.renderHome(competitions, banners);
+    }).catch(() => {
+      this.setData({ loading: false });
+      if (cached) return;
+      this.setData({ error: '加载赛事失败，请重试' });
     });
+  },
+
+  /** 把赛事与轮播原始数据渲染到页面（缓存与网络结果共用同一路径） */
+  renderHome: function (competitions, customBanners) {
+    const rows = (competitions || []).map((c) => {
+      const status = competitionStatus.getDisplayStatus(c);
+      const st = STATUS_LABEL[status] || STATUS_LABEL.draft;
+      const start = deadline.formatDeadlineValue(c.start_date || '');
+      const end = deadline.formatDeadlineValue(c.end_date || '');
+      return {
+        id: c.id,
+        raw: c,
+        name: c.name,
+        subtitle: c.subtitle || '',
+        venue: c.venue || '',
+        logoUrl: api.mediaUrl(c.logo_url || ''),
+        statusLabel: st.label,
+        statusCls: st.cls,
+        canRegister: status === 'open',
+        regText: deadline.formatDeadlineValue(c.registration_deadline || null),
+        eventText: start && end ? (start === end ? start : start + ' ~ ' + end) : (start || end || '待定'),
+      };
+    });
+    // 报名中的排在前面，其次按赛事时间倒序（数据本身已按 start_date 倒序）
+    rows.sort((a, b) => (b.canRegister ? 1 : 0) - (a.canRegister ? 1 : 0));
+    this.setData({
+      loading: false,
+      error: '',
+      allRows: rows,
+      showSearch: rows.length > 5,
+      openCount: rows.filter((r) => r.canRegister).length,
+      closedCount: rows.filter((r) => !r.canRegister).length,
+    });
+    this.applyFilter();
+    this.buildBanner(rows, customBanners || []);
   },
 
   /**

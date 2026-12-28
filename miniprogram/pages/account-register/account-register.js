@@ -59,14 +59,12 @@ Page({
     const that = this;
     this.setData({ loading: true, error: '' });
 
-    api.resolveBaseUrl().then(function () {
-      return api.registerClub({
-        username: clubName,
-        password_hash: sha256(password),
-        club_name: clubName,
-        contact_name: contactName,
-        phone: phone,
-      });
+    api.registerClub({
+      username: clubName,
+      password_hash: sha256(password),
+      club_name: clubName,
+      contact_name: contactName,
+      phone: phone,
     }).then(function (res) {
       if (res.error) {
         const raw = res.error.message || '注册失败，请重试';

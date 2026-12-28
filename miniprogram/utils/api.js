@@ -37,6 +37,9 @@ const TIMEOUT_MS = 60000;
 // 探测域名用的短超时
 const PROBE_TIMEOUT_MS = 8000;
 
+// 同一进程内只探测一次域名白名单，避免每次登录/注册都多打一次请求
+let probeVerifiedInSession = false;
+
 /** 全部候选地址（仅白名单内域名） */
 function allCandidates() {
   return CANDIDATE_BASE_URLS.slice();
@@ -54,6 +57,10 @@ function currentBaseUrl() {
 /** 探测主域名在当前微信环境下是否被放行（域名白名单通过） */
 function resolveBaseUrl() {
   const saved = currentBaseUrl();
+  // 白名单只有一个已备案域名；会话内已验证过就直接返回，省掉一次完整请求
+  if (probeVerifiedInSession && allCandidates().indexOf(saved) >= 0) {
+    return Promise.resolve({ baseUrl: saved, ok: true, status: 200, tried: [saved], cached: true });
+  }
   return new Promise(function (resolve) {
     const candidates = allCandidates();
     const tried = [];
@@ -80,6 +87,7 @@ function resolveBaseUrl() {
           const ok = isProxy ? res.statusCode === 200 : res.statusCode < 500;
           if (!ok) { tryNext(index + 1); return; }
           try { wx.setStorageSync(BASE_URL_KEY, candidate); } catch (e) { /* 忽略 */ }
+          probeVerifiedInSession = true;
           resolve({ baseUrl: candidate, ok: true, status: res.statusCode, tried: tried });
         },
         fail: function () {

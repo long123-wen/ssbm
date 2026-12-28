@@ -17,7 +17,7 @@
       <swiper-item wx:for="{{bannerItems}}" wx:key="id">
         <!-- 管理员上传的自定义轮播图：整图展示，标题/副标题选填 -->
         <view wx:if="{{bannerMode === 'custom'}}" class="ev-slide">
-          <image class="ev-slide-bg" src="{{item.imageUrl}}" mode="aspectFill" />
+          <image class="ev-slide-bg" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
           <view wx:if="{{item.title || item.subtitle}}" class="ev-slide-mask ev-slide-mask-photo"></view>
           <view wx:if="{{item.title || item.subtitle}}" class="ev-slide-inner">
             <view wx:if="{{item.title}}" class="ev-slide-title">{{item.title}}</view>
@@ -26,7 +26,7 @@
         </view>
         <!-- 未配置自定义图时回退：赛事信息卡轮播 -->
         <view wx:else class="ev-slide">
-          <image wx:if="{{item.logoUrl}}" class="ev-slide-bg" src="{{item.logoUrl}}" mode="aspectFill" />
+          <image wx:if="{{item.logoUrl}}" class="ev-slide-bg" src="{{item.logoUrl}}" mode="aspectFill" lazy-load />
           <view class="ev-slide-mask"></view>
           <view class="ev-slide-inner">
             <view class="ev-slide-title">{{item.name}}</view>
@@ -139,7 +139,7 @@
               class="ev-card {{currentCompId === item.id ? 'ev-card-current' : ''}}"
             >
               <view class="ev-cover">
-                <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" />
+                <image wx:if="{{item.logoUrl}}" class="ev-cover-img" src="{{item.logoUrl}}" mode="aspectFill" lazy-load />
                 <view wx:else class="ev-cover-mark"><view class="ev-cover-rope"></view></view>
                 <view class="ev-cover-status {{item.statusCls}}">{{item.statusLabel}}</view>
               </view>

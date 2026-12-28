@@ -153,18 +153,18 @@ cd miniprogram-proxy && PORT=8899 node server.js
 node miniprogram/test/proxy-test.cjs
 ```
 
-关键配置在 `miniprogram/utils/api.js`：`PROXY_BASE_URL` / `PROXY_SHARE_CODE`。
-平台重新发布后 sharecode 可能变化，需同步更新此处。
+关键配置在 `miniprogram/utils/api.js`：`CANDIDATE_BASE_URLS`（仅白名单内主域名），
+第三方平台代理已停用，`PROXY_BASE_URL` / `PROXY_SHARE_CODE` 仅保留空占位常量。
 
 ### 域名相关约束
 
 - **裸域 `dztsbmxt.top` 的 TLS 证书链不完整**（握手失败），只有 `www` 可用
 - 微信把裸域与 www 视为**两个不同域名**，白名单需精确匹配
-- 小程序启动时会用 `resolveBaseUrl()` 依次探测候选域名（**代理优先**），
-  用「能收到 HTTP 响应」判断域名是否被放行；探测结果带 `tried` 列表，
-  登录失败时会显示实际尝试过哪些域名，便于定位
-- ⚠️ `currentBaseUrl()` 的缓存校验**必须包含代理域名**，
-  否则探测选中的代理会被丢弃、回落到真机上必被拦的直连域名
+- 当前只使用唯一主域名 `https://www.ropejumpcpy.top`；登录与注册直接发业务请求，
+  不再先用 `__probe__` 假账号打一次 `/api/auth/club/login`（既省约 1 秒，
+  又不白白消耗登录限流计数）；`resolveBaseUrl()` 仅保留作兜底探测，且同一会话只探测一次
+- 赛事首页使用本地缓存秒开（2 分钟内免请求，过期先展示缓存再后台刷新），
+  点击「重新加载」或触发错误重试时强制拉全量
 
 ### 本地调试不需要域名
 
