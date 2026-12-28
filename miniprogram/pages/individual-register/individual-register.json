@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "个人报名通道",
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "page-header": "/components/page-header/index"
+  }
+}

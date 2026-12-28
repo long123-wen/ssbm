@@ -173,3 +173,63 @@
   opacity: 0.76;
   word-break: break-all;
 }
+
+/* 个人报名入口：与 Web 端 ClubLogin 一致的一体开关双入口 */
+.ind-entries {
+  margin-top: var(--wb-space-sm);
+  padding-top: var(--wb-space-sm);
+  border-top: 1rpx solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.ind-entry {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 18rpx 24rpx;
+  border-radius: 20rpx;
+  border: 1rpx solid transparent;
+}
+
+.ind-entry-primary {
+  background: var(--primary-soft);
+  border-color: var(--border-strong);
+}
+
+.ind-entry-ghost {
+  background: var(--wb-surface-variant);
+}
+
+.ind-entry-icon {
+  width: 40rpx;
+  height: 40rpx;
+  flex-shrink: 0;
+}
+
+.ind-entry-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+  color: var(--primary-strong);
+  line-height: 1.4;
+}
+
+.ind-entry-ghost .ind-entry-label {
+  color: var(--wb-ink-secondary);
+  font-weight: 500;
+}
+
+.ind-entry-arrow {
+  font-size: 36rpx;
+  line-height: 1;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.ind-entry-ghost .ind-entry-arrow {
+  color: var(--muted-foreground);
+}

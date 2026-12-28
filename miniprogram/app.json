@@ -8,7 +8,9 @@
     "pages/register/register",
     "pages/myregs/myregs",
     "pages/scorecards/scorecards",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/individual-register/individual-register",
+    "pages/individual-query/individual-query"
   ],
   "window": {
     "navigationBarTitleText": "星跃跳绳赛事报名",

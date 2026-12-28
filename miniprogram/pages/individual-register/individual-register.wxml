@@ -1,0 +1,199 @@
+<view class="page ind-page {{themeClass}}">
+  <page-header title="个人报名通道" subtitle="无需单位账号，填写本人信息并上传照片即可报名，数据与单位报名同步" iconSrc="/assets/icons/ic-user-plus.png" />
+
+  <view wx:if="{{channelDisabled}}" class="card ind-channel-off">
+    <view class="empty-icon">!</view>
+    <view class="empty-title">当前未开放个人报名通道</view>
+    <view class="empty-desc">请联系赛事组委会确认开放状态，或使用参赛单位账号登录报名。</view>
+  </view>
+
+  <view wx:elif="{{compLoading}}" class="loading">
+    <view class="spinner"></view>
+    <text>正在加载可报名赛事...</text>
+  </view>
+
+  <!-- 第 1 步：选择赛事 -->
+  <view wx:elif="{{!comp}}" class="card">
+    <view class="card-title">1. 选择赛事</view>
+    <view class="card-sub">仅显示当前开放报名的赛事</view>
+    <view wx:if="{{competitions.length === 0}}" class="notice notice-info">当前暂无开放报名的赛事</view>
+    <view wx:else class="ind-comp-list">
+      <view
+        wx:for="{{competitions}}"
+        wx:key="id"
+        class="ind-comp-item"
+        data-id="{{item.id}}"
+        bindtap="chooseComp"
+        hover-class="tap-active"
+      >
+        <view class="ind-comp-name">{{item.name}}</view>
+        <view class="ind-comp-meta">
+          <text wx:if="{{item.dateText}}">比赛日期：{{item.dateText}}</text>
+          <text wx:if="{{item.deadlineText}}"> · 报名截止：{{item.deadlineText}}</text>
+        </view>
+        <view class="ind-comp-arrow">›</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提交成功 -->
+  <view wx:elif="{{doneCount > 0}}" class="card ind-done">
+    <view class="ind-done-icon">✓</view>
+    <view class="ind-done-title">报名已提交（{{doneCount}} 个项目）</view>
+    <view class="ind-done-desc">报名信息已与单位报名合并到本赛事统一名单</view>
+    <view class="ind-done-actions">
+      <button class="btn btn-primary btn-sm" bindtap="onToQuery">查询我的报名</button>
+      <button class="btn btn-outline btn-sm" bindtap="onResetForm">继续为本人添加项目</button>
+      <button class="btn btn-outline btn-sm" bindtap="onSwitchComp">切换赛事</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <!-- 当前赛事上下文 -->
+    <view class="context-card">
+      <view class="icon-tile icon-tile-sm icon-green">赛</view>
+      <view class="context-main">
+        <view class="context-label">当前赛事</view>
+        <view class="context-value">{{comp.name}}</view>
+      </view>
+      <text class="section-action" bindtap="onSwitchComp">切换赛事</text>
+    </view>
+
+    <!-- 第 2 步：个人信息与两张必填照片 -->
+    <view class="card">
+      <view class="card-title">2. 填写个人信息</view>
+      <view class="card-sub">信息与照片均为必填，身份证号将自动解析出生日期与性别</view>
+
+      <view class="field">
+        <text class="label label-required">真实姓名</text>
+        <input class="input" placeholder="与身份证一致" maxlength="40" value="{{name}}" bindinput="onNameInput" />
+      </view>
+
+      <view class="field">
+        <text class="label label-required">身份证号</text>
+        <input class="input" placeholder="18 位身份证号" maxlength="18" value="{{idCard}}" bindinput="onIdCardInput" />
+      </view>
+
+      <view class="field">
+        <text class="label label-required">性别</text>
+        <view class="segment">
+          <view class="segment-item {{gender === 'male' ? 'segment-item-active' : ''}}" data-gender="male" bindtap="onGenderTap">男</view>
+          <view class="segment-item {{gender === 'female' ? 'segment-item-active' : ''}}" data-gender="female" bindtap="onGenderTap">女</view>
+        </view>
+      </view>
+
+      <view class="field">
+        <text class="label label-required">出生日期</text>
+        <picker mode="date" value="{{birthDate}}" start="1950-01-01" end="{{maxBirthDate}}" bindchange="onBirthDateChange">
+          <view class="picker ind-picker">{{birthDate || '请选择出生日期'}}</view>
+        </picker>
+      </view>
+
+      <view class="field">
+        <text class="label label-required">联系电话</text>
+        <input class="input" type="number" placeholder="11 位手机号" maxlength="11" value="{{phone}}" bindinput="onPhoneInput" />
+      </view>
+
+      <view class="ind-photo-grid">
+        <view class="ind-photo-box" data-kind="avatar" bindtap="onChoosePhoto" hover-class="tap-active">
+          <view class="ind-photo-head">
+            <text class="ind-photo-label">免冠照片 <text class="required">*</text></text>
+            <text wx:if="{{avatar.url}}" class="ind-photo-ok">✓</text>
+          </view>
+          <view class="ind-photo-body">
+            <view class="ind-photo-thumb">
+              <image wx:if="{{avatar.preview}}" src="{{avatar.preview}}" mode="aspectFill" />
+              <text wx:else class="ind-photo-plus">+</text>
+            </view>
+            <view class="ind-photo-tip">
+              {{avatar.uploading ? '上传中...' : (avatar.url ? '已上传，点击重选' : '点击选择图片并自动压缩')}}
+            </view>
+          </view>
+          <view wx:if="{{avatar.error}}" class="field-error">{{avatar.error}}</view>
+        </view>
+
+        <view class="ind-photo-box" data-kind="idcard" bindtap="onChoosePhoto" hover-class="tap-active">
+          <view class="ind-photo-head">
+            <text class="ind-photo-label">身份证照片 <text class="required">*</text></text>
+            <text wx:if="{{idCardPhoto.url}}" class="ind-photo-ok">✓</text>
+          </view>
+          <view class="ind-photo-body">
+            <view class="ind-photo-thumb">
+              <image wx:if="{{idCardPhoto.preview}}" src="{{idCardPhoto.preview}}" mode="aspectFill" />
+              <text wx:else class="ind-photo-plus">+</text>
+            </view>
+            <view class="ind-photo-tip">
+              {{idCardPhoto.uploading ? '上传中...' : (idCardPhoto.url ? '已上传，点击重选' : '点击选择图片并自动压缩')}}
+            </view>
+          </view>
+          <view wx:if="{{idCardPhoto.error}}" class="field-error">{{idCardPhoto.error}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 第 3 步：选择个人项目 -->
+    <view class="card">
+      <view class="card-header">
+        <view class="card-title">3. 选择报名项目</view>
+        <text class="text-sm text-muted">已选 {{selectedCount}} 项</text>
+      </view>
+      <view wx:if="{{!birthDate}}" class="notice notice-info">填写身份证号或出生日期后自动匹配可报组别</view>
+      <view wx:elif="{{dataLoading}}" class="loading">
+        <view class="spinner"></view>
+        <text>正在匹配可报组别...</text>
+      </view>
+      <view wx:elif="{{eligibleOptions.length === 0}}" class="notice notice-warning">当前个人信息暂无可报的个人项目组别，请核对出生日期与性别</view>
+      <view wx:else class="ind-event-list">
+        <view wx:for="{{eligibleOptions}}" wx:for-item="ev" wx:key="eventId" class="ind-event-card">
+          <view class="ind-event-name">{{ev.eventName}}</view>
+          <view class="chips ind-chips">
+            <view
+              wx:for="{{ev.groups}}"
+              wx:for-item="grp"
+              wx:key="key"
+              class="chip {{grp.checked ? 'chip-active' : ''}}"
+              data-key="{{grp.key}}"
+              bindtap="onToggleItem"
+              hover-class="tap-active"
+            >{{grp.checked ? '✓ ' : ''}}{{grp.name}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 责任书 -->
+    <view class="card ind-agreement">
+      <view class="ind-agreement-toggle" bindtap="onToggleAgreement">
+        <image class="ind-agreement-icon" src="/assets/icons/ic-file-pdf.png" mode="aspectFit" />
+        <view class="ind-agreement-title">{{agreementTitle}} · 自愿参赛安全承诺责任书</view>
+        <text class="ind-agreement-chevron">{{showAgreement ? '∧' : '∨'}}</text>
+      </view>
+      <view wx:if="{{showAgreement}}" class="ind-agreement-body">
+        <view>{{agreementIntro}}</view>
+        <view wx:for="{{agreementClauses}}" wx:key="no">{{item.no}}. {{item.text}}</view>
+        <view>{{agreementConclusion}}</view>
+      </view>
+      <view class="ind-agreement-check" bindtap="onToggleAgreed">
+        <view class="ind-checkbox {{agreed ? 'ind-checkbox-on' : ''}}">{{agreed ? '✓' : ''}}</view>
+        <text>我已阅读并同意《自愿参赛安全承诺责任书》</text>
+      </view>
+    </view>
+
+    <button class="btn btn-primary btn-lg btn-block ind-submit" disabled="{{submitting}}" bindtap="onSubmit">
+      {{submitting ? '提交中...' : '提交个人报名'}}
+    </button>
+  </block>
+
+  <view class="page-footer"></view>
+
+  <!-- 自绘居中提示弹窗（与 Web 端 CenterAlert 对齐） -->
+  <view wx:if="{{alert.open}}" class="modal-mask" bindtap="onCloseAlert">
+    <view class="modal ind-alert {{alert.variant === 'success' ? 'ind-alert-success' : ''}}" catchtap="noop">
+      <view wx:if="{{alert.title}}" class="modal-title">{{alert.title}}</view>
+      <view class="modal-text">{{alert.message}}</view>
+      <view class="modal-actions">
+        <button class="btn btn-primary" bindtap="onCloseAlert">知道了</button>
+      </view>
+    </view>
+  </view>
+</view>

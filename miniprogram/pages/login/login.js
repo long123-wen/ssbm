@@ -1,5 +1,6 @@
 const api = require('../../utils/api.js');
 const theme = require('../../utils/theme.js');
+const individual = require('../../utils/individualRegistration.js');
 
 Page({
   data: {
@@ -15,14 +16,34 @@ Page({
     domainInfo: '',
     /** 探测时实际尝试过的域名列表 */
     probedDomains: [],
+    /** 个人报名与查询一体开关，未确认开启前不渲染入口 */
+    individualEnabled: false,
   },
 
   onLoad: function () {
     theme.apply(this);
+    this.loadIndividualChannel();
     // 已登录则直接进首页
     if (api.getToken()) {
       wx.reLaunch({ url: '/pages/competition/competition' });
     }
+  },
+
+  /** 对齐 Web 端 ClubLogin：按后端开关展示个人报名与查询入口 */
+  loadIndividualChannel: function () {
+    individual.getChannelEnabled().then((res) => {
+      if (!res.error) this.setData({ individualEnabled: res.enabled });
+    });
+  },
+
+  /** 前往个人报名通道（无需单位账号） */
+  onToIndividual: function () {
+    wx.navigateTo({ url: '/pages/individual-register/individual-register' });
+  },
+
+  /** 前往个人报名查询 */
+  onToIndividualQuery: function () {
+    wx.navigateTo({ url: '/pages/individual-query/individual-query' });
   },
 
   onUsernameInput: function (e) {

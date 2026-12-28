@@ -1,0 +1,282 @@
+.ind-channel-off {
+  text-align: center;
+  padding: 64rpx 36rpx;
+}
+
+.ind-channel-off .empty-icon {
+  margin: 0 auto 24rpx;
+}
+
+/* 赛事选择卡 */
+.ind-comp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.ind-comp-item {
+  position: relative;
+  padding: 24rpx 64rpx 24rpx 24rpx;
+  border-radius: 20rpx;
+  background: var(--wb-surface-variant);
+  border: 1rpx solid var(--border);
+}
+
+.ind-comp-name {
+  font-size: var(--wb-fs-body);
+  font-weight: 600;
+  color: var(--foreground);
+  line-height: 1.4;
+}
+
+.ind-comp-meta {
+  margin-top: 8rpx;
+  font-size: var(--wb-fs-micro);
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+.ind-comp-arrow {
+  position: absolute;
+  right: 22rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 36rpx;
+  color: var(--primary);
+}
+
+/* 照片上传 */
+.ind-photo-grid {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.ind-photo-box {
+  flex: 1;
+  min-width: 0;
+  padding: 18rpx;
+  border-radius: 18rpx;
+  background: var(--wb-surface-variant);
+  border: 1rpx solid var(--border);
+}
+
+.ind-photo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+
+.ind-photo-label {
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.ind-photo-ok {
+  font-size: var(--wb-fs-caption);
+  font-weight: 700;
+  color: var(--success-fg);
+}
+
+.ind-photo-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10rpx;
+}
+
+.ind-photo-thumb {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 12rpx;
+  background: var(--card);
+  border: 1rpx solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ind-photo-thumb image {
+  width: 100%;
+  height: 100%;
+}
+
+.ind-photo-plus {
+  font-size: 44rpx;
+  color: var(--muted-foreground);
+  line-height: 1;
+}
+
+.ind-photo-tip {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--wb-fs-micro);
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+/* 项目与组别 */
+.ind-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.ind-event-card {
+  padding: 22rpx;
+  border-radius: 18rpx;
+  background: var(--wb-surface-variant);
+  border: 1rpx solid var(--border);
+}
+
+.ind-event-name {
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+  color: var(--foreground);
+  margin-bottom: 16rpx;
+}
+
+.ind-chips .chip {
+  min-height: 64rpx;
+  padding: 0 22rpx;
+  font-size: var(--wb-fs-micro);
+}
+
+.ind-picker {
+  color: var(--foreground);
+}
+
+.ind-picker:empty {
+  color: var(--muted-foreground);
+}
+
+/* 责任书 */
+.ind-agreement-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.ind-agreement-icon {
+  width: 36rpx;
+  height: 36rpx;
+  flex-shrink: 0;
+}
+
+.ind-agreement-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+  color: var(--foreground);
+  line-height: 1.5;
+}
+
+.ind-agreement-chevron {
+  font-size: var(--wb-fs-caption);
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.ind-agreement-body {
+  margin-top: 18rpx;
+  padding: 20rpx;
+  border-radius: 14rpx;
+  background: var(--wb-surface-variant);
+  border: 1rpx solid var(--border);
+  max-height: 420rpx;
+  overflow-y: auto;
+  font-size: var(--wb-fs-micro);
+  color: var(--wb-ink-secondary);
+  line-height: 1.75;
+}
+
+.ind-agreement-body view + view {
+  margin-top: 12rpx;
+}
+
+.ind-agreement-check {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 20rpx;
+  font-size: var(--wb-fs-caption);
+  color: var(--foreground);
+}
+
+.ind-checkbox {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid var(--border-strong);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--wb-fs-caption);
+  font-weight: 700;
+  color: var(--wb-on-primary);
+  flex-shrink: 0;
+}
+
+.ind-checkbox-on {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.ind-submit {
+  margin-top: 8rpx;
+}
+
+/* 成功状态 */
+.ind-done {
+  text-align: center;
+  padding: 56rpx 32rpx;
+  background: var(--success-bg);
+}
+
+.ind-done-icon {
+  width: 96rpx;
+  height: 96rpx;
+  margin: 0 auto 20rpx;
+  border-radius: 50%;
+  background: var(--success-fg);
+  color: #ffffff;
+  font-size: 52rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ind-done-title {
+  font-size: var(--wb-fs-title);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.ind-done-desc {
+  margin-top: 10rpx;
+  font-size: var(--wb-fs-caption);
+  color: var(--wb-ink-secondary);
+}
+
+.ind-done-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 32rpx;
+}
+
+/* 居中提示弹窗 */
+.ind-alert {
+  text-align: center;
+}
+
+.ind-alert-success .modal-title {
+  color: var(--success-fg);
+}

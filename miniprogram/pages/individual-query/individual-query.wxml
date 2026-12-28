@@ -1,0 +1,76 @@
+<view class="page inq-page {{themeClass}}">
+  <page-header title="个人报名查询" subtitle="输入报名时填写的身份证号与联系电话，查询个人报名是否成功" iconSrc="/assets/icons/ic-person.png" />
+
+  <view wx:if="{{channelDisabled}}" class="card inq-disabled">
+    <view class="empty-icon">!</view>
+    <view class="empty-title">当前未开放个人报名查询</view>
+    <view class="empty-desc">请联系赛事组委会确认开放状态。</view>
+  </view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="field">
+        <text class="label label-required">身份证号</text>
+        <input class="input" placeholder="18 位身份证号" maxlength="18" value="{{idCard}}" bindinput="onIdCardInput" />
+      </view>
+      <view class="field">
+        <text class="label label-required">联系电话</text>
+        <input class="input" type="number" placeholder="报名时填写的 11 位手机号" maxlength="11" value="{{phone}}" bindinput="onPhoneInput" />
+      </view>
+      <button class="btn btn-primary btn-lg btn-block" disabled="{{loading}}" bindtap="onQuery">
+        {{loading ? '查询中...' : '查询报名结果'}}
+      </button>
+    </view>
+
+    <view wx:if="{{result}}" class="inq-result">
+      <view class="card inq-summary">
+        <view class="icon-tile icon-tile-sm icon-green">人</view>
+        <view class="context-main">
+          <view class="inq-summary-name">{{result.name}}</view>
+          <view class="inq-summary-meta">{{result.idCardMasked}} · {{result.phoneMasked}}</view>
+        </view>
+        <text class="badge badge-primary">共 {{result.totalItems}} 项</text>
+      </view>
+
+      <view wx:if="{{!result.found}}" class="card inq-empty">
+        <view class="empty-icon">?</view>
+        <view class="empty-title">未查询到个人报名记录</view>
+        <view class="empty-desc">请核对身份证号与报名时填写的联系电话，或先完成个人报名</view>
+        <button class="btn btn-outline btn-sm mt-24" bindtap="onToRegister">去个人报名</button>
+      </view>
+
+      <view wx:else class="inq-comp-list">
+        <view wx:for="{{result.records}}" wx:for-item="comp" wx:key="competitionId" class="card inq-comp">
+          <view class="inq-comp-head">
+            <view class="icon-tile icon-tile-sm icon-orange">赛</view>
+            <view class="context-main">
+              <view class="inq-comp-name">{{comp.competitionName}}</view>
+              <view wx:if="{{comp.competitionDateText}}" class="inq-comp-date">{{comp.competitionDateText}}</view>
+            </view>
+          </view>
+          <view class="inq-items">
+            <view wx:for="{{comp.items}}" wx:for-item="item" wx:key="registrationId" class="inq-item">
+              <view class="context-main">
+                <view class="inq-item-title">{{item.eventName}} · {{item.groupName}}</view>
+                <view class="inq-item-time">提交时间：{{item.timeText}}</view>
+                <view wx:if="{{item.rejectReason}}" class="inq-item-reject">原因：{{item.rejectReason}}</view>
+              </view>
+              <text class="badge {{item.badgeClass}}">{{item.statusLabel}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="page-footer"></view>
+
+  <view wx:if="{{alert.open}}" class="modal-mask" bindtap="onCloseAlert">
+    <view class="modal inq-alert" catchtap="noop">
+      <view class="modal-text">{{alert.message}}</view>
+      <view class="modal-actions">
+        <button class="btn btn-primary" bindtap="onCloseAlert">知道了</button>
+      </view>
+    </view>
+  </view>
+</view>

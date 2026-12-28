@@ -46,6 +46,19 @@
         <text class="login-foot-text">还没有账号？</text>
         <text class="login-foot-link" bindtap="onToRegister">立即注册</text>
       </view>
+
+      <view wx:if="{{individualEnabled}}" class="ind-entries">
+        <view class="ind-entry ind-entry-primary" bindtap="onToIndividual" hover-class="tap-active">
+          <image class="ind-entry-icon" src="/assets/icons/ic-user-plus.png" mode="aspectFit" />
+          <text class="ind-entry-label">个人报名通道（无需单位账号）</text>
+          <text class="ind-entry-arrow">›</text>
+        </view>
+        <view class="ind-entry ind-entry-ghost" bindtap="onToIndividualQuery" hover-class="tap-active">
+          <image class="ind-entry-icon" src="/assets/icons/ic-person.png" mode="aspectFit" />
+          <text class="ind-entry-label">查询个人报名结果</text>
+          <text class="ind-entry-arrow">›</text>
+        </view>
+      </view>
     </view>
   </view>
 </view>

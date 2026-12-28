@@ -158,7 +158,7 @@ function request(path, options) {
     opts.header || {}
   );
 
-  const token = getToken();
+  const token = opts.skipAuth ? '' : getToken();
   if (token) {
     if (currentBaseUrl() === PROXY_BASE_URL) {
       // 经平台代理时不能用标准 Authorization 头 —— 网关会把它替换成自己的 token。
