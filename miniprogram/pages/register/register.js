@@ -908,7 +908,13 @@ Page({
     const ev = this.data.allEvents.find((x) => x.id === this.data.activeEventId);
     const group = ev && ev.groups.find((g) => g.id === this.data.activeGroupId);
 
-    const items = this.data.items.filter((it) => it.eventId !== this.data.activeEventId);
+    // 同一项目可以配置多个分组：只替换当前「项目 + 分组」的暂存项，
+    // 不能按 eventId 清空，否则新增第二个分组会把第一个分组的人员挤掉。
+    const items = this.data.items.filter((it) => !(
+      it.eventId === this.data.activeEventId
+      && (it.groupId || '') === (this.data.activeGroupId || '')
+      && !it.registrationId
+    ));
     const base = {
       eventId: this.data.activeEventId,
       eventName: this.data.activeEventName,
