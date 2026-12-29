@@ -1,5 +1,6 @@
 /**
- * 我的报名 —— 直接展示本账号所有已报名赛事的报名记录，无需先选择赛事。
+ * 我的报名 —— 展示本账号已报名赛事的报名记录。
+ * 从「选择已报名赛事」页进入时只展示所选赛事；未带参数时展示全部已报名赛事。
  * 双视图：按项目 / 按运动员；待审核支持修改运动员与教练、单条撤销；未通过支持重新提交。
  */
 const api = require('../../utils/api.js');
@@ -33,6 +34,8 @@ Page({
   data: {
     loading: true,
     error: '',
+    /** 是否为从「选择已报名赛事」进入的单赛事详情 */
+    scoped: false,
     /** 按已报名赛事分组：[{ comp, teams, registrations, eventGroups, athleteGroups, ... }] */
     sections: [],
     viewMode: 'event',
@@ -49,6 +52,23 @@ Page({
     exporting: false,
   },
 
+  /** 从「选择已报名赛事」进入时只展示选中的那场赛事；未传则展示全部已报名赛事 */
+  onLoad: function (options) {
+    const raw = options && (options.competitionId || options.id);
+    this.competitionId = raw ? decodeURIComponent(raw) : '';
+    this.setData({ scoped: !!this.competitionId });
+  },
+
+  /** 回到「选择已报名赛事」；无返回栈时（如从分享/深链进入）重定向到选择页 */
+  onBackToPicker: function () {
+    const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+    if (pages && pages.length > 1) {
+      wx.navigateBack();
+      return;
+    }
+    wx.redirectTo({ url: '/pages/registered-comps/registered-comps?mode=myregs' });
+  },
+
   onShow: function () {
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
@@ -61,7 +81,7 @@ Page({
     this.loadCompetitions().then(() => wx.stopPullDownRefresh());
   },
 
-  /** 直接按本账号已报名赛事分组加载，不再要求先选择赛事 */
+  /** 按本账号已报名赛事加载；带 competitionId 时只加载选中的那场赛事 */
   loadCompetitions: function () {
     this.setData({ loading: true, error: '' });
     return registered.loadRegisteredScope().then((scope) => {
@@ -69,7 +89,9 @@ Page({
         this.setData({ loading: false, error: scope.error.message || '报名信息加载失败' });
         return;
       }
-      const comps = scope.data.competitions;
+      const allComps = scope.data.competitions;
+      const wanted = this.competitionId || '';
+      const comps = wanted ? allComps.filter((c) => c.id === wanted) : allComps;
       if (!comps.length) {
         this.setData({ loading: false, sections: [] });
         return;

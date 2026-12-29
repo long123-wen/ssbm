@@ -69,12 +69,13 @@ Page({
     wx.navigateTo({ url: '/pages/team/team' });
   },
 
+  /** 先进入「选择已报名赛事」，再进入报名/计分表详情 */
   onGoMyRegs: function () {
-    wx.navigateTo({ url: '/pages/myregs/myregs' });
+    wx.navigateTo({ url: '/pages/registered-comps/registered-comps?mode=myregs' });
   },
 
   onGoScorecards: function () {
-    wx.navigateTo({ url: '/pages/scorecards/scorecards' });
+    wx.navigateTo({ url: '/pages/registered-comps/registered-comps?mode=scorecards' });
   },
 
   /** 修改密码（从赛事页迁入） */

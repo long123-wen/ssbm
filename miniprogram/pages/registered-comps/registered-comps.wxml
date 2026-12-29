@@ -1,0 +1,61 @@
+<!-- 选择已报名赛事 —— 「我的报名」「计分表」的统一前置选择页 -->
+<view class="page rc-page {{themeClass}}">
+  <page-header title="{{meta.title}}" subtitle="{{meta.subtitle}}" iconSrc="{{meta.iconSrc}}" />
+
+  <view wx:if="{{loading}}" class="rc-skeletons">
+    <view class="skeleton-card" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="rc-sk-head">
+        <view class="skeleton rc-sk-icon"></view>
+        <view class="skeleton rc-sk-line" style="width: 58%;"></view>
+      </view>
+      <view class="skeleton rc-sk-line" style="width: 84%;"></view>
+      <view class="skeleton rc-sk-line" style="width: 46%;"></view>
+      <view class="skeleton rc-sk-btn"></view>
+    </view>
+  </view>
+
+  <view wx:elif="{{error}}" class="surface error-state">
+    <view class="empty-icon">!</view>
+    <view class="error-title">赛事加载失败</view>
+    <view class="error-desc">{{error}}</view>
+    <view class="retry-link" bindtap="loadCompetitions">重新加载</view>
+  </view>
+
+  <block wx:elif="{{competitions.length}}">
+    <view class="rc-tip">共 {{competitions.length}} 场已报名赛事，点击「{{meta.actionText}}」查看详情</view>
+
+    <view class="card rc-card" wx:for="{{competitions}}" wx:key="id" wx:for-item="comp" hover-class="rc-card-active" data-id="{{comp.id}}" bindtap="onOpenDetail">
+      <view class="rc-main">
+        <view class="icon-tile rc-icon"><image class="rc-icon-img" src="{{meta.iconSrc}}" mode="aspectFit" /></view>
+        <view class="rc-info">
+          <view class="rc-name">{{comp.name}}</view>
+          <view class="rc-meta">
+            <text class="badge {{comp.statusCls}} rc-status">{{comp.statusLabel}}</text>
+            <text class="rc-count">{{comp.countText}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="rc-rows">
+        <view class="rc-row">
+          <image class="rc-row-icon" src="/assets/icons/ic-calendar.png" mode="aspectFit" />
+          <text class="rc-row-label">赛期</text>
+          <text class="rc-row-value">{{comp.eventText}}</text>
+        </view>
+        <view wx:if="{{comp.venue}}" class="rc-row">
+          <image class="rc-row-icon" src="/assets/icons/ic-map-pin.png" mode="aspectFit" />
+          <text class="rc-row-label">地点</text>
+          <text class="rc-row-value rc-ellipsis">{{comp.venue}}</text>
+        </view>
+      </view>
+      <view class="rc-foot">
+        <text class="rc-deadline">报名截止 {{comp.regText}}</text>
+        <view class="rc-action" data-id="{{comp.id}}" catchtap="onOpenDetail">{{meta.actionText}} ›</view>
+      </view>
+    </view>
+    <view class="page-footer"></view>
+  </block>
+
+  <view wx:else class="surface">
+    <empty-state iconSrc="{{meta.iconSrc}}" desc="当前账号暂无已报名的赛事" />
+  </view>
+</view>

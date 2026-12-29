@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "选择已报名赛事",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "page-header": "/components/page-header/index",
+    "empty-state": "/components/empty-state/index"
+  }
+}

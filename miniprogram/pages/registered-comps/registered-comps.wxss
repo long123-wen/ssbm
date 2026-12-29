@@ -1,0 +1,178 @@
+.rc-page {
+  padding-top: 0;
+}
+
+.rc-skeletons {
+  padding-top: 4rpx;
+}
+
+.rc-sk-head {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.rc-sk-icon {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 16rpx;
+  flex-shrink: 0;
+}
+
+.rc-sk-line {
+  height: 24rpx;
+  margin-bottom: 16rpx;
+}
+
+.rc-sk-btn {
+  width: 180rpx;
+  height: 60rpx;
+  border-radius: 999rpx;
+  margin-left: auto;
+}
+
+.rc-tip {
+  margin: 0 6rpx 20rpx;
+  font-size: var(--wb-fs-micro);
+  color: var(--wb-ink-secondary);
+  line-height: 1.6;
+}
+
+/* 长条赛事卡片 */
+.rc-card {
+  padding: 24rpx 26rpx;
+  margin-bottom: 20rpx;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.rc-card-active {
+  transform: scale(0.99);
+  box-shadow: var(--shadow-md);
+}
+
+.rc-main {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.rc-icon {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 16rpx;
+  background: var(--primary-soft);
+}
+
+.rc-icon-img {
+  width: 48rpx;
+  height: 48rpx;
+}
+
+.rc-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.rc-name {
+  font-size: var(--wb-fs-body);
+  font-weight: 700;
+  color: var(--wb-ink);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rc-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 10rpx;
+}
+
+.rc-status {
+  flex-shrink: 0;
+}
+
+.rc-count {
+  font-size: var(--wb-fs-micro);
+  color: var(--wb-ink-muted);
+  line-height: 1.5;
+}
+
+.rc-rows {
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--wb-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.rc-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  font-size: var(--wb-fs-caption);
+  line-height: 1.6;
+}
+
+.rc-row-icon {
+  width: 28rpx;
+  height: 28rpx;
+  flex-shrink: 0;
+}
+
+.rc-row-label {
+  width: 76rpx;
+  flex-shrink: 0;
+  color: var(--wb-ink-muted);
+}
+
+.rc-row-value {
+  flex: 1;
+  min-width: 0;
+  color: var(--wb-ink-secondary);
+}
+
+.rc-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 18rpx;
+}
+
+.rc-deadline {
+  font-size: var(--wb-fs-micro);
+  color: var(--wb-ink-muted);
+  line-height: 1.5;
+}
+
+.rc-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 64rpx;
+  padding: 0 32rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  color: var(--wb-on-primary);
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+  box-shadow: 0 8rpx 20rpx rgba(31, 199, 148, 0.26);
+}
+
+.rc-action:active {
+  opacity: 0.92;
+}

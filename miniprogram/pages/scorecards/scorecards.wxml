@@ -60,6 +60,10 @@
           <view class="context-value">{{sec.comp.name}}</view>
         </view>
       </view>
+      <view wx:if="{{scoped}}" class="scoped-bar">
+        <text class="scoped-text">仅展示所选赛事的计分表</text>
+        <text class="scoped-switch" bindtap="onBackToPicker">切换赛事</text>
+      </view>
 
       <view wx:if="{{sec.imported}}" class="notice notice-success import-notice">
         <view class="import-check">✓</view>

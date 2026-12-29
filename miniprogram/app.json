@@ -6,6 +6,7 @@
     "pages/competition-detail/competition-detail",
     "pages/team/team",
     "pages/register/register",
+    "pages/registered-comps/registered-comps",
     "pages/myregs/myregs",
     "pages/scorecards/scorecards",
     "pages/profile/profile",

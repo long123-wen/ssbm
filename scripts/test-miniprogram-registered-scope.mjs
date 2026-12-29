@@ -41,6 +41,7 @@ const FULL_REGS = [
 
 function makeEnv({ hasRegistrations = true } = {}) {
   const reqs = [];
+  const navs = [];
   const store = { rj_club_token: 'tk-1', rj_club_user: { id: 'club-1', username: '测试单位' } };
   const app = {
     globalData: { competition: null, club: { id: 'club-1', username: '测试单位' }, teamProfile: null },
@@ -57,7 +58,8 @@ function makeEnv({ hasRegistrations = true } = {}) {
     setStorageSync: (k, v) => { store[k] = v; },
     removeStorageSync: (k) => { delete store[k]; },
     reLaunch: () => {},
-    navigateTo: () => {},
+    navigateTo: (o) => { navs.push(o.url); },
+    setNavigationBarTitle: () => {},
     switchTab: () => {},
     stopPullDownRefresh: () => {},
     showToast: () => {},
@@ -116,7 +118,7 @@ function makeEnv({ hasRegistrations = true } = {}) {
     },
   };
   globalThis.wx = wx;
-  return { reqs, store, wx, app };
+  return { reqs, navs, store, wx, app };
 }
 
 function loadModule(relPath) {
@@ -291,6 +293,134 @@ await test('无已报名赛事时「计分表」为空', async () => {
   await page.onShow();
   assert.equal(page.data.loading, false);
   assert.deepEqual(page.data.sections, []);
+});
+
+await test('「我的」「计分表」入口先进入选择已报名赛事页并按模式区分', () => {
+  const env = makeEnv();
+  const profile = loadPage('pages/profile/profile.js');
+  profile.onGoMyRegs();
+  profile.onGoScorecards();
+  assert.deepEqual(env.navs, [
+    '/pages/registered-comps/registered-comps?mode=myregs',
+    '/pages/registered-comps/registered-comps?mode=scorecards',
+  ]);
+  assert.match(read('pages/registered-comps/registered-comps.js'), /查看报名/);
+  assert.match(read('pages/registered-comps/registered-comps.wxml'), /class="card rc-card"/);
+  assert.match(read('pages/registered-comps/registered-comps.wxml'), /meta\.actionText/);
+});
+
+await test('选择已报名赛事页用长条卡片列出已报名赛事并摘要报名项与队伍', async () => {
+  const env = makeEnv();
+  const page = loadPage('pages/registered-comps/registered-comps.js');
+  page.onLoad({ mode: 'myregs' });
+  await page.onShow();
+  assert.equal(page.data.loading, false);
+  assert.equal(page.data.error, '');
+  assert.equal(page.data.meta.title, '我的报名');
+  assert.equal(page.data.meta.actionText, '查看报名');
+  assert.deepEqual(page.data.competitions.map((c) => c.id).sort(), ['comp-A', 'comp-B']);
+  const a = page.data.competitions.find((c) => c.id === 'comp-A');
+  assert.equal(a.registrationCount, 1);
+  assert.equal(a.teamCount, 1);
+  assert.equal(a.countText, '已报 1 项 · 1 支队伍');
+  const b = page.data.competitions.find((c) => c.id === 'comp-B');
+  assert.equal(b.registrationCount, 2, 'comp-B 下两个队伍的报名都应计入');
+  assert.equal(b.teamCount, 2);
+});
+
+await test('计分表模式的选择页使用计分表文案与图标', async () => {
+  const env = makeEnv();
+  const page = loadPage('pages/registered-comps/registered-comps.js');
+  page.onLoad({ mode: 'scorecards' });
+  assert.equal(page.data.meta.title, '计分表');
+  assert.equal(page.data.meta.actionText, '查看计分表');
+  await page.onShow();
+  assert.equal(page.data.competitions.length, 2);
+  assert.match(read('pages/registered-comps/registered-comps.js'), /mode === 'scorecards'[\s\S]*pages\/scorecards\/scorecards/);
+});
+
+await test('选择页点击查看后带 competitionId 进入对应详情页', async () => {
+  const env = makeEnv();
+  const page = loadPage('pages/registered-comps/registered-comps.js');
+  page.onLoad({ mode: 'scorecards' });
+  await page.onShow();
+  page.onOpenDetail({ currentTarget: { dataset: { id: 'comp-B' } } });
+  assert.deepEqual(env.navs, ['/pages/scorecards/scorecards?competitionId=comp-B']);
+});
+
+await test('选择已报名赛事页无报名时为空态且不显示「无」字', async () => {
+  const env = makeEnv({ hasRegistrations: false });
+  const page = loadPage('pages/registered-comps/registered-comps.js');
+  page.onLoad({ mode: 'myregs' });
+  await page.onShow();
+  assert.equal(page.data.loading, false);
+  assert.deepEqual(page.data.competitions, []);
+  assert.match(read('pages/registered-comps/registered-comps.wxml'), /desc="当前账号暂无已报名的赛事"/);
+  assert.doesNotMatch(read('pages/registered-comps/registered-comps.wxml'), /title="无"/);
+});
+
+await test('详情页带 competitionId 时只展示选中的那场赛事', async () => {
+  const env = makeEnv();
+  const myregs = loadPage('pages/myregs/myregs.js');
+  myregs.onLoad({ competitionId: 'comp-B' });
+  await myregs.onShow();
+  assert.equal(myregs.data.sections.length, 1);
+  assert.equal(myregs.data.sections[0].comp.id, 'comp-B');
+  assert.equal(myregs.data.sections[0].registrations.length, 2);
+
+  const score = loadPage('pages/scorecards/scorecards.js');
+  score.onLoad({ competitionId: 'comp-A' });
+  await score.onShow();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(score.data.sections.length, 1);
+  assert.equal(score.data.sections[0].comp.id, 'comp-A');
+  assert.equal(score.data.sections[0].displayEntries.length, 1);
+});
+
+await test('未带参数或传入未报名赛事时详情页口径正确', async () => {
+  const env = makeEnv();
+  const all = loadPage('pages/myregs/myregs.js');
+  all.onLoad({});
+  await all.onShow();
+  assert.equal(all.data.sections.length, 2, '未传参数时保留全部已报名赛事');
+
+  const none = loadPage('pages/myregs/myregs.js');
+  none.onLoad({ competitionId: 'comp-Other' });
+  await none.onShow();
+  assert.equal(none.data.loading, false);
+  assert.deepEqual(none.data.sections, [], '未报名赛事不展示任何内容');
+});
+
+await test('报名成功与赛事详情「查看我的报名」均带当前赛事 id 进入详情', () => {
+  const regJs = read('pages/register/register.js');
+  assert.match(regJs, /'\/pages\/myregs\/myregs' \+ \(compId \? '\?competitionId=' \+ encodeURIComponent\(compId\) : ''\)/);
+  const detailJs = read('pages/competition-detail/competition-detail.js');
+  assert.match(detailJs, /pages\/myregs\/myregs\?competitionId=' \+ encodeURIComponent\(this\.data\.comp\.id\)/);
+});
+
+await test('单赛事详情显示切换赛事条，无返回栈时重定向回选择页', async () => {
+  const env = makeEnv();
+  const myregs = loadPage('pages/myregs/myregs.js');
+  myregs.onLoad({ competitionId: 'comp-B' });
+  assert.equal(myregs.data.scoped, true);
+  globalThis.getCurrentPages = () => [{}];
+  const redirects = [];
+  env.wx.redirectTo = (o) => redirects.push(o.url);
+  await myregs.onShow();
+  myregs.onBackToPicker();
+  assert.deepEqual(redirects, ['/pages/registered-comps/registered-comps?mode=myregs']);
+
+  const score = loadPage('pages/scorecards/scorecards.js');
+  score.onLoad({ competitionId: 'comp-A' });
+  assert.equal(score.data.scoped, true);
+  score.onBackToPicker();
+  assert.deepEqual(redirects[1], '/pages/registered-comps/registered-comps?mode=scorecards');
+
+  const all = loadPage('pages/myregs/myregs.js');
+  all.onLoad({});
+  assert.equal(all.data.scoped, false);
+  assert.match(read('pages/myregs/myregs.wxml'), /wx:if="\{\{scoped\}\}"[\s\S]*bindtap="onBackToPicker"/);
+  assert.match(read('pages/scorecards/scorecards.wxml'), /wx:if="\{\{scoped\}\}"[\s\S]*bindtap="onBackToPicker"/);
 });
 
 console.log(`\n结果：${passed} 通过 / ${failed} 失败`);

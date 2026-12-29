@@ -35,6 +35,10 @@
         </view>
         <button class="btn btn-outline btn-sm" data-section-index="{{sIdx}}" bindtap="onExport" disabled="{{exporting}}">{{exporting ? '生成中...' : '导出 Excel'}}</button>
       </view>
+      <view wx:if="{{scoped}}" class="scoped-bar">
+        <text class="scoped-text">仅展示所选赛事的报名记录</text>
+        <text class="scoped-switch" bindtap="onBackToPicker">切换赛事</text>
+      </view>
 
       <view class="card overview-card">
         <view class="card-header">

@@ -118,7 +118,7 @@ Page({
     if (!this.data.comp) return;
     if (this.data.hasRegistered) {
       store.setCompetition(this.data.comp);
-      wx.navigateTo({ url: '/pages/myregs/myregs' });
+      wx.navigateTo({ url: '/pages/myregs/myregs?competitionId=' + encodeURIComponent(this.data.comp.id) });
       return;
     }
     if (!this.data.canRegister) return;

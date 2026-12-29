@@ -1032,7 +1032,10 @@ Page({
     if (kind === 'confirm') {
       this.doSubmit();
     } else if (kind === 'success') {
-      wx.navigateTo({ url: '/pages/myregs/myregs' });
+      const compId = (this.data.competition && this.data.competition.id) || '';
+      wx.navigateTo({
+        url: '/pages/myregs/myregs' + (compId ? '?competitionId=' + encodeURIComponent(compId) : ''),
+      });
     }
   },
 
