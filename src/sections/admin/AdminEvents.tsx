@@ -1,16 +1,14 @@
 import { useState, useEffect, useCallback, useMemo, type DragEvent } from 'react';
-import { Plus, Edit2, Trash2, ChevronDown, ChevronRight, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
+import { Plus, Edit2, Trash2, ChevronDown, ChevronRight, ArrowUp, ArrowDown, GripVertical, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { eventStore, groupStore } from '@/lib/store';
 import {
@@ -22,7 +20,12 @@ import {
   type CombinedGroupPreset,
   type PresetEvent,
 } from '@/lib/presets';
+import { coverageByPreset, findNamingSystemConflicts, planGroupAssignment } from '@/lib/projectGroupConfig';
 import type { Event, EventGroup } from '@/types';
+
+type ConfigStep = 'events' | 'groups';
+type NamingSystemChoice = 'zh' | 'u' | 'student' | 'student_citizen';
+type GroupCategoryKey = 'male' | 'female' | 'mixed' | 'standalone' | 'no_gender' | 'no_age' | 'none';
 
 export default function AdminEvents({ competitionId }: { competitionId: string }) {
   const [events, setEvents] = useState<Event[]>([]);
@@ -32,40 +35,37 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
 
-  // ====== 预设选择状态 ======
-  // 分组预设对话框
-  const [grpDialog, setGrpDialog] = useState(false);
-  const [grpEventId, setGrpEventId] = useState('');
-  const [grpEdit, setGrpEdit] = useState<EventGroup | null>(null);
-  // 编辑模式的表单（只保留名称和出场顺序；限报在「限报配置」单独设置）
-  const [grpEditForm, setGrpEditForm] = useState({ name: '', orderIndex: 0 });
-  // 预设勾选：{ age_1: true, age_2: true, gender_m: true, ... }
+  // ====== 项目-分组配置统一界面 ======
+  const [configOpen, setConfigOpen] = useState(false);
+  const [configStep, setConfigStep] = useState<ConfigStep>('events');
+  // 第一步：预设项目勾选
+  const [selEventPresets, setSelEventPresets] = useState<Record<string, boolean>>({});
+  // 第二步：已配置项目多选 + 统一分组预设勾选
+  const [selConfigEventIds, setSelConfigEventIds] = useState<string[]>([]);
+  const [eventKeyword, setEventKeyword] = useState('');
   const [selGroupPresets, setSelGroupPresets] = useState<Record<string, boolean>>({});
   // 命名体系选择（'zh' 中文 / 'u' U系列 / 'student' 学生组）；赛事已有分组时会被自动锁定
-  const [manualNamingSystem, setManualNamingSystem] = useState<'zh' | 'u' | 'student' | 'student_citizen'>('zh');
+  const [manualNamingSystem, setManualNamingSystem] = useState<NamingSystemChoice>('zh');
 
-  // 项目预设对话框
-  const [evDialog, setEvDialog] = useState(false);
+  // 展开的类别（项目 / 分组）
+  const [expandedEventCats, setExpandedEventCats] = useState<Record<string, boolean>>({});
+  const [expandedGroupCats, setExpandedGroupCats] = useState<Record<string, boolean>>({ male: true, female: true, mixed: true, standalone: true, no_gender: true, none: true });
+
+  // 单条编辑表单
   const [evEdit, setEvEdit] = useState<Event | null>(null);
-  // 编辑模式的表单
   const [evEditForm, setEvEditForm] = useState({ name: '', code: '', category: '', maxAthletes: 1, minAthletes: 0, orderIndex: 0, description: '' });
-  // 预设勾选
-  const [selEventPresets, setSelEventPresets] = useState<Record<string, boolean>>({});
+  const [grpEdit, setGrpEdit] = useState<EventGroup | null>(null);
+  const [grpEditForm, setGrpEditForm] = useState({ name: '', orderIndex: 0 });
 
-  // 保存状态
+  // 保存状态与删除确认
   const [savingEvents, setSavingEvents] = useState(false);
   const [savingGroups, setSavingGroups] = useState(false);
-  // 删除确认弹窗
   const [deleteEventId, setDeleteEventId] = useState<string | null>(null);
   const [deleteGroupId, setDeleteGroupId] = useState<string | null>(null);
 
-  // 展开的类别（项目 / 分组）
-  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
-  const [expandedGroupCats, setExpandedGroupCats] = useState<Record<string, boolean>>({ male: true, female: true, mixed: true, standalone: true, no_gender: true, none: true });
-
-  useEffect(() => {
-    if (!competitionId) return;
-    eventStore.getByCompetition(competitionId).then(evs => {
+  const loadCompetitionData = useCallback(() => {
+    if (!competitionId) return Promise.resolve();
+    return eventStore.getByCompetition(competitionId).then(evs => {
       const sorted = [...evs].sort((a, b) => a.orderIndex - b.orderIndex);
       setEvents(sorted);
       const gm: Record<string, EventGroup[]> = {};
@@ -74,9 +74,20 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
           gm[e.id] = [...grps].sort((a, b) => a.orderIndex - b.orderIndex);
         })
       );
-      Promise.all(groupPromises).then(() => setGroupMap(gm));
+      return Promise.all(groupPromises).then(() => setGroupMap(gm));
     });
-  }, [competitionId, evDialog, grpDialog]);
+  }, [competitionId]);
+
+  useEffect(() => {
+    loadCompetitionData();
+  }, [loadCompetitionData, configOpen]);
+
+  useEffect(() => {
+    setSelConfigEventIds([]);
+    setSelEventPresets({});
+    setSelGroupPresets({});
+    setExpandedEvent(null);
+  }, [competitionId]);
 
   const loadGroups = useCallback(() => {
     const gm: Record<string, EventGroup[]> = {};
@@ -85,19 +96,20 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
         gm[e.id] = [...grps].sort((a, b) => a.orderIndex - b.orderIndex);
       })
     );
-    Promise.all(groupPromises).then(() => setGroupMap(gm));
+    return Promise.all(groupPromises).then(() => setGroupMap(gm));
   }, [events]);
 
-  // ====== 事件操作 ======
-
-  // 打开项目预设对话框
-  const openEvPresetDialog = () => {
-    setEvEdit(null);
+  // ====== 统一配置入口 ======
+  const openConfigDialog = (step: ConfigStep, preselectEventIds?: string[]) => {
+    setConfigStep(step);
+    if (preselectEventIds) setSelConfigEventIds(preselectEventIds);
     setSelEventPresets({});
-    setEvDialog(true);
+    setSelGroupPresets({});
+    setEventKeyword('');
+    setConfigOpen(true);
   };
 
-  // 编辑已有项目（简化表单）
+  // ====== 事件操作 ======
   const openEvEditDialog = (ev: Event) => {
     setEvEdit(ev);
     setEvEditForm({
@@ -109,15 +121,14 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
       orderIndex: ev.orderIndex,
       description: ev.description || '',
     });
-    setEvDialog(true);
   };
 
-  // 保存项目（编辑模式）
   const saveEventEdit = async () => {
-    if (!evEditForm.name || !competitionId || !evEdit) return;
+    if (!evEditForm.name || !evEdit) return;
     try {
       await eventStore.update(evEdit.id, evEditForm);
-      setEvDialog(false);
+      setEvEdit(null);
+      await loadCompetitionData();
       toast.success('项目已更新');
     } catch (err: any) {
       toast.error('保存失败：' + (err?.message || '未知错误'));
@@ -144,12 +155,12 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
   };
   const moveEvent = (index: number, direction: -1 | 1) => reorderEvent(index, index + direction);
 
-  // 批量添加预设项目
+  // 批量添加预设项目（第一步），完成后直接进入第二步分组配置
   const savePresetEvents = async () => {
     const selectedIds = Object.entries(selEventPresets)
       .filter(([, v]) => v)
       .map(([k]) => k);
-    if (selectedIds.length === 0) return;
+    if (selectedIds.length === 0 || !competitionId) return;
 
     const selectedEvents = PRESET_EVENTS.filter(ev =>
       selectedIds.includes(ev.id) && !alreadyAddedEventCodes.has(ev.code)
@@ -175,8 +186,10 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
           orderIndex: orderIndex++,
         });
       }
-      setEvDialog(false);
-      toast.success(`成功添加 ${selectedEvents.length} 个项目`);
+      setSelEventPresets({});
+      await loadCompetitionData();
+      setConfigStep('groups');
+      toast.success(`成功添加 ${selectedEvents.length} 个项目，请继续为项目配置分组`);
     } catch (err: any) {
       toast.error('添加失败：' + (err?.message || '未知错误'));
     } finally {
@@ -184,7 +197,6 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
     }
   };
 
-  // 删除项目（含级联删除分组）
   const deleteEvent = (id: string) => setDeleteEventId(id);
   const confirmDeleteEvent = async () => {
     if (!deleteEventId) return;
@@ -192,7 +204,8 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
       const grps = await groupStore.getByEvent(deleteEventId);
       for (const g of grps) await groupStore.delete(g.id);
       await eventStore.delete(deleteEventId);
-      setEvents(prev => prev.filter(e => e.id !== deleteEventId));
+      setSelConfigEventIds(prev => prev.filter(id => id !== deleteEventId));
+      await loadCompetitionData();
       toast.success('项目已删除');
     } catch (err: any) {
       toast.error('删除失败：' + (err?.message || '未知错误'));
@@ -201,27 +214,11 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
   };
 
   // ====== 分组操作 ======
-
-  // 打开分组预设对话框
-  const openGrpPresetDialog = (eventId: string) => {
-    setGrpEventId(eventId);
-    setGrpEdit(null);
-    setSelGroupPresets({});
-    setGrpDialog(true);
-  };
-
-  // 编辑已有分组
-  const openGrpEditDialog = (eventId: string, grp: EventGroup) => {
-    setGrpEventId(eventId);
+  const openGrpEditDialog = (grp: EventGroup) => {
     setGrpEdit(grp);
-    setGrpEditForm({
-      name: grp.name,
-      orderIndex: grp.orderIndex,
-    });
-    setGrpDialog(true);
+    setGrpEditForm({ name: grp.name, orderIndex: grp.orderIndex });
   };
 
-  // 保存分组编辑
   const saveGroupEdit = async () => {
     if (!grpEditForm.name || !grpEdit) return;
     try {
@@ -229,74 +226,74 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
         name: grpEditForm.name,
         orderIndex: grpEditForm.orderIndex,
       });
-      setGrpDialog(false);
-      loadGroups();
+      setGrpEdit(null);
+      await loadGroups();
       toast.success('分组已更新');
     } catch (err: any) {
       toast.error('保存失败：' + (err?.message || '未知错误'));
     }
   };
 
-  // 批量添加预设分组（组合式：年龄+性别），自动去重
-  const savePresetGroups = async () => {
+  /** 统一为所有勾选的项目批量配置选中的预设分组（逐项目去重） */
+  const applyGroupsToSelectedEvents = async () => {
     const selectedIds = Object.entries(selGroupPresets)
       .filter(([, v]) => v)
       .map(([k]) => k);
-    if (selectedIds.length === 0) return;
+    if (selConfigEventIds.length === 0 || selectedIds.length === 0) return;
 
-    // 只取当前体系（或通用）的分组，避免两套命名混用
-    const selected = visibleCombinedGroups.filter(g =>
-      selectedIds.includes(g.id) && !alreadyAddedGroupNames.has(g.name)
-    );
-    if (selected.length === 0) {
-      toast('所选分组均已添加，无需重复添加');
-      return;
-    }
-
-    // 兜底校验：确保没有混入另一套体系（防止旧勾选状态残留）
-    const conflicting = selected.filter(
-      g => g.namingSystem !== 'common' && g.namingSystem !== activeNamingSystem,
-    );
+    const selected = visibleCombinedGroups.filter(g => selectedIds.includes(g.id));
+    const conflicting = findNamingSystemConflicts(selected, activeNamingSystem);
     if (conflicting.length > 0) {
       toast.error(`命名体系冲突：不能同时添加「${conflicting[0].name}」等另一套体系的分组`);
       return;
     }
 
+    const existingNamesByEvent: Record<string, string[]> = {};
+    for (const evId of selConfigEventIds) {
+      existingNamesByEvent[evId] = (groupMap[evId] || []).map(g => g.name);
+    }
+    const plan = planGroupAssignment(selConfigEventIds, selected, existingNamesByEvent);
+    if (plan.tasks.length === 0) {
+      toast('所选项目均已配置这些分组，无需重复添加');
+      return;
+    }
+
     setSavingGroups(true);
     try {
-      const existingGroups = groupMap[grpEventId] || [];
-      let orderIdx = existingGroups.length;
-
-      for (const pg of selected) {
+      for (const task of plan.tasks) {
         await groupStore.create({
-          eventId: grpEventId,
-          name: pg.name,
-          type: pg.type,
-          gender: pg.gender,
-          ageMin: pg.ageMin,
-          ageMax: pg.ageMax,
-          // maxRegistrations 沿用数据库 DEFAULT 20，后续在「限报配置」单独设置
+          eventId: task.eventId,
+          name: task.preset.name,
+          type: task.preset.type,
+          gender: task.preset.gender,
+          ageMin: task.preset.ageMin,
+          ageMax: task.preset.ageMax,
           currentCount: 0,
-          orderIndex: orderIdx++,
+          orderIndex: task.orderIndex,
         });
       }
-      setGrpDialog(false);
-      loadGroups();
-      toast.success(`成功添加 ${selected.length} 个分组`);
+      const firstEventId = selConfigEventIds[0];
+      setConfigOpen(false);
+      setExpandedEvent(firstEventId || null);
+      await loadCompetitionData();
+      toast.success(
+        `已为 ${plan.eventCount} 个项目统一配置分组：新增 ${plan.tasks.length} 组` +
+        (plan.skippedCount > 0 ? `，跳过已存在 ${plan.skippedCount} 组` : '')
+      );
     } catch (err: any) {
+      await loadGroups();
       toast.error('添加失败：' + (err?.message || '未知错误'));
     } finally {
       setSavingGroups(false);
     }
   };
 
-  // 删除分组
   const deleteGroup = (id: string) => setDeleteGroupId(id);
   const confirmDeleteGroup = async () => {
     if (!deleteGroupId) return;
     try {
       await groupStore.delete(deleteGroupId);
-      loadGroups();
+      await loadGroups();
       toast.success('分组已删除');
     } catch (err: any) {
       toast.error('删除失败：' + (err?.message || '未知错误'));
@@ -305,48 +302,47 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
   };
 
   // ====== 勾选辅助函数 ======
-  const toggleGroupPreset = (id: string) => {
-    setSelGroupPresets(prev => ({ ...prev, [id]: !prev[id] }));
-  };
-
   const toggleEventPreset = (id: string) => {
     setSelEventPresets(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const selectAllInCategory = (category: string, subCategory: string, evts: PresetEvent[]) => {
+  const selectAllInCategory = (evts: PresetEvent[]) => {
     setSelEventPresets(prev => {
       const next = { ...prev };
       const available = evts.filter(ev => !alreadyAddedEventCodes.has(ev.code));
       const allSelected = available.every(ev => prev[ev.id]);
-      const action = !allSelected;
-      for (const ev of available) next[ev.id] = action;
+      for (const ev of available) next[ev.id] = !allSelected;
       return next;
     });
   };
 
-  const selectAllGroupsInCategory = (category: 'male' | 'female' | 'mixed' | 'standalone' | 'no_gender' | 'no_age' | 'none') => {
+  const toggleConfigEvent = (id: string) => {
+    setSelConfigEventIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const selectAllConfigEvents = () => {
+    setSelConfigEventIds(filteredConfigEvents.map(ev => ev.id));
+  };
+
+  const toggleGroupPreset = (id: string) => {
+    setSelGroupPresets(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const selectAllGroupsInCategory = (category: GroupCategoryKey) => {
     setSelGroupPresets(prev => {
       const next = { ...prev };
-      const groups = visibleCombinedGroups.filter(g => {
-        if (category === 'no_gender') return g.displayCategory === 'no_gender' && !alreadyAddedGroupNames.has(g.name);
-        if (category === 'no_age') return g.displayCategory === 'no_age' && !alreadyAddedGroupNames.has(g.name);
-        if (category === 'standalone') return g.isStandalone && g.displayCategory !== 'no_gender' && g.displayCategory !== 'no_age' && !alreadyAddedGroupNames.has(g.name);
-        if (category === 'mixed') return g.gender === 'mixed' && g.displayCategory !== 'no_age' && !alreadyAddedGroupNames.has(g.name);
-        if (category === 'none') return g.type === 'age' && !g.gender && !g.isStandalone && !alreadyAddedGroupNames.has(g.name);
-        return g.gender === category && g.displayCategory !== 'no_age' && !alreadyAddedGroupNames.has(g.name);
-      });
-      const allSelected = groups.every(g => prev[g.id]);
-      for (const g of groups) next[g.id] = !allSelected;
+      const groups = groupCategories.find(c => c.key === category)?.groups || [];
+      const available = groups.filter(g => !isGroupFullyAdded(g.id));
+      const allSelected = available.every(g => prev[g.id]);
+      for (const g of available) next[g.id] = !allSelected;
       return next;
     });
   };
 
-  // 计算选中数量
-  const selectedGroupCount = Object.values(selGroupPresets).filter(Boolean).length;
+  // ====== 派生数据 ======
   const selectedEventCount = Object.values(selEventPresets).filter(Boolean).length;
 
-  // ---- 命名体系互斥：同一场比赛只能用一套（中文 / U 系列 / 学生组）----
-  // 汇总该赛事下所有已有分组名（跨项目），据此锁定体系
+  // 命名体系互斥：同一场比赛只能用一套（中文 / U 系列 / 学生组 / 学生市民组）
   const allGroupNamesInComp = useMemo(
     () => Object.values(groupMap).flat().map(g => g.name),
     [groupMap],
@@ -355,9 +351,7 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
     () => detectNamingSystem(allGroupNamesInComp),
     [allGroupNamesInComp],
   );
-  // 实际生效的体系：赛事已锁定则用锁定的，否则用用户当前选择的
   const activeNamingSystem = lockedNamingSystem || manualNamingSystem;
-  // 可见的预设分组：只显示当前体系 + 通用组别
   const visibleCombinedGroups = useMemo(
     () => PRESET_COMBINED_GROUPS.filter(
       g => g.namingSystem === 'common' || g.namingSystem === activeNamingSystem,
@@ -365,29 +359,55 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
     [activeNamingSystem],
   );
 
-  // ---- 去重：已添加的项目 / 分组 ----
-  const alreadyAddedEventCodes = new Set(events.map(e => e.code));
-  const alreadyAddedGroupNames = new Set((groupMap[grpEventId] || []).map(g => g.name));
-
-  // 可用（未添加）的预设项
+  const alreadyAddedEventCodes = useMemo(() => new Set(events.map(e => e.code)), [events]);
   const availableEvents = PRESET_EVENTS.filter(ev => !alreadyAddedEventCodes.has(ev.code));
-  const availableGroups = visibleCombinedGroups.filter(g => !alreadyAddedGroupNames.has(g.name));
   const alreadyAddedEventCount = PRESET_EVENTS.length - availableEvents.length;
-  const alreadyAddedGroupCount = visibleCombinedGroups.length - availableGroups.length;
 
-  // 项目分类树
-  const eventTree = getEventCategoryTree();
+  const existingNamesByEvent = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const [eventId, groups] of Object.entries(groupMap)) {
+      map[eventId] = groups.map(g => g.name);
+    }
+    return map;
+  }, [groupMap]);
+
+  // 每个预设分组在已选项目中的覆盖数
+  const groupCoverage = useMemo(
+    () => coverageByPreset(selConfigEventIds, visibleCombinedGroups, existingNamesByEvent),
+    [selConfigEventIds, visibleCombinedGroups, existingNamesByEvent],
+  );
+  const isGroupFullyAdded = (groupId: string) =>
+    selConfigEventIds.length > 0 && groupCoverage[groupId] === selConfigEventIds.length;
+  const effectiveSelectedGroupCount = Object.entries(selGroupPresets)
+    .filter(([id, checked]) => checked && !isGroupFullyAdded(id)).length;
+
+  const filteredConfigEvents = events.filter(ev => {
+    const kw = eventKeyword.trim().toLowerCase();
+    if (!kw) return true;
+    return (ev.name || '').toLowerCase().includes(kw)
+      || (ev.code || '').toLowerCase().includes(kw)
+      || (ev.category || '').toLowerCase().includes(kw);
+  });
+
+  const groupCategories = [
+    { key: 'male' as const, label: '男子组', groups: visibleCombinedGroups.filter(g => g.gender === 'male' && g.displayCategory !== 'no_age') },
+    { key: 'female' as const, label: '女子组', groups: visibleCombinedGroups.filter(g => g.gender === 'female' && g.displayCategory !== 'no_age') },
+    { key: 'mixed' as const, label: '混合组', groups: visibleCombinedGroups.filter(g => g.gender === 'mixed' && g.displayCategory !== 'no_age'), subtitle: '男女混合' },
+    { key: 'no_age' as const, label: '不限年龄组', groups: visibleCombinedGroups.filter(g => g.displayCategory === 'no_age'), subtitle: '只按性别，不限年龄' },
+    { key: 'standalone' as const, label: '亲子组', groups: visibleCombinedGroups.filter(g => g.isStandalone && g.id !== 'comb_none' && g.displayCategory !== 'no_gender' && g.displayCategory !== 'no_age'), subtitle: '不区分性别' },
+    { key: 'no_gender' as const, label: '不限性别组', groups: visibleCombinedGroups.filter(g => g.displayCategory === 'no_gender'), subtitle: '长绳项目分组' },
+    { key: 'none' as const, label: '不分组别', groups: visibleCombinedGroups.filter(g => g.id === 'comb_none'), subtitle: '不区分年龄和性别' },
+  ].filter(cat => cat.groups.length > 0);
 
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-xl font-bold text-foreground">项目 & 分组管理</h2>
-          <p className="text-muted-foreground text-sm mt-0.5">从竞赛预设中勾选项目与分组，快速配置</p>
+          <p className="text-muted-foreground text-sm mt-0.5">先配置项目，再多选已配置项目统一配置分组</p>
         </div>
       </div>
 
-      {/* 项目列表 */}
       {competitionId && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -396,16 +416,14 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
               <span className="text-xs text-muted-foreground ml-2">{events.length} 项</span>
               <p className="text-xs text-muted-foreground mt-0.5">拖拽卡片或用 ↑ ↓ 调整项目顺序（即出场顺序）；改后请到「出场顺序」页重新生成</p>
             </div>
-            <div className="flex gap-2">
-              <Button size="sm" onClick={openEvPresetDialog} className="bg-primary hover:bg-primary text-primary-foreground gap-1.5">
-                <Plus className="w-3.5 h-3.5" />从预设添加项目
-              </Button>
-            </div>
+            <Button size="sm" onClick={() => openConfigDialog('events')} className="bg-primary hover:bg-primary text-primary-foreground gap-1.5">
+              <Plus className="w-3.5 h-3.5" />项目-分组配置
+            </Button>
           </div>
 
           {events.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground bg-card rounded-xl border border-dashed border-border">
-              暂无项目，点击「从预设添加项目」开始配置
+              暂无项目，点击「项目-分组配置」开始配置
             </div>
           ) : (
             events.map((ev, idx) => (
@@ -426,10 +444,10 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
                 onDrop={() => { if (dragIndex !== null && dragIndex !== idx) reorderEvent(dragIndex, idx); setDragIndex(null); setOverIndex(null); }}
                 onDragEnd={() => { setDragIndex(null); setOverIndex(null); }}
                 onToggleExpand={() => setExpandedEvent(prev => prev === ev.id ? null : ev.id)}
-                onAddGroups={() => openGrpPresetDialog(ev.id)}
+                onAddGroups={() => openConfigDialog('groups', [ev.id])}
                 onEditEvent={() => openEvEditDialog(ev)}
                 onDeleteEvent={() => deleteEvent(ev.id)}
-                onEditGroup={(g) => openGrpEditDialog(ev.id, g)}
+                onEditGroup={openGrpEditDialog}
                 onDeleteGroup={deleteGroup}
               />
             ))
@@ -437,58 +455,71 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
         </div>
       )}
 
-      {/* ====================== 项目预设/编辑对话框 ====================== */}
-      <EventPresetDialog
-        open={evDialog}
-        onOpenChange={setEvDialog}
-        editTarget={evEdit}
-        editForm={evEditForm}
-        onEditFormChange={setEvEditForm}
-        selPresets={selEventPresets}
-        onTogglePreset={toggleEventPreset}
-        onSelectAllInCategory={selectAllInCategory}
-        expandedCategories={expandedCategories}
-        onToggleCategory={(catKey) => setExpandedCategories(prev => ({ ...prev, [catKey]: prev[catKey] === false ? true : false }))}
-        selectedCount={selectedEventCount}
-        alreadyAddedCount={alreadyAddedEventCount}
-        alreadyAddedCodes={alreadyAddedEventCodes}
-        saving={savingEvents}
-        onSaveEdit={saveEventEdit}
-        onSavePreset={savePresetEvents}
-      />
-
-      {/* ====================== 分组预设/编辑对话框 ====================== */}
-      <GroupPresetDialog
-        open={grpDialog}
-        onOpenChange={setGrpDialog}
-        editTarget={grpEdit}
-        editForm={grpEditForm}
-        onEditFormChange={setGrpEditForm}
-        selPresets={selGroupPresets}
-        onTogglePreset={toggleGroupPreset}
-        onSelectAllInCategory={selectAllGroupsInCategory}
-        expandedCategories={expandedGroupCats}
-        onToggleCategory={(catKey) => setExpandedGroupCats(prev => ({ ...prev, [catKey]: prev[catKey] === false ? true : false }))}
-        selectedCount={selectedGroupCount}
-        alreadyAddedCount={alreadyAddedGroupCount}
-        visibleGroups={visibleCombinedGroups}
-        alreadyAddedNames={alreadyAddedGroupNames}
+      {/* ====================== 项目-分组配置统一界面 ====================== */}
+      <ProjectGroupConfigDialog
+        open={configOpen}
+        onOpenChange={setConfigOpen}
+        step={configStep}
+        onStepChange={setConfigStep}
+        events={events}
+        groupMap={groupMap}
+        selEventPresets={selEventPresets}
+        onToggleEventPreset={toggleEventPreset}
+        onSelectAllEventPresets={selectAllInCategory}
+        expandedEventCats={expandedEventCats}
+        onToggleEventCat={(catKey) => setExpandedEventCats(prev => ({ ...prev, [catKey]: prev[catKey] === false ? true : false }))}
+        selectedEventPresetCount={selectedEventCount}
+        alreadyAddedEventCount={alreadyAddedEventCount}
+        alreadyAddedEventCodes={alreadyAddedEventCodes}
+        savingEvents={savingEvents}
+        onSavePresetEvents={savePresetEvents}
+        selConfigEventIds={selConfigEventIds}
+        onToggleConfigEvent={toggleConfigEvent}
+        onSelectAllConfigEvents={selectAllConfigEvents}
+        onClearConfigEvents={() => setSelConfigEventIds([])}
+        eventKeyword={eventKeyword}
+        onEventKeywordChange={setEventKeyword}
+        filteredConfigEvents={filteredConfigEvents}
+        groupCategories={groupCategories}
+        selGroupPresets={selGroupPresets}
+        onToggleGroupPreset={toggleGroupPreset}
+        onSelectAllGroupsInCategory={selectAllGroupsInCategory}
+        expandedGroupCats={expandedGroupCats}
+        onToggleGroupCat={(catKey) => setExpandedGroupCats(prev => ({ ...prev, [catKey]: prev[catKey] === false ? true : false }))}
+        groupCoverage={groupCoverage}
+        isGroupFullyAdded={isGroupFullyAdded}
+        effectiveSelectedGroupCount={effectiveSelectedGroupCount}
         activeNamingSystem={activeNamingSystem}
         lockedNamingSystem={lockedNamingSystem}
         onChangeNamingSystem={(sys) => { setManualNamingSystem(sys); setSelGroupPresets({}); }}
-        saving={savingGroups}
-        onSaveEdit={saveGroupEdit}
-        onSavePreset={savePresetGroups}
+        savingGroups={savingGroups}
+        onApplyGroups={applyGroupsToSelectedEvents}
       />
 
-      {/* 删除项目确认 */}
+      {/* 单条项目编辑 */}
+      <EventEditDialog
+        editTarget={evEdit}
+        editForm={evEditForm}
+        onEditFormChange={setEvEditForm}
+        onSave={saveEventEdit}
+        onCancel={() => setEvEdit(null)}
+      />
+
+      {/* 单条分组编辑 */}
+      <GroupEditDialog
+        editTarget={grpEdit}
+        editForm={grpEditForm}
+        onEditFormChange={setGrpEditForm}
+        onSave={saveGroupEdit}
+        onCancel={() => setGrpEdit(null)}
+      />
+
       <DeleteEventDialog
         open={!!deleteEventId}
         onOpenChange={() => setDeleteEventId(null)}
         onConfirm={confirmDeleteEvent}
       />
 
-      {/* 删除分组确认 */}
       <DeleteGroupDialog
         open={!!deleteGroupId}
         onOpenChange={() => setDeleteGroupId(null)}
@@ -502,12 +533,6 @@ export default function AdminEvents({ competitionId }: { competitionId: string }
 // 子组件（按职责拆分；同文件内联以保留 AdminPersonnel 风格的内聚性）
 // ============================================================================
 
-/**
- * 事件列表卡片（单事件行 + 展开后的分组网格）
- *
- * 数据与回调由父组件传入——本组件为纯渲染。
- * Dialog 内部状态保留在主组件，子组件通过 props 接收并触发回调（#454 批次3）。
- */
 interface EventListCardProps {
   event: Event;
   groups: EventGroup[];
@@ -588,7 +613,7 @@ function EventListCard({
               </button>
             </div>
             <Button size="sm" variant="ghost" onClick={onAddGroups} className="text-xs gap-1 text-primary hover:text-primary hover:bg-primary/5">
-              <Plus className="w-3.5 h-3.5" />预设分组
+              <Plus className="w-3.5 h-3.5" />配置分组
             </Button>
             <Button size="sm" variant="ghost" onClick={onEditEvent} className="text-muted-foreground hover:text-foreground">
               <Edit2 className="w-3.5 h-3.5" />
@@ -608,7 +633,7 @@ function EventListCard({
           <Separator className="mb-3" />
           {groups.length === 0 ? (
             <div className="text-center py-4 text-muted-foreground text-sm">
-              暂无分组，点击「预设分组」快速添加
+              暂无分组，点击「配置分组」快速添加
             </div>
           ) : (
             <GroupGridCard groups={groups} onEditGroup={onEditGroup} onDeleteGroup={onDeleteGroup} />
@@ -619,16 +644,11 @@ function EventListCard({
   );
 }
 
-/**
- * 分组网格卡片（展开后展示该事件下所有分组）
- */
-interface GroupGridCardProps {
+function GroupGridCard({ groups, onEditGroup, onDeleteGroup }: {
   groups: EventGroup[];
   onEditGroup: (group: EventGroup) => void;
   onDeleteGroup: (groupId: string) => void;
-}
-
-function GroupGridCard({ groups, onEditGroup, onDeleteGroup }: GroupGridCardProps) {
+}) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
       {groups.map(g => (
@@ -652,353 +672,185 @@ function GroupGridCard({ groups, onEditGroup, onDeleteGroup }: GroupGridCardProp
 }
 
 // ============================================================================
-// 4 个 Dialog 子组件（#454 批次3-A：Dialog 拆分）
-// Dialog 内部状态保留在主组件，子组件只负责渲染 + 转发用户操作。
+// 项目-分组配置统一对话框（两步：① 项目配置 → ② 分组配置）
 // ============================================================================
-
-// ===== EventPresetDialog：项目预设/编辑共用对话框 =====
-interface EventPresetDialogProps {
+interface ProjectGroupConfigDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  editTarget: Event | null;
-  editForm: { name: string; code: string; category: string; maxAthletes: number; minAthletes: number; orderIndex: number; description: string };
-  onEditFormChange: (updater: (prev: any) => any) => void;
-  selPresets: Record<string, boolean>;
-  onTogglePreset: (id: string) => void;
-  onSelectAllInCategory: (category: string, subCategory: string, evts: PresetEvent[]) => void;
-  expandedCategories: Record<string, boolean>;
-  onToggleCategory: (catKey: string) => void;
-  selectedCount: number;
-  alreadyAddedCount: number;
-  alreadyAddedCodes: Set<string>;
-  saving: boolean;
-  onSaveEdit: () => void;
-  onSavePreset: () => void;
+  step: ConfigStep;
+  onStepChange: (step: ConfigStep) => void;
+  events: Event[];
+  groupMap: Record<string, EventGroup[]>;
+  // 第一步
+  selEventPresets: Record<string, boolean>;
+  onToggleEventPreset: (id: string) => void;
+  onSelectAllEventPresets: (evts: PresetEvent[]) => void;
+  expandedEventCats: Record<string, boolean>;
+  onToggleEventCat: (catKey: string) => void;
+  selectedEventPresetCount: number;
+  alreadyAddedEventCount: number;
+  alreadyAddedEventCodes: Set<string>;
+  savingEvents: boolean;
+  onSavePresetEvents: () => void;
+  // 第二步
+  selConfigEventIds: string[];
+  onToggleConfigEvent: (id: string) => void;
+  onSelectAllConfigEvents: () => void;
+  onClearConfigEvents: () => void;
+  eventKeyword: string;
+  onEventKeywordChange: (kw: string) => void;
+  filteredConfigEvents: Event[];
+  groupCategories: Array<{ key: GroupCategoryKey; label: string; subtitle?: string; groups: CombinedGroupPreset[] }>;
+  selGroupPresets: Record<string, boolean>;
+  onToggleGroupPreset: (id: string) => void;
+  onSelectAllGroupsInCategory: (category: GroupCategoryKey) => void;
+  expandedGroupCats: Record<string, boolean>;
+  onToggleGroupCat: (catKey: string) => void;
+  groupCoverage: Record<string, number>;
+  isGroupFullyAdded: (groupId: string) => boolean;
+  effectiveSelectedGroupCount: number;
+  activeNamingSystem: 'zh' | 'u' | 'student' | 'student_citizen' | null;
+  lockedNamingSystem: 'zh' | 'u' | 'student' | 'student_citizen' | null;
+  onChangeNamingSystem: (sys: NamingSystemChoice) => void;
+  savingGroups: boolean;
+  onApplyGroups: () => void;
 }
 
-function EventPresetDialog({
-  open, onOpenChange,
-  editTarget, editForm, onEditFormChange,
-  selPresets, onTogglePreset, onSelectAllInCategory,
-  expandedCategories, onToggleCategory,
-  selectedCount, alreadyAddedCount, alreadyAddedCodes,
-  saving, onSaveEdit, onSavePreset,
-}: EventPresetDialogProps) {
+function ProjectGroupConfigDialog({
+  open, onOpenChange, step, onStepChange,
+  events, groupMap,
+  selEventPresets, onToggleEventPreset, onSelectAllEventPresets,
+  expandedEventCats, onToggleEventCat,
+  selectedEventPresetCount, alreadyAddedEventCount, alreadyAddedEventCodes,
+  savingEvents, onSavePresetEvents,
+  selConfigEventIds, onToggleConfigEvent, onSelectAllConfigEvents, onClearConfigEvents,
+  eventKeyword, onEventKeywordChange, filteredConfigEvents,
+  groupCategories, selGroupPresets, onToggleGroupPreset, onSelectAllGroupsInCategory,
+  expandedGroupCats, onToggleGroupCat, groupCoverage, isGroupFullyAdded,
+  effectiveSelectedGroupCount, activeNamingSystem, lockedNamingSystem,
+  onChangeNamingSystem, savingGroups, onApplyGroups,
+}: ProjectGroupConfigDialogProps) {
   const eventTree = getEventCategoryTree();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh]">
-        <DialogHeader>
-          <DialogTitle>{editTarget ? '编辑项目' : '从预设选择竞赛项目'}</DialogTitle>
-          {!editTarget && (
-            <p className="text-sm text-muted-foreground mt-1">
-              勾选需要添加的项目，已选中 <span className="font-semibold text-primary">{selectedCount}</span> 项
-              {alreadyAddedCount > 0 && (
-                <span className="text-muted-foreground ml-1">（已添加 <span className="font-semibold">{alreadyAddedCount}</span> 项）</span>
-              )}
-            </p>
-          )}
-        </DialogHeader>
-
-        {editTarget ? (
-          /* ---- 编辑模式 ---- */
-          <div className="space-y-3 py-2">
-            <div><Label>项目名称 *</Label><Input className="mt-1" value={editForm.name} onChange={e => onEditFormChange(p => ({ ...p, name: e.target.value }))} /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>项目编码</Label><Input className="mt-1" value={editForm.code} onChange={e => onEditFormChange(p => ({ ...p, code: e.target.value }))} /></div>
-              <div><Label>项目类别</Label><Input className="mt-1" value={editForm.category} onChange={e => onEditFormChange(p => ({ ...p, category: e.target.value }))} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>最少参赛人数</Label>
-                <Input className="mt-1" type="number" min={0} value={editForm.minAthletes} onChange={e => onEditFormChange(p => ({ ...p, minAthletes: Math.max(0, +e.target.value || 0) }))} />
-                <p className="text-[11px] text-muted-foreground mt-1">0 = 不限制（如集体套路要求 6-12 人则填 6）</p>
-              </div>
-              <div>
-                <Label>最多参赛人数</Label>
-                <Input className="mt-1" type="number" min={1} value={editForm.maxAthletes} onChange={e => onEditFormChange(p => ({ ...p, maxAthletes: Math.max(1, +e.target.value || 1) }))} />
-                <p className="text-[11px] text-muted-foreground mt-1">每队最多可报人数</p>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* ---- 预设勾选模式 ---- */
-          <ScrollArea className="h-[55vh] pr-2">
-            <div className="space-y-4 py-1">
-              {Object.entries(eventTree).map(([category, subCats]) => {
-                const catEvents = Object.values(subCats).flat();
-                const catAvailable = catEvents.filter(ev => !alreadyAddedCodes.has(ev.code));
-                const catSelected = catAvailable.filter(ev => selPresets[ev.id]).length;
-                const catAdded = catEvents.length - catAvailable.length;
-                const catKey = `cat_${category}`;
-                const isExpanded = expandedCategories[catKey] !== false;
-
-                return (
-                  <div key={category} className="border border-border rounded-xl overflow-hidden">
-                    <button
-                      type="button"
-                      className="w-full flex items-center gap-2 px-4 py-3 bg-muted hover:bg-muted transition-colors text-left"
-                      onClick={() => onToggleCategory(catKey)}
-                    >
-                      {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                      <span className="font-semibold text-foreground">{category}</span>
-                      <Badge className="text-xs bg-primary/5 text-primary border-0 ml-auto">{catSelected}/{catAvailable.length}</Badge>
-                      {catAdded > 0 && <Badge className="text-xs bg-muted text-muted-foreground border-0">已添加 {catAdded}</Badge>}
-                    </button>
-
-                    {isExpanded && (
-                      <div className="px-4 py-3 space-y-3">
-                        {Object.entries(subCats).map(([subName, evts]) => {
-                          const subAvailable = evts.filter(ev => !alreadyAddedCodes.has(ev.code));
-                          const subAdded = evts.length - subAvailable.length;
-                          return (
-                            <div key={subName}>
-                              <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium text-muted-foreground">{subName}</span>
-                                <div className="flex items-center gap-1.5">
-                                  {subAvailable.length > 0 && (
-                                    <button
-                                      type="button"
-                                      className="text-xs text-primary hover:text-primary"
-                                      onClick={() => onSelectAllInCategory(category, subName, subAvailable)}
-                                    >
-                                      {subAvailable.every(ev => selPresets[ev.id]) ? '取消全选' : '全选'}
-                                    </button>
-                                  )}
-                                  {subAdded > 0 && <span className="text-xs text-muted-foreground">已添加 {subAdded}</span>}
-                                </div>
-                              </div>
-                              <div className="grid grid-cols-2 gap-1.5">
-                                {evts.map(ev => {
-                                  const isAdded = alreadyAddedCodes.has(ev.code);
-                                  return (
-                                    <label
-                                      key={ev.id}
-                                      className={`flex items-start gap-2 px-2.5 py-2 rounded-lg transition-colors
-                                        ${isAdded ? 'bg-muted border border-border cursor-not-allowed opacity-60' :
-                                          selPresets[ev.id] ? 'bg-primary/5 border border-primary/25 cursor-pointer' : 'hover:bg-muted border border-transparent cursor-pointer'}`}
-                                    >
-                                      <Checkbox
-                                        checked={isAdded ? true : (selPresets[ev.id] || false)}
-                                        disabled={isAdded}
-                                        onCheckedChange={isAdded ? undefined : () => onTogglePreset(ev.id)}
-                                        className="mt-0.5 shrink-0"
-                                      />
-                                      <div className="min-w-0">
-                                        <div className="flex items-center gap-1.5">
-                                          <span className="text-sm text-foreground truncate">{ev.name}</span>
-                                          {isAdded && <Badge className="text-[10px] bg-successbg text-successfg border-successbg shrink-0">已添加</Badge>}
-                                        </div>
-                                        <div className="flex items-center gap-1.5 mt-0.5">
-                                          <code className="text-[10px] bg-muted px-1 rounded text-muted-foreground">{ev.code}</code>
-                                          <span className="text-[10px] text-muted-foreground">{ev.minAthletes ? `${ev.minAthletes}-${ev.maxAthletes}人` : `${ev.maxAthletes}人`}</span>
-                                          {ev.note && <span className="text-[10px] text-amber-500">{ev.note}</span>}
-                                          {ev.description && <span className="text-[10px] text-muted-foreground">({ev.description})</span>}
-                                        </div>
-                                      </div>
-                                    </label>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </ScrollArea>
-        )}
-
-        <DialogFooter className="mt-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
-          {editTarget ? (
-            <Button onClick={onSaveEdit} className="bg-primary hover:bg-primary text-primary-foreground">保存修改</Button>
-          ) : (
-            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-primary hover:bg-primary text-primary-foreground">
-              {saving ? '添加中...' : `添加选中项目（${selectedCount}）`}
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ===== GroupPresetDialog：分组预设/编辑共用对话框（含命名体系互斥） =====
-interface GroupPresetDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  editTarget: EventGroup | null;
-  editForm: { name: string; orderIndex: number };
-  onEditFormChange: (updater: (prev: any) => any) => void;
-  selPresets: Record<string, boolean>;
-  onTogglePreset: (id: string) => void;
-  onSelectAllInCategory: (category: 'male' | 'female' | 'mixed' | 'standalone' | 'no_gender' | 'none') => void;
-  expandedCategories: Record<string, boolean>;
-  onToggleCategory: (catKey: string) => void;
-  selectedCount: number;
-  alreadyAddedCount: number;
-  visibleGroups: typeof PRESET_COMBINED_GROUPS;
-  alreadyAddedNames: Set<string>;
-  activeNamingSystem: 'zh' | 'u' | 'student' | 'student_citizen' | null;
-  lockedNamingSystem: 'zh' | 'u' | 'student' | 'student_citizen' | null;
-  onChangeNamingSystem: (sys: 'zh' | 'u' | 'student' | 'student_citizen') => void;
-  saving: boolean;
-  onSaveEdit: () => void;
-  onSavePreset: () => void;
-}
-
-function GroupPresetDialog({
-  open, onOpenChange,
-  editTarget, editForm, onEditFormChange,
-  selPresets, onTogglePreset, onSelectAllInCategory,
-  expandedCategories, onToggleCategory,
-  selectedCount, alreadyAddedCount,
-  visibleGroups, alreadyAddedNames,
-  activeNamingSystem, lockedNamingSystem, onChangeNamingSystem,
-  saving, onSaveEdit, onSavePreset,
-}: GroupPresetDialogProps) {
-  const availableGroups = visibleGroups.filter(g => !alreadyAddedNames.has(g.name));
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-5xl sm:max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
-          <DialogTitle>{editTarget ? '编辑分组' : '从预设选择分组'}</DialogTitle>
-          {!editTarget && (
-            <p className="text-sm text-muted-foreground mt-1">
-              勾选需要的分组，已选中 <span className="font-semibold text-primary">{selectedCount}</span> 组
-              {alreadyAddedCount > 0 && (
-                <span className="text-muted-foreground ml-1">（已添加 <span className="font-semibold">{alreadyAddedCount}</span> 组）</span>
-              )}
-            </p>
-          )}
+          <DialogTitle>项目-分组配置</DialogTitle>
+          <p className="text-sm text-muted-foreground mt-1">先在「项目配置」添加竞赛项目，再到「分组配置」多选已配置项目统一分配分组</p>
+          <div className="flex items-center gap-2 mt-3">
+            {([
+              { key: 'events' as const, num: '1', label: '项目配置', hint: `${events.length} 项已配置` },
+              { key: 'groups' as const, num: '2', label: '分组配置', hint: selConfigEventIds.length ? `已选 ${selConfigEventIds.length} 项` : '多选项目统一配置' },
+            ]).map((tab, i) => {
+              const active = step === tab.key;
+              return (
+                <div key={tab.key} className="flex items-center gap-2">
+                  {i > 0 && <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                  <button
+                    type="button"
+                    onClick={() => onStepChange(tab.key)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs transition-colors ${
+                      active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary'
+                    }`}
+                  >
+                    <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${active ? 'bg-primary-foreground/20' : 'bg-muted'}`}>{tab.num}</span>
+                    <span className="font-semibold">{tab.label}</span>
+                    <span className={active ? 'opacity-80' : 'text-muted-foreground'}>{tab.hint}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </DialogHeader>
 
-        {editTarget ? (
-          /* ---- 编辑模式 ---- */
-          <div className="space-y-3 py-2">
-            <div><Label>分组名称 *</Label><Input className="mt-1" value={editForm.name} onChange={e => onEditFormChange(p => ({ ...p, name: e.target.value }))} /></div>
-            <div><Label>出场顺序</Label><Input className="mt-1" type="number" min={0} value={editForm.orderIndex} onChange={e => onEditFormChange(p => ({ ...p, orderIndex: +e.target.value }))} /></div>
-            <p className="text-xs text-muted-foreground">限报规则在「限报配置」页单独设置</p>
-          </div>
-        ) : (
-          /* ---- 预设勾选模式 ---- */
+        {step === 'events' ? (
           <>
-            {/* 命名体系切换（同一场比赛只能用一套） */}
-            <div className="shrink-0 mb-2.5 rounded-lg border border-border bg-muted px-3 py-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-muted-foreground">命名体系</span>
-                {([['zh', '中文命名'], ['u', 'U 系列命名'], ['student', '学生组'], ['student_citizen', '学生市民组命名']] as const).map(([sys, label]) => {
-                  const disabled = lockedNamingSystem !== null && lockedNamingSystem !== sys;
-                  const active = activeNamingSystem === sys;
-                  return (
-                    <button
-                      key={sys}
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => onChangeNamingSystem(sys)}
-                      className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                        active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary'
-                      } ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-                      title={disabled ? '本场比赛已使用另一套命名体系，不能混用' : undefined}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-1.5">
-                {lockedNamingSystem
-                  ? `本场赛事已使用「${namingSystemLabel(lockedNamingSystem)}」，不能混用另一套。如需切换，请先删除现有年龄分组。`
-                  : '同一场比赛只能使用一套命名体系，选定后不可混用。'}
-              </p>
+            <div className="shrink-0 text-xs text-muted-foreground mt-2">
+              已选中 <span className="font-semibold text-primary">{selectedEventPresetCount}</span> 项
+              {alreadyAddedEventCount > 0 && <span className="ml-1">（已添加 {alreadyAddedEventCount} 项）</span>}
+              ，添加后点「下一步：分组配置」继续
             </div>
-
-            <p className="text-xs text-muted-foreground mb-2 shrink-0">
-              已选中 <span className="font-semibold text-primary">{selectedCount}</span> 组，共 {availableGroups.length} 组可选
-              {alreadyAddedCount > 0 && <span className="ml-1">（已添加 <span className="font-semibold">{alreadyAddedCount}</span> 组）</span>}
-            </p>
-
-            <div className="flex-1 min-h-0 overflow-y-auto pr-2">
+            <div className="flex-1 min-h-0 overflow-y-auto pr-2 mt-2">
               <div className="space-y-3 py-1">
-                {[
-                  { key: 'male', label: '男子组', groups: visibleGroups.filter(g => g.gender === 'male' && g.displayCategory !== 'no_age') },
-                  { key: 'female', label: '女子组', groups: visibleGroups.filter(g => g.gender === 'female' && g.displayCategory !== 'no_age') },
-                  { key: 'mixed', label: '混合组', groups: visibleGroups.filter(g => g.gender === 'mixed' && g.displayCategory !== 'no_age'), subtitle: '男女混合' },
-                  { key: 'no_age', label: '不限年龄组', groups: visibleGroups.filter(g => g.displayCategory === 'no_age'), subtitle: '只按性别，不限年龄' },
-                  { key: 'standalone', label: '亲子组', groups: visibleGroups.filter(g => g.isStandalone && g.id !== 'comb_none' && g.displayCategory !== 'no_gender' && g.displayCategory !== 'no_age'), subtitle: '不区分性别' },
-                  { key: 'no_gender', label: '不限性别组', groups: visibleGroups.filter(g => g.displayCategory === 'no_gender'), subtitle: '长绳项目分组' },
-                  { key: 'none', label: '不分组别', groups: visibleGroups.filter(g => g.id === 'comb_none'), subtitle: '不区分年龄和性别' },
-                ].filter(cat => cat.groups.length > 0).map(cat => {
-                  const avail = cat.groups.filter(g => !alreadyAddedNames.has(g.name));
-                  const added = cat.groups.length - avail.length;
-                  const sel = cat.groups.filter(g => selPresets[g.id]).length;
-                  const isExpanded = expandedCategories[cat.key] !== false;
+                {Object.entries(eventTree).map(([category, subCats]) => {
+                  const catEvents = Object.values(subCats).flat();
+                  const catAvailable = catEvents.filter(ev => !alreadyAddedEventCodes.has(ev.code));
+                  const catSelected = catAvailable.filter(ev => selEventPresets[ev.id]).length;
+                  const catAdded = catEvents.length - catAvailable.length;
+                  const catKey = `cat_${category}`;
+                  const isExpanded = expandedEventCats[catKey] !== false;
 
                   return (
-                    <div key={cat.key} className="border border-border rounded-xl overflow-hidden">
+                    <div key={category} className="border border-border rounded-xl overflow-hidden">
                       <button
                         type="button"
                         className="w-full flex items-center gap-2 px-4 py-3 bg-muted hover:bg-muted transition-colors text-left"
-                        onClick={() => onToggleCategory(cat.key)}
+                        onClick={() => onToggleEventCat(catKey)}
                       >
-                        {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />}
-                        <div className={`w-2 h-2 rounded-full shrink-0 ${
-                          cat.key === 'male' ? 'bg-primary' :
-                          cat.key === 'female' ? 'bg-pink-400' :
-                          cat.key === 'mixed' ? 'bg-amber-400' :
-                          cat.key === 'no_gender' ? 'bg-sky-400' :
-                          cat.key === 'none' ? 'bg-muted' :
-                          'bg-purple-400'
-                        }`} />
-                        <span className="font-semibold text-foreground">{cat.label}</span>
-                        {cat.subtitle && <span className="text-xs text-muted-foreground ml-0.5">{cat.subtitle}</span>}
-                        <Badge className="text-xs bg-primary/5 text-primary border-0 ml-auto">{sel}/{avail.length}</Badge>
-                        {added > 0 && <Badge className="text-xs bg-muted text-muted-foreground border-0 ml-0.5">已添加 {added}</Badge>}
+                        {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                        <span className="font-semibold text-foreground">{category}</span>
+                        <Badge className="text-xs bg-primary/5 text-primary border-0 ml-auto">{catSelected}/{catAvailable.length}</Badge>
+                        {catAdded > 0 && <Badge className="text-xs bg-muted text-muted-foreground border-0">已添加 {catAdded}</Badge>}
                       </button>
 
-                      <div className="flex justify-end px-4 py-1.5 border-b border-border">
-                        {avail.length > 0 ? (
-                          <button type="button" className="text-xs text-primary hover:text-primary" onClick={() => onSelectAllInCategory(cat.key as 'male' | 'female' | 'mixed' | 'standalone' | 'no_gender' | 'none')}>
-                            {avail.every(g => selPresets[g.id]) ? '取消全选' : '全选'}
-                          </button>
-                        ) : (
-                          <span className="text-xs text-green-500">已全部添加</span>
-                        )}
-                      </div>
-
                       {isExpanded && (
-                        <div className="px-3 py-2.5">
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {cat.groups.map(g => {
-                              const isAdded = alreadyAddedNames.has(g.name);
-                              return (
-                                <label
-                                  key={g.id}
-                                  className={`flex items-center gap-2 px-2.5 py-2 rounded-lg transition-colors
-                                    ${isAdded ? 'bg-muted border border-border cursor-not-allowed opacity-60' :
-                                      selPresets[g.id] ? 'bg-primary/5 border border-primary/25 cursor-pointer' : 'hover:bg-muted border border-transparent cursor-pointer'}`}
-                                >
-                                  <Checkbox
-                                    checked={isAdded ? true : (selPresets[g.id] || false)}
-                                    disabled={isAdded}
-                                    onCheckedChange={isAdded ? undefined : () => onTogglePreset(g.id)}
-                                    className="shrink-0"
-                                  />
-                                  <div className="flex-1 min-w-0 flex items-center gap-1.5">
-                                    <span className="text-sm text-foreground truncate">{g.name}</span>
-                                    {isAdded && <Badge className="text-[10px] bg-successbg text-successfg border-successbg shrink-0">已添加</Badge>}
+                        <div className="px-4 py-3 space-y-3">
+                          {Object.entries(subCats).map(([subName, evts]) => {
+                            const subAvailable = evts.filter(ev => !alreadyAddedEventCodes.has(ev.code));
+                            const subAdded = evts.length - subAvailable.length;
+                            return (
+                              <div key={subName}>
+                                <div className="flex items-center justify-between mb-2">
+                                  <span className="text-sm font-medium text-muted-foreground">{subName}</span>
+                                  <div className="flex items-center gap-1.5">
+                                    {subAvailable.length > 0 && (
+                                      <button
+                                        type="button"
+                                        className="text-xs text-primary hover:text-primary"
+                                        onClick={() => onSelectAllEventPresets(subAvailable)}
+                                      >
+                                        {subAvailable.every(ev => selEventPresets[ev.id]) ? '取消全选' : '全选'}
+                                      </button>
+                                    )}
+                                    {subAdded > 0 && <span className="text-xs text-muted-foreground">已添加 {subAdded}</span>}
                                   </div>
-                                  <span className="text-xs text-muted-foreground shrink-0">{g.description}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  {evts.map(ev => {
+                                    const isAdded = alreadyAddedEventCodes.has(ev.code);
+                                    return (
+                                      <label
+                                        key={ev.id}
+                                        className={`flex items-start gap-2 px-2.5 py-2 rounded-lg transition-colors
+                                          ${isAdded ? 'bg-muted border border-border cursor-not-allowed opacity-60' :
+                                            selEventPresets[ev.id] ? 'bg-primary/5 border border-primary/25 cursor-pointer' : 'hover:bg-muted border border-transparent cursor-pointer'}`}
+                                      >
+                                        <Checkbox
+                                          checked={isAdded ? true : (selEventPresets[ev.id] || false)}
+                                          disabled={isAdded}
+                                          onCheckedChange={isAdded ? undefined : () => onToggleEventPreset(ev.id)}
+                                          className="mt-0.5 shrink-0"
+                                        />
+                                        <div className="min-w-0">
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="text-sm text-foreground truncate">{ev.name}</span>
+                                            {isAdded && <Badge className="text-[10px] bg-successbg text-successfg border-successbg shrink-0">已添加</Badge>}
+                                          </div>
+                                          <div className="flex items-center gap-1.5 mt-0.5">
+                                            <code className="text-[10px] bg-muted px-1 rounded text-muted-foreground">{ev.code}</code>
+                                            <span className="text-[10px] text-muted-foreground">{ev.minAthletes ? `${ev.minAthletes}-${ev.maxAthletes}人` : `${ev.maxAthletes}人`}</span>
+                                            {ev.note && <span className="text-[10px] text-amber-500">{ev.note}</span>}
+                                            {ev.description && <span className="text-[10px] text-muted-foreground">({ev.description})</span>}
+                                          </div>
+                                        </div>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -1006,18 +858,258 @@ function GroupPresetDialog({
                 })}
               </div>
             </div>
+            <DialogFooter className="shrink-0 mt-2">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>关闭</Button>
+              {selectedEventPresetCount > 0 && (
+                <Button onClick={onSavePresetEvents} disabled={savingEvents} className="bg-primary hover:bg-primary text-primary-foreground">
+                  {savingEvents ? '添加中...' : `添加选中项目（${selectedEventPresetCount}）并继续`}
+                </Button>
+              )}
+              <Button variant="secondary" onClick={() => onStepChange('groups')} disabled={events.length === 0}>
+                下一步：分组配置（{events.length} 项已配置） →
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 mt-3 overflow-hidden">
+              {/* 左栏：已配置项目多选 */}
+              <div className="lg:col-span-4 flex flex-col min-h-0 border border-border rounded-xl overflow-hidden">
+                <div className="px-3 py-2.5 bg-muted border-b border-border shrink-0">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-foreground">已配置项目（可多选）</span>
+                    <span className="text-xs text-primary font-semibold">已选 {selConfigEventIds.length}/{events.length}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-2">
+                    <div className="relative flex-1">
+                      <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <Input className="h-8 pl-8 text-xs" placeholder="搜索项目名 / 编码" value={eventKeyword} onChange={e => onEventKeywordChange(e.target.value)} />
+                    </div>
+                    <button type="button" className="text-xs text-primary hover:text-primary whitespace-nowrap" onClick={onSelectAllConfigEvents}>全选</button>
+                    <button type="button" className="text-xs text-muted-foreground hover:text-foreground whitespace-nowrap" onClick={onClearConfigEvents}>清空</button>
+                  </div>
+                </div>
+                <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5">
+                  {events.length === 0 ? (
+                    <div className="text-center py-8 text-xs text-muted-foreground">暂无已配置项目，请先到「项目配置」添加</div>
+                  ) : filteredConfigEvents.length === 0 ? (
+                    <div className="text-center py-8 text-xs text-muted-foreground">没有匹配的项目</div>
+                  ) : filteredConfigEvents.map(ev => {
+                    const checked = selConfigEventIds.includes(ev.id);
+                    return (
+                      <label
+                        key={ev.id}
+                        className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border cursor-pointer transition-colors ${
+                          checked ? 'bg-primary/5 border-primary/30' : 'bg-card border-transparent hover:bg-muted'
+                        }`}
+                      >
+                        <Checkbox checked={checked} onCheckedChange={() => onToggleConfigEvent(ev.id)} className="shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-medium text-foreground truncate">{ev.name}</div>
+                          <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                            <code className="bg-muted px-1 rounded">{ev.code}</code>
+                            <span>{(groupMap[ev.id] || []).length} 个分组</span>
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 右栏：统一分组预设 */}
+              <div className="lg:col-span-8 flex flex-col min-h-0">
+                {/* 命名体系切换（同一场比赛只能用一套） */}
+                <div className="shrink-0 rounded-lg border border-border bg-muted px-3 py-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs text-muted-foreground">命名体系</span>
+                    {([['zh', '中文命名'], ['u', 'U 系列命名'], ['student', '学生组'], ['student_citizen', '学生市民组命名']] as const).map(([sys, label]) => {
+                      const disabled = lockedNamingSystem !== null && lockedNamingSystem !== sys;
+                      const active = activeNamingSystem === sys;
+                      return (
+                        <button
+                          key={sys}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => onChangeNamingSystem(sys)}
+                          className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                            active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary'
+                          } ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                          title={disabled ? '本场比赛已使用另一套命名体系，不能混用' : undefined}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-1.5">
+                    {lockedNamingSystem
+                      ? `本场赛事已使用「${namingSystemLabel(lockedNamingSystem)}」，不能混用另一套。如需切换，请先删除现有年龄分组。`
+                      : '同一场比赛只能使用一套命名体系，选定后不可混用。'}
+                  </p>
+                </div>
+
+                <p className="text-xs text-muted-foreground mt-2 mb-1 shrink-0">
+                  {selConfigEventIds.length === 0
+                    ? '请先在左侧勾选至少一个已配置项目，再选择要统一分配的分组'
+                    : `将把选中的 ${effectiveSelectedGroupCount} 组统一分配到 ${selConfigEventIds.length} 个项目（已存在的分组自动跳过）`}
+                </p>
+
+                <div className="flex-1 min-h-0 overflow-y-auto pr-2">
+                  <div className="space-y-2.5 py-1">
+                    {groupCategories.map(cat => {
+                      const avail = cat.groups.filter(g => !isGroupFullyAdded(g.id));
+                      const sel = cat.groups.filter(g => selGroupPresets[g.id] && !isGroupFullyAdded(g.id)).length;
+                      const isExpanded = expandedGroupCats[cat.key] !== false;
+
+                      return (
+                        <div key={cat.key} className="border border-border rounded-xl overflow-hidden">
+                          <button
+                            type="button"
+                            className="w-full flex items-center gap-2 px-4 py-2.5 bg-muted hover:bg-muted transition-colors text-left"
+                            onClick={() => onToggleGroupCat(cat.key)}
+                          >
+                            {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />}
+                            <div className={`w-2 h-2 rounded-full shrink-0 ${
+                              cat.key === 'male' ? 'bg-primary' :
+                              cat.key === 'female' ? 'bg-pink-400' :
+                              cat.key === 'mixed' ? 'bg-amber-400' :
+                              cat.key === 'no_gender' ? 'bg-sky-400' :
+                              cat.key === 'none' ? 'bg-muted' :
+                              'bg-purple-400'
+                            }`} />
+                            <span className="font-semibold text-foreground">{cat.label}</span>
+                            {cat.subtitle && <span className="text-xs text-muted-foreground ml-0.5">{cat.subtitle}</span>}
+                            <Badge className="text-xs bg-primary/5 text-primary border-0 ml-auto">{sel}/{avail.length}</Badge>
+                          </button>
+
+                          <div className="flex justify-end px-4 py-1 border-b border-border">
+                            {avail.length > 0 && selConfigEventIds.length > 0 ? (
+                              <button type="button" className="text-xs text-primary hover:text-primary" onClick={() => onSelectAllGroupsInCategory(cat.key)}>
+                                {avail.every(g => selGroupPresets[g.id]) ? '取消全选' : '全选'}
+                              </button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                {selConfigEventIds.length === 0 ? '请先选择项目' : '所选项目均已添加'}
+                              </span>
+                            )}
+                          </div>
+
+                          {isExpanded && (
+                            <div className="px-3 py-2">
+                              <div className="grid grid-cols-2 gap-1.5">
+                                {cat.groups.map(g => {
+                                  const full = isGroupFullyAdded(g.id);
+                                  const covered = groupCoverage[g.id] || 0;
+                                  return (
+                                    <label
+                                      key={g.id}
+                                      className={`flex items-center gap-2 px-2.5 py-2 rounded-lg transition-colors
+                                        ${full ? 'bg-muted border border-border cursor-not-allowed opacity-60' :
+                                          selGroupPresets[g.id] ? 'bg-primary/5 border border-primary/25 cursor-pointer' : 'hover:bg-muted border border-transparent cursor-pointer'}`}
+                                    >
+                                      <Checkbox
+                                        checked={full ? true : (selGroupPresets[g.id] || false)}
+                                        disabled={full || selConfigEventIds.length === 0}
+                                        onCheckedChange={full ? undefined : () => onToggleGroupPreset(g.id)}
+                                        className="shrink-0"
+                                      />
+                                      <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                                        <span className="text-sm text-foreground truncate">{g.name}</span>
+                                        {full && <Badge className="text-[10px] bg-successbg text-successfg border-successbg shrink-0">已全部添加</Badge>}
+                                        {!full && covered > 0 && <Badge className="text-[10px] bg-muted text-muted-foreground border-0 shrink-0">已有 {covered}/{selConfigEventIds.length}</Badge>}
+                                      </div>
+                                      <span className="text-xs text-muted-foreground shrink-0">{g.description}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <DialogFooter className="shrink-0 mt-2">
+              <Button variant="outline" onClick={() => onStepChange('events')}>← 上一步：项目配置</Button>
+              <Button
+                onClick={onApplyGroups}
+                disabled={selConfigEventIds.length === 0 || effectiveSelectedGroupCount === 0 || savingGroups}
+                className="bg-primary hover:bg-primary text-primary-foreground"
+              >
+                {savingGroups ? '配置中...' : `统一配置分组（${effectiveSelectedGroupCount} 组 × ${selConfigEventIds.length} 项目）`}
+              </Button>
+            </DialogFooter>
           </>
         )}
+      </DialogContent>
+    </Dialog>
+  );
+}
 
-        <DialogFooter className="shrink-0 mt-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
-          {editTarget ? (
-            <Button onClick={onSaveEdit} className="bg-primary hover:bg-primary text-primary-foreground">保存修改</Button>
-          ) : (
-            <Button onClick={onSavePreset} disabled={selectedCount === 0 || saving} className="bg-primary hover:bg-primary text-primary-foreground">
-              {saving ? '添加中...' : `添加选中分组（${selectedCount}）`}
-            </Button>
-          )}
+// ===== EventEditDialog：单条项目编辑 =====
+function EventEditDialog({ editTarget, editForm, onEditFormChange, onSave, onCancel }: {
+  editTarget: Event | null;
+  editForm: { name: string; code: string; category: string; maxAthletes: number; minAthletes: number; orderIndex: number; description: string };
+  onEditFormChange: (updater: (prev: any) => any) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Dialog open={!!editTarget} onOpenChange={(o) => { if (!o) onCancel(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader><DialogTitle>编辑项目</DialogTitle></DialogHeader>
+        <div className="space-y-3 py-2">
+          <div><Label>项目名称 *</Label><Input className="mt-1" value={editForm.name} onChange={e => onEditFormChange(p => ({ ...p, name: e.target.value }))} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>项目编码</Label><Input className="mt-1" value={editForm.code} onChange={e => onEditFormChange(p => ({ ...p, code: e.target.value }))} /></div>
+            <div><Label>项目类别</Label><Input className="mt-1" value={editForm.category} onChange={e => onEditFormChange(p => ({ ...p, category: e.target.value }))} /></div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>最少参赛人数</Label>
+              <Input className="mt-1" type="number" min={0} value={editForm.minAthletes} onChange={e => onEditFormChange(p => ({ ...p, minAthletes: Math.max(0, +e.target.value || 0) }))} />
+              <p className="text-[11px] text-muted-foreground mt-1">0 = 不限制（如集体套路要求 6-12 人则填 6）</p>
+            </div>
+            <div>
+              <Label>最多参赛人数</Label>
+              <Input className="mt-1" type="number" min={1} value={editForm.maxAthletes} onChange={e => onEditFormChange(p => ({ ...p, maxAthletes: Math.max(1, +e.target.value || 1) }))} />
+              <p className="text-[11px] text-muted-foreground mt-1">每队最多可报人数</p>
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>取消</Button>
+          <Button onClick={onSave} className="bg-primary hover:bg-primary text-primary-foreground">保存修改</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ===== GroupEditDialog：单条分组编辑 =====
+function GroupEditDialog({ editTarget, editForm, onEditFormChange, onSave, onCancel }: {
+  editTarget: EventGroup | null;
+  editForm: { name: string; orderIndex: number };
+  onEditFormChange: (updater: (prev: any) => any) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Dialog open={!!editTarget} onOpenChange={(o) => { if (!o) onCancel(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>编辑分组</DialogTitle></DialogHeader>
+        <div className="space-y-3 py-2">
+          <div><Label>分组名称 *</Label><Input className="mt-1" value={editForm.name} onChange={e => onEditFormChange(p => ({ ...p, name: e.target.value }))} /></div>
+          <div><Label>出场顺序</Label><Input className="mt-1" type="number" min={0} value={editForm.orderIndex} onChange={e => onEditFormChange(p => ({ ...p, orderIndex: +e.target.value }))} /></div>
+          <p className="text-xs text-muted-foreground">限报规则在「限报配置」页单独设置</p>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>取消</Button>
+          <Button onClick={onSave} className="bg-primary hover:bg-primary text-primary-foreground">保存修改</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1025,27 +1117,21 @@ function GroupPresetDialog({
 }
 
 // ===== DeleteEventDialog：删除项目确认 =====
-interface DeleteEventDialogProps {
+function DeleteEventDialog({ open, onOpenChange, onConfirm }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-}
-
-function DeleteEventDialog({ open, onOpenChange, onConfirm }: DeleteEventDialogProps) {
+}) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>确认删除项目？</AlertDialogTitle>
-          <AlertDialogDescription>
-            项目删除后，其下所有分组也将被删除，此操作不可撤回。
-          </AlertDialogDescription>
+          <AlertDialogDescription>项目删除后，其下所有分组也将被删除，此操作不可撤回。</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-red-600 hover:bg-red-700">
-            确认删除
-          </AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm} className="bg-red-600 hover:bg-red-700">确认删除</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -1053,27 +1139,21 @@ function DeleteEventDialog({ open, onOpenChange, onConfirm }: DeleteEventDialogP
 }
 
 // ===== DeleteGroupDialog：删除分组确认 =====
-interface DeleteGroupDialogProps {
+function DeleteGroupDialog({ open, onOpenChange, onConfirm }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-}
-
-function DeleteGroupDialog({ open, onOpenChange, onConfirm }: DeleteGroupDialogProps) {
+}) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>确认删除分组？</AlertDialogTitle>
-          <AlertDialogDescription>
-            删除后已报名该分组的记录不会被自动删除，但将无法继续报名此分组。此操作不可撤回。
-          </AlertDialogDescription>
+          <AlertDialogDescription>删除后已报名该分组的记录不会被自动删除，但将无法继续报名此分组。此操作不可撤回。</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-red-600 hover:bg-red-700">
-            确认删除
-          </AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm} className="bg-red-600 hover:bg-red-700">确认删除</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
