@@ -3,43 +3,45 @@
     <!-- 加载中：与轮播同高的薄荷渐变占位，数据到达后无高度跳动 -->
     <view wx:if="{{loading}}" class="ev-hero-loading"></view>
 
-    <view
+    <swiper
       wx:elif="{{bannerItems.length}}"
       class="ev-swiper ev-fade-stage"
+      circular
+      autoplay="{{bannerItems.length > 1}}"
+      interval="{{5000}}"
+      duration="{{600}}"
+      current="{{bannerIndex}}"
+      bindchange="onBannerChange"
       bindtap="onBannerTap"
-      bindtouchstart="onBannerTouchStart"
-      bindtouchend="onBannerTouchEnd"
     >
-      <view
-        wx:for="{{bannerItems}}"
-        wx:key="id"
-        class="ev-fade-slide {{bannerIndex === index ? 'ev-fade-active' : ''}}"
-      >
-        <!-- 管理员上传的自定义轮播图：整图展示，标题/副标题选填 -->
-        <view wx:if="{{bannerMode === 'custom'}}" class="ev-slide">
-          <image class="ev-slide-bg" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
-          <view wx:if="{{item.title || item.subtitle}}" class="ev-slide-mask ev-slide-mask-photo"></view>
-          <view wx:if="{{item.title || item.subtitle}}" class="ev-slide-inner">
-            <view wx:if="{{item.title}}" class="ev-slide-title">{{item.title}}</view>
-            <view wx:if="{{item.subtitle}}" class="ev-slide-sub">{{item.subtitle}}</view>
+      <swiper-item wx:for="{{bannerItems}}" wx:key="id">
+        <view class="ev-fade-slide {{bannerIndex === index ? 'ev-fade-active' : ''}}">
+          <!-- 管理员上传的自定义轮播图：整图展示，标题/副标题选填 -->
+          <view wx:if="{{bannerMode === 'custom'}}" class="ev-slide">
+            <image class="ev-slide-bg" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
+            <view wx:if="{{item.title || item.subtitle}}" class="ev-slide-mask ev-slide-mask-photo"></view>
+            <view wx:if="{{item.title || item.subtitle}}" class="ev-slide-inner">
+              <view wx:if="{{item.title}}" class="ev-slide-title">{{item.title}}</view>
+              <view wx:if="{{item.subtitle}}" class="ev-slide-sub">{{item.subtitle}}</view>
+            </view>
           </view>
-        </view>
-        <!-- 未配置自定义图时回退：赛事信息卡轮播 -->
-        <view wx:else class="ev-slide">
-          <image wx:if="{{item.logoUrl}}" class="ev-slide-bg" src="{{item.logoUrl}}" mode="aspectFill" lazy-load />
-          <view class="ev-slide-mask"></view>
-          <view class="ev-slide-inner">
-            <view class="ev-slide-title">{{item.name}}</view>
-            <view wx:if="{{item.subtitle}}" class="ev-slide-sub">{{item.subtitle}}</view>
-            <view wx:if="{{item.eventText}}" class="ev-slide-meta">赛期 {{item.eventText}}</view>
-            <view class="ev-slide-foot">
-              <text class="ev-slide-status {{item.statusCls}}">{{item.statusLabel}}</text>
-              <text wx:if="{{item.regText}}" class="ev-slide-deadline">报名截止 {{item.regText}}</text>
+          <!-- 未配置自定义图时回退：赛事信息卡轮播 -->
+          <view wx:else class="ev-slide">
+            <image wx:if="{{item.logoUrl}}" class="ev-slide-bg" src="{{item.logoUrl}}" mode="aspectFill" lazy-load />
+            <view class="ev-slide-mask"></view>
+            <view class="ev-slide-inner">
+              <view class="ev-slide-title">{{item.name}}</view>
+              <view wx:if="{{item.subtitle}}" class="ev-slide-sub">{{item.subtitle}}</view>
+              <view wx:if="{{item.eventText}}" class="ev-slide-meta">赛期 {{item.eventText}}</view>
+              <view class="ev-slide-foot">
+                <text class="ev-slide-status {{item.statusCls}}">{{item.statusLabel}}</text>
+                <text wx:if="{{item.regText}}" class="ev-slide-deadline">报名截止 {{item.regText}}</text>
+              </view>
             </view>
           </view>
         </view>
-      </view>
-    </view>
+      </swiper-item>
+    </swiper>
 
     <!-- 无赛事时的静态头部 -->
     <view wx:else class="ev-hero-static">

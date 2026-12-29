@@ -1,4 +1,4 @@
-/** 小程序首页淡入式轮播与防回弹回归测试 */
+/** 小程序首页滑动淡入淡出轮播与防回弹回归测试 */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -20,34 +20,31 @@ async function test(name, fn) {
   }
 }
 
-await test('首页使用淡入交叉切换容器，移除受控 swiper 回弹源', () => {
+await test('首页保留原生 swiper 滑动切换并叠加淡入淡出层', () => {
   const wxml = read('pages/competition/competition.wxml');
-  assert.match(wxml, /class="ev-swiper ev-fade-stage"/);
-  assert.match(wxml, /class="ev-fade-slide \{\{bannerIndex === index \? 'ev-fade-active' : ''\}\}"/);
   const hero = wxml.split('<view class="ev-body')[0];
-  assert.doesNotMatch(hero, /<swiper[\s>]/);
-  assert.doesNotMatch(wxml, /current="\{\{bannerIndex\}\}"/);
-  assert.doesNotMatch(wxml, /bindchange="onBannerChange"/);
-  assert.match(wxml, /bindtap="onBannerDotTap"/);
+  assert.match(hero, /<swiper[\s>]/);
+  assert.match(hero, /circular/);
+  assert.match(hero, /autoplay="\{\{bannerItems\.length > 1\}\}"/);
+  assert.match(hero, /duration="\{\{600\}\}"/);
+  assert.match(hero, /current="\{\{bannerIndex\}\}"/);
+  assert.match(hero, /bindchange="onBannerChange"/);
+  assert.match(hero, /class="ev-fade-slide \{\{bannerIndex === index \? 'ev-fade-active' : ''\}\}"/);
+  assert.match(hero, /bindtap="onBannerDotTap"/);
 });
 
-await test('WXSS 提供淡入过渡与激活态透明度', () => {
+await test('WXSS 透明度过渡与 swiper 600ms 滑动同步', () => {
   const wxss = read('pages/competition/competition.wxss');
-  assert.match(wxss, /\.ev-fade-slide\s*\{[\s\S]*opacity:\s*0;[\s\S]*transition:\s*opacity/);
+  assert.match(wxss, /\.ev-fade-slide\s*\{[\s\S]*opacity:\s*0;[\s\S]*transition:\s*opacity 600ms/);
   assert.match(wxss, /\.ev-fade-slide\.ev-fade-active\s*\{[\s\S]*opacity:\s*1;/);
+  assert.match(wxss, /\.ev-swiper\s*\{[\s\S]*background:/);
 });
 
-await test('JS 单一定时器自动播放，页面隐藏时停止', () => {
+await test('JS 仅同步指示器状态，不引入自定义定时器或触摸手势', () => {
   const js = read('pages/competition/competition.js');
-  assert.match(js, /_startBannerTimer/);
-  assert.match(js, /_stopBannerTimer/);
-  assert.match(js, /_stepBanner/);
-  assert.match(js, /onLoad: function/);
-  assert.match(js, /onHide: function/);
-  assert.match(js, /onUnload: function/);
-  assert.match(js, /onBannerTouchStart/);
-  assert.match(js, /onBannerTouchEnd/);
-  assert.match(js, /onBannerDotTap/);
+  assert.match(js, /onBannerChange: function/);
+  assert.match(js, /onBannerDotTap: function/);
+  assert.doesNotMatch(js, /_startBannerTimer|_stepBanner|onBannerTouchStart/);
 });
 
 await test('后台刷新不重建相同轮播且保留当前索引', () => {

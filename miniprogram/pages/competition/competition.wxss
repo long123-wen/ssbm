@@ -48,14 +48,11 @@
   height: 340rpx;
   border-radius: 28rpx;
   overflow: hidden;
+  background: #DDF3EA;
   box-shadow: 0 12rpx 28rpx rgba(31, 199, 148, 0.16);
 }
 
-/* ===== 淡入式轮播：透明度交叉过渡，无原生 swiper 的受控回弹 ===== */
-.ev-fade-stage {
-  position: relative;
-}
-
+/* ===== 滑动淡入淡出：与 swiper 600ms 滑动同步，旧图滑出同时淡出、新图滑入同时淡入 ===== */
 .ev-fade-slide {
   position: absolute;
   left: 0;
@@ -63,14 +60,13 @@
   width: 100%;
   height: 100%;
   opacity: 0;
-  transition: opacity 700ms ease-in-out;
+  transition: opacity 600ms ease-in-out;
   pointer-events: none;
 }
 
 .ev-fade-slide.ev-fade-active {
   opacity: 1;
   pointer-events: auto;
-  z-index: 2;
 }
 
 .ev-slide {

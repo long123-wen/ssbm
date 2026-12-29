@@ -65,48 +65,12 @@ Page({
     cardIndex: 0,
   },
 
-  onLoad: function () {
-    this._startBannerTimer();
-  },
-
   onShow: function () {
     if (!api.getToken()) {
-      this._stopBannerTimer();
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    this._startBannerTimer();
     return this.loadData();
-  },
-
-  onHide: function () {
-    this._stopBannerTimer();
-  },
-
-  onUnload: function () {
-    this._stopBannerTimer();
-  },
-
-  /** 淡入轮播自动播放：单一定时器，页面隐藏即停 */
-  _startBannerTimer: function () {
-    this._stopBannerTimer();
-    this._bannerTimer = setInterval(() => {
-      if ((this.data.bannerItems || []).length > 1) this._stepBanner(1);
-    }, 5000);
-  },
-
-  _stopBannerTimer: function () {
-    if (this._bannerTimer) {
-      clearInterval(this._bannerTimer);
-      this._bannerTimer = null;
-    }
-  },
-
-  _stepBanner: function (delta) {
-    const list = this.data.bannerItems || [];
-    if (list.length < 2) return;
-    const next = (this.data.bannerIndex + delta + list.length) % list.length;
-    this.setData({ bannerIndex: next });
   },
 
   loadData: function (force) {
@@ -235,30 +199,19 @@ Page({
     return api.mediaUrl(raw);
   },
 
-  /** 淡入轮播触摸滑动切换 */
-  onBannerTouchStart: function (e) {
-    const t = e.touches && e.touches[0];
-    this._touchStartX = t ? t.clientX : 0;
+  /** 滑动切换：仅同步指示器与淡入淡出目标，不回写 swiper 位置 */
+  onBannerChange: function (e) {
+    const idx = e && e.detail ? e.detail.current : 0;
+    if (idx === this.data.bannerIndex) return;
+    this.setData({ bannerIndex: idx });
   },
 
-  onBannerTouchEnd: function (e) {
-    const startX = this._touchStartX;
-    this._touchStartX = 0;
-    const t = e.changedTouches && e.changedTouches[0];
-    if (typeof startX !== 'number' || !t) return;
-    const dx = t.clientX - startX;
-    if (Math.abs(dx) < 40) return;
-    this._stepBanner(dx < 0 ? 1 : -1);
-    this._startBannerTimer();
-  },
-
-  /** 点击指示器跳转并重置自动播放计时 */
+  /** 点击指示器跳转 */
   onBannerDotTap: function (e) {
     const idx = Number(e.currentTarget.dataset.index);
     const list = this.data.bannerItems || [];
     if (isNaN(idx) || idx < 0 || idx >= list.length) return;
     this.setData({ bannerIndex: idx });
-    this._startBannerTimer();
   },
 
   /** 点击轮播：全系统自定义图为宣传展示，不跳转具体赛事；回退赛事卡可点选赛事 */
