@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = readFileSync(path.join(root, 'miniprogram/pages/register/register.js'), 'utf8');
+const wxml = readFileSync(path.join(root, 'miniprogram/pages/register/register.wxml'), 'utf8');
 
 let passed = 0;
 let failed = 0;
@@ -22,6 +23,15 @@ test('提交当前分组只替换同项目同分组的草稿项', () => {
   assert.match(source, /\(it\.groupId \|\| ''\) === \(this\.data\.activeGroupId \|\| ''\)/);
   assert.match(source, /&& !it\.registrationId/);
   assert.doesNotMatch(source, /const items = this\.data\.items\.filter\(\(it\) => it\.eventId !== this\.data\.activeEventId\)/);
+});
+
+test('确认添加后进入项目内汇总页，支持添加报名项与保存返回', () => {
+  assert.match(source, /currentStep: 'completed'/);
+  assert.match(source, /onAddAnotherGroup/);
+  assert.match(source, /onSaveEventAndReturn/);
+  assert.match(source, /completedRows/);
+  assert.match(wxml, /添加报名项/);
+  assert.match(wxml, /保存返回/);
 });
 
 test('同一项目的两个分组均保留，重复提交同一分组才替换', () => {

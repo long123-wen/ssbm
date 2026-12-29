@@ -119,11 +119,10 @@ Page({
     activeIsIndividual: true,
     /** 当前项目最少人数 */
     activeMinAthletes: 0,
-    /** 完成确认页数据 */
+    /** 项目内分组完成页数据 */
+    completedEventId: '',
     completedEventName: '',
-    completedGroupName: '',
-    completedAthleteNames: [],
-    completedAthleteText: '',
+    completedRows: [],
     /** 当前项目人数上限（集体项目有效；个人项目为 0=不限） */
     maxAthletes: 0,
     /** 截止提示 */
@@ -888,7 +887,7 @@ Page({
       }
     }
 
-    // 点击「确认添加」即写入报名清单并返回项目列表，不再停留在二次确认页
+    // 点击「确认添加」后进入当前项目的分组汇总页，继续添加同项目其他组别
     this.commitToItems();
   },
 
@@ -897,12 +896,21 @@ Page({
     this.setData({ currentStep: 'catalog', selectedAthleteIds: [] });
   },
 
-  /** 继续填报其他项目 */
-  onContinueCurrentEvent: function () {
-    this.setData({ currentStep: 'catalog', selectedAthleteIds: [] });
+  /** 项目内继续添加另一组报名项：返回组别选择，并清空当前人员选择 */
+  onAddAnotherGroup: function () {
+    if (!this.data.completedEventId) return;
+    this.onPickEvent({ currentTarget: { dataset: { id: this.data.completedEventId } } });
   },
 
-  /** 把当前填报写入报名清单并返回项目列表 */
+  /** 保存当前项目的分组报名项并返回项目列表 */
+  onSaveEventAndReturn: function () {
+    this.setData({ currentStep: 'catalog', selectedAthleteIds: [] });
+    this.applyFilter();
+    this.persistDraft();
+    wx.showToast({ title: '该项目报名项已保存', icon: 'success' });
+  },
+
+  /** 把当前填报写入报名清单并进入当前项目汇总页 */
   commitToItems: function () {
     const ids = this.data.selectedAthleteIds;
     const ev = this.data.allEvents.find((x) => x.id === this.data.activeEventId);
@@ -928,16 +936,36 @@ Page({
     } else {
       items.push({ ...base, athleteIds: ids });
     }
+    const decoratedItems = decorateItems(items, this.data.athletes);
+    const completedByGroup = {};
+    decoratedItems
+      .filter((it) => it.eventId === this.data.activeEventId)
+      .forEach((it) => {
+        const groupName = it.groupName || '未分组';
+        if (!completedByGroup[groupName]) completedByGroup[groupName] = { groupName, athleteNames: [], athleteCount: 0 };
+        const row = completedByGroup[groupName];
+        row.athleteCount += (it.athleteIds || []).length;
+        (it.athleteNames || '').split('、').filter(Boolean).forEach((name) => {
+          if (row.athleteNames.indexOf(name) < 0) row.athleteNames.push(name);
+        });
+      });
+    const completedRows = Object.keys(completedByGroup).map((name) => ({
+      ...completedByGroup[name],
+      athleteNames: completedByGroup[name].athleteNames.join('、'),
+    }));
     this.setData({
-      items: decorateItems(items, this.data.athletes),
+      items: decoratedItems,
       canSubmit: canSubmitNow(this.data) && items.length > 0,
       statFilled: items.length,
-      currentStep: 'catalog',
+      currentStep: 'completed',
       selectedAthleteIds: [],
+      completedEventId: this.data.activeEventId,
+      completedEventName: this.data.activeEventName,
+      completedRows: completedRows,
     });
     this.applyFilter();
     this.persistDraft();
-    wx.showToast({ title: '已加入报名清单', icon: 'success' });
+    wx.showToast({ title: '已加入该项目', icon: 'success' });
   },
 
   /** 打开已填报抽屉 */

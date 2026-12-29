@@ -352,71 +352,125 @@
 }
 
 .reg-completed {
-  text-align: center;
-}
-
-.reg-success-icon {
-  width: 112rpx;
-  height: 112rpx;
-  margin: var(--wb-space-xxs) auto 22rpx;
-  border-radius: 50%;
+  min-height: 68vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--success-bg);
-  color: var(--success-fg);
-  font-size: var(--wb-fs-metric);
-  font-weight: 700;
-  box-shadow: 0 0 0 14rpx rgba(34, 197, 94, 0.06);
+  flex-direction: column;
+  padding: 30rpx 28rpx 24rpx;
 }
 
-.reg-success-title {
+.reg-completed-head {
+  padding-bottom: 24rpx;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.reg-completed-title {
   font-size: var(--wb-fs-title);
   font-weight: 700;
+  line-height: 1.45;
   color: var(--foreground);
 }
 
-.reg-success-sub {
+.reg-completed-sub {
   margin-top: 10rpx;
   font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
 }
 
-.reg-review {
-  margin-top: 30rpx;
-  padding: var(--wb-space-xxs) var(--wb-space-sm);
-  background: var(--surface-soft);
-  border: 1rpx solid var(--border);
-  border-radius: 12rpx;
-  text-align: left;
-}
-
-.reg-review-row {
+.reg-filled-title {
   display: flex;
-  align-items: flex-start;
-  gap: 28rpx;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid var(--border);
-  font-size: var(--wb-fs-caption);
+  align-items: center;
+  gap: 12rpx;
+  margin: 28rpx 0 18rpx;
+  font-size: var(--wb-fs-body);
+  font-weight: 700;
+  color: var(--foreground);
 }
 
-.reg-review-row:last-child {
+.reg-filled-dot {
+  width: 6rpx;
+  height: 30rpx;
+  border-radius: 999rpx;
+  background: var(--primary);
+}
+
+.reg-filled-list {
+  flex: 1;
+  min-height: 120rpx;
+  background: var(--card);
+  border-radius: 18rpx;
+}
+
+.reg-filled-row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  min-height: 112rpx;
+  padding: 20rpx 16rpx;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.reg-filled-row:last-child {
   border-bottom: none;
 }
 
-.reg-review-label {
-  width: 76rpx;
+.reg-filled-icon {
+  width: 48rpx;
+  height: 48rpx;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10rpx;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: var(--wb-fs-micro);
+  font-weight: 700;
+}
+
+.reg-filled-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.reg-filled-group {
+  font-size: var(--wb-fs-body);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.reg-filled-athletes {
+  margin-top: 8rpx;
+  font-size: var(--wb-fs-caption);
+  color: var(--muted-foreground);
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.reg-filled-count {
+  flex-shrink: 0;
+  font-size: var(--wb-fs-caption);
   color: var(--muted-foreground);
 }
 
-.reg-review-value {
-  flex: 1;
-  min-width: 0;
-  color: var(--foreground);
-  font-weight: 600;
-  line-height: 1.6;
-  word-break: break-all;
+.reg-completed-actions {
+  position: sticky;
+  bottom: 0;
+  margin: 24rpx -28rpx -24rpx;
+  padding: 20rpx 24rpx calc(20rpx + env(safe-area-inset-bottom));
+  background: var(--card);
+  box-shadow: 0 -8rpx 24rpx rgba(15, 23, 42, 0.06);
+}
+
+.reg-save-btn {
+  background: #f3a63b;
+  border-color: #f3a63b;
+  color: #ffffff;
+}
+
+.reg-add-btn {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
 }
 
 .footer-summary {

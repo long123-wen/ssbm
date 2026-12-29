@@ -232,28 +232,26 @@
     </view>
 
     <view wx:if="{{currentStep === 'completed'}}" class="card reg-card reg-completed">
-      <view class="reg-success-icon">✓</view>
-      <view class="reg-success-title">填报完成</view>
-      <view class="reg-success-sub">{{completedEventName}} · {{completedGroupName}}</view>
+      <view class="reg-completed-head">
+        <view class="reg-completed-title">{{completedEventName}}</view>
+        <view class="reg-completed-sub">已添加报名项，可继续添加该项目其他组别</view>
+      </view>
 
-      <view class="reg-review">
-        <view class="reg-review-row">
-          <text class="reg-review-label">组别</text>
-          <text class="reg-review-value">{{completedGroupName}}</text>
-        </view>
-        <view class="reg-review-row">
-          <text class="reg-review-label">人数</text>
-          <text class="reg-review-value">{{completedAthleteNames.length}} 人</text>
-        </view>
-        <view class="reg-review-row reg-review-row-top">
-          <text class="reg-review-label">队员</text>
-          <text class="reg-review-value">{{completedAthleteText}}</text>
+      <view class="reg-filled-title"><view class="reg-filled-dot"></view>已填报</view>
+      <view class="reg-filled-list">
+        <view wx:for="{{completedRows}}" wx:key="groupName" class="reg-filled-row">
+          <view class="reg-filled-icon">文</view>
+          <view class="reg-filled-main">
+            <view class="reg-filled-group">{{item.groupName}}</view>
+            <view class="reg-filled-athletes">{{item.athleteNames}}</view>
+          </view>
+          <view class="reg-filled-count">{{item.athleteCount}}人</view>
         </view>
       </view>
 
-      <view class="reg-step-actions">
-        <button class="btn btn-outline grow" bindtap="onContinueCurrentEvent">继续填报其他项目</button>
-        <button class="btn btn-primary grow" bindtap="onBackToCatalog">返回</button>
+      <view class="reg-step-actions reg-completed-actions">
+        <button class="btn btn-outline grow reg-save-btn" bindtap="onSaveEventAndReturn">保存返回</button>
+        <button class="btn btn-primary grow reg-add-btn" bindtap="onAddAnotherGroup">添加报名项</button>
       </view>
     </view>
 
