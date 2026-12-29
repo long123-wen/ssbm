@@ -63,7 +63,8 @@
   </view>
 
   <!-- 首次使用前同步微信隐私保护指引；未同意时不允许进入报名或登录流程 -->
-  <view wx:if="{{privacyChecking || privacyRequired}}" class="privacy-mask">
+  <!-- 只在微信明确返回“未同意”时显示；后台静默查询期间不遮挡登录页 -->
+  <view wx:if="{{privacyRequired}}" class="privacy-mask">
     <view class="privacy-dialog" catchtap="noop">
       <image class="privacy-icon" src="/assets/icons/ic-shield.png" mode="aspectFit" />
       <view class="privacy-title">使用前请阅读隐私保护指引</view>

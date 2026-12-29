@@ -19,7 +19,7 @@ Page({
     probedDomains: [],
     /** 个人报名与查询一体开关，未确认开启前不渲染入口 */
     individualEnabled: false,
-    /** 微信隐私保护指引授权弹窗 */
+    /** 微信隐私保护指引授权状态；后台查询期间不显示弹窗 */
     privacyChecking: true,
     privacyRequired: false,
     privacyContractName: '小程序隐私保护指引',
@@ -85,13 +85,15 @@ Page({
 
   /** 前往个人报名通道（无需单位账号） */
   onToIndividual: function () {
-    if (this.data.privacyRequired || this.data.privacyChecking) return this.onRejectPrivacy();
+    if (this.data.privacyChecking) return;
+    if (this.data.privacyRequired) return this.onRejectPrivacy();
     wx.navigateTo({ url: '/pages/individual-register/individual-register' });
   },
 
   /** 前往个人报名查询 */
   onToIndividualQuery: function () {
-    if (this.data.privacyRequired || this.data.privacyChecking) return this.onRejectPrivacy();
+    if (this.data.privacyChecking) return;
+    if (this.data.privacyRequired) return this.onRejectPrivacy();
     wx.navigateTo({ url: '/pages/individual-query/individual-query' });
   },
 
@@ -109,12 +111,15 @@ Page({
 
   /** 前往注册（对齐 Web 端 ClubLogin 的「立即注册」） */
   onToRegister: function () {
-    if (this.data.privacyRequired || this.data.privacyChecking) return this.onRejectPrivacy();
+    if (this.data.privacyChecking) return;
+    if (this.data.privacyRequired) return this.onRejectPrivacy();
     wx.navigateTo({ url: '/pages/account-register/account-register' });
   },
 
   onLogin: function () {
-    if (this.data.privacyRequired || this.data.privacyChecking) {
+    // 查询微信授权状态期间静默等待，不弹出隐私遮罩。
+    if (this.data.privacyChecking) return;
+    if (this.data.privacyRequired) {
       this.onRejectPrivacy();
       return;
     }

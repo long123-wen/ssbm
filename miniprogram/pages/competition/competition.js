@@ -65,12 +65,48 @@ Page({
     cardIndex: 0,
   },
 
+  onLoad: function () {
+    this._startBannerTimer();
+  },
+
   onShow: function () {
     if (!api.getToken()) {
+      this._stopBannerTimer();
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
+    this._startBannerTimer();
     return this.loadData();
+  },
+
+  onHide: function () {
+    this._stopBannerTimer();
+  },
+
+  onUnload: function () {
+    this._stopBannerTimer();
+  },
+
+  /** 淡入轮播自动播放：单一定时器，页面隐藏即停 */
+  _startBannerTimer: function () {
+    this._stopBannerTimer();
+    this._bannerTimer = setInterval(() => {
+      if ((this.data.bannerItems || []).length > 1) this._stepBanner(1);
+    }, 5000);
+  },
+
+  _stopBannerTimer: function () {
+    if (this._bannerTimer) {
+      clearInterval(this._bannerTimer);
+      this._bannerTimer = null;
+    }
+  },
+
+  _stepBanner: function (delta) {
+    const list = this.data.bannerItems || [];
+    if (list.length < 2) return;
+    const next = (this.data.bannerIndex + delta + list.length) % list.length;
+    this.setData({ bannerIndex: next });
   },
 
   loadData: function (force) {
@@ -82,9 +118,9 @@ Page({
     });
 
     if (cached) {
-      // 先秒开缓存内容，过期缓存再后台静默刷新，不闪骨架屏
+      // 先秒开缓存内容；即使缓存仍新鲜，也要后台刷新轮播配置，
+      // 避免管理端刚更新宣传图后，小程序继续停留在旧轮播缓存。
       this.renderHome(cached.data.competitions, cached.data.banners || []);
-      if (cached.fresh) return Promise.resolve();
     } else {
       this.setData({ loading: true, error: '' });
     }
@@ -161,16 +197,15 @@ Page({
         title: b.title || '',
         subtitle: b.subtitle || '',
       }));
+    let mode;
+    let items;
     if (custom.length) {
-      this.setData({ bannerMode: 'custom', bannerItems: custom.slice(0, 8), bannerIndex: 0 });
-      return;
-    }
-
-    const list = (rows || []).filter((r) => r && r.name);
-    const picked = list.slice(0, 5);
-    this.setData({
-      bannerMode: 'fallback',
-      bannerItems: picked.map((r) => ({
+      mode = 'custom';
+      items = custom.slice(0, 8);
+    } else {
+      const list = (rows || []).filter((r) => r && r.name);
+      mode = 'fallback';
+      items = list.slice(0, 5).map((r) => ({
         id: r.id,
         kind: 'competition',
         compId: r.id,
@@ -182,9 +217,14 @@ Page({
         canRegister: r.canRegister,
         regText: r.regText || '',
         eventText: r.eventText || '',
-      })),
-      bannerIndex: 0,
-    });
+      }));
+    }
+    // 后台刷新时轮播集合未变化则不重建视图，避免闪烁或跳回第一张
+    const signature = mode + ':' + items.map((item) => item.id).join('|');
+    if (signature === this._bannerSignature) return;
+    this._bannerSignature = signature;
+    const nextIndex = Math.min(this.data.bannerIndex || 0, Math.max(items.length - 1, 0));
+    this.setData({ bannerMode: mode, bannerItems: items, bannerIndex: nextIndex });
   },
 
   /** 轮播图片地址：R2 私有路径补鉴权 token，外链原样展示 */
@@ -195,9 +235,30 @@ Page({
     return api.mediaUrl(raw);
   },
 
-  /** 轮播切换 */
-  onBannerChange: function (e) {
-    this.setData({ bannerIndex: e.detail.current });
+  /** 淡入轮播触摸滑动切换 */
+  onBannerTouchStart: function (e) {
+    const t = e.touches && e.touches[0];
+    this._touchStartX = t ? t.clientX : 0;
+  },
+
+  onBannerTouchEnd: function (e) {
+    const startX = this._touchStartX;
+    this._touchStartX = 0;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (typeof startX !== 'number' || !t) return;
+    const dx = t.clientX - startX;
+    if (Math.abs(dx) < 40) return;
+    this._stepBanner(dx < 0 ? 1 : -1);
+    this._startBannerTimer();
+  },
+
+  /** 点击指示器跳转并重置自动播放计时 */
+  onBannerDotTap: function (e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const list = this.data.bannerItems || [];
+    if (isNaN(idx) || idx < 0 || idx >= list.length) return;
+    this.setData({ bannerIndex: idx });
+    this._startBannerTimer();
   },
 
   /** 点击轮播：全系统自定义图为宣传展示，不跳转具体赛事；回退赛事卡可点选赛事 */

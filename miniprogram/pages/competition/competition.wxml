@@ -3,18 +3,18 @@
     <!-- 加载中：与轮播同高的薄荷渐变占位，数据到达后无高度跳动 -->
     <view wx:if="{{loading}}" class="ev-hero-loading"></view>
 
-    <swiper
+    <view
       wx:elif="{{bannerItems.length}}"
-      class="ev-swiper"
-      circular
-      autoplay="{{bannerItems.length > 1}}"
-      interval="{{5000}}"
-      duration="{{500}}"
-      current="{{bannerIndex}}"
-      bindchange="onBannerChange"
+      class="ev-swiper ev-fade-stage"
       bindtap="onBannerTap"
+      bindtouchstart="onBannerTouchStart"
+      bindtouchend="onBannerTouchEnd"
     >
-      <swiper-item wx:for="{{bannerItems}}" wx:key="id">
+      <view
+        wx:for="{{bannerItems}}"
+        wx:key="id"
+        class="ev-fade-slide {{bannerIndex === index ? 'ev-fade-active' : ''}}"
+      >
         <!-- 管理员上传的自定义轮播图：整图展示，标题/副标题选填 -->
         <view wx:if="{{bannerMode === 'custom'}}" class="ev-slide">
           <image class="ev-slide-bg" src="{{item.imageUrl}}" mode="aspectFill" lazy-load />
@@ -38,8 +38,8 @@
             </view>
           </view>
         </view>
-      </swiper-item>
-    </swiper>
+      </view>
+    </view>
 
     <!-- 无赛事时的静态头部 -->
     <view wx:else class="ev-hero-static">
@@ -57,6 +57,8 @@
         wx:for="{{bannerItems}}"
         wx:key="id"
         class="ev-dot {{bannerIndex === index ? 'ev-dot-active' : ''}}"
+        data-index="{{index}}"
+        bindtap="onBannerDotTap"
       ></view>
     </view>
   </view>

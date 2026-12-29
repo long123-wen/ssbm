@@ -43,8 +43,23 @@ await test('登录页包含官方查看隐私指引与同意授权按钮', () =>
 
 await test('登录页在隐私未同意时拦截登录、注册和个人报名入口', () => {
   const source = read('pages/login/login.js');
-  assert.match(source, /if \(this\.data\.privacyRequired \|\| this\.data\.privacyChecking\)/g);
-  assert.equal((source.match(/if \(this\.data\.privacyRequired \|\| this\.data\.privacyChecking\)/g) || []).length, 4);
+  assert.equal((source.match(/if \(this\.data\.privacyChecking\) return;/g) || []).length, 4);
+  assert.equal((source.match(/if \(this\.data\.privacyRequired\)/g) || []).length, 4);
+  assert.match(source, /\/\/ 查询微信授权状态期间静默等待[^\n]*\n\s*if \(this\.data\.privacyChecking\) return;/);
+});
+
+await test('后台查询隐私状态期间不显示弹窗，仅微信明确未同意时展示', () => {
+  const wxml = read('pages/login/login.wxml');
+  assert.match(wxml, /wx:if="\{\{privacyRequired\}\}" class="privacy-mask"/);
+  assert.doesNotMatch(wxml, /privacyChecking \|\| privacyRequired/);
+});
+
+await test('已登录启动直达首页，后台静默核对隐私状态', () => {
+  const appJson = JSON.parse(readFileSync(path.join(MP, 'app.json'), 'utf8'));
+  assert.equal(appJson.pages[0], 'pages/competition/competition');
+  const app = read('app.js');
+  assert.match(app, /privacy\.isAuthorized\(\)/);
+  assert.match(app, /if \(!token\) \{\s*wx\.reLaunch\(\{ url: '\/pages\/login\/login' \}\)/);
 });
 
 await test('公共业务页面在未同意时回到登录页', () => {

@@ -1,8 +1,8 @@
 {
   "pages": [
+    "pages/competition/competition",
     "pages/login/login",
     "pages/account-register/account-register",
-    "pages/competition/competition",
     "pages/competition-detail/competition-detail",
     "pages/team/team",
     "pages/register/register",

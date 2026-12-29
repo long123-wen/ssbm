@@ -1,4 +1,5 @@
 const api = require('./utils/api.js');
+const privacy = require('./utils/privacy.js');
 
 App({
   globalData: {
@@ -14,9 +15,16 @@ App({
   onLaunch: function () {
     // 恢复登录态：本地有 token 就算已登录
     const token = api.getToken();
-    if (token) {
-      this.globalData.club = api.getStoredUser();
+    if (!token) {
+      wx.reLaunch({ url: '/pages/login/login' });
+      return;
     }
+    this.globalData.club = api.getStoredUser();
+    // 已登录用户直接进入首页；后台静默核对隐私授权状态，不弹检查框。
+    // 仅当微信明确返回未同意时才回登录页展示官方授权按钮。
+    privacy.isAuthorized().then((authorized) => {
+      if (!authorized) wx.reLaunch({ url: '/pages/login/login' });
+    });
   },
 
   /** 登录成功后写入全局态 */
