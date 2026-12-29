@@ -61,4 +61,19 @@
       </view>
     </view>
   </view>
+
+  <!-- 首次使用前同步微信隐私保护指引；未同意时不允许进入报名或登录流程 -->
+  <view wx:if="{{privacyChecking || privacyRequired}}" class="privacy-mask">
+    <view class="privacy-dialog" catchtap="noop">
+      <image class="privacy-icon" src="/assets/icons/ic-shield.png" mode="aspectFit" />
+      <view class="privacy-title">使用前请阅读隐私保护指引</view>
+      <view class="privacy-desc">为完成赛事报名、人员身份核验和赛务联系，本小程序会处理报名人员的基本信息、身份证号码、联系电话及报名照片。请阅读并同意《{{privacyContractName}}》后继续。</view>
+      <view class="privacy-link" bindtap="onOpenPrivacyContract">查看《{{privacyContractName}}》</view>
+      <view wx:if="{{privacyChecking}}" class="privacy-loading">正在检查隐私授权状态...</view>
+      <view wx:else class="privacy-actions">
+        <button class="btn btn-secondary privacy-reject" bindtap="onRejectPrivacy">暂不使用</button>
+        <button class="btn btn-primary privacy-agree" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="onAgreePrivacy">同意并继续</button>
+      </view>
+    </view>
+  </view>
 </view>

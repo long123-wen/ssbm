@@ -6,6 +6,7 @@
 const api = require('./api.js');
 const store = require('./store.js');
 const theme = require('./theme.js');
+const privacy = require('./privacy.js');
 
 module.exports = Behavior({
   data: {
@@ -27,9 +28,16 @@ module.exports = Behavior({
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    store.syncFromApp();
-    this._unsubscribeStore = store.subscribe(this._applyStoreState.bind(this));
-    store.refreshWechat(false);
+    // 进入任何登录后业务页前，都必须完成微信隐私保护指引同步。
+    privacy.isAuthorized().then((authorized) => {
+      if (!authorized) {
+        wx.reLaunch({ url: '/pages/login/login' });
+        return;
+      }
+      store.syncFromApp();
+      this._unsubscribeStore = store.subscribe(this._applyStoreState.bind(this));
+      store.refreshWechat(false);
+    });
   },
 
   detached: function () {

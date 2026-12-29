@@ -233,3 +233,82 @@
 .ind-entry-ghost .ind-entry-arrow {
   color: var(--muted-foreground);
 }
+
+/* 微信隐私保护指引授权弹窗 */
+.privacy-mask {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+  background: rgba(17, 38, 31, 0.52);
+  box-sizing: border-box;
+}
+
+.privacy-dialog {
+  width: 100%;
+  max-width: 640rpx;
+  padding: 40rpx 32rpx 32rpx;
+  border-radius: 28rpx;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-lg);
+}
+
+.privacy-icon {
+  display: block;
+  width: 72rpx;
+  height: 72rpx;
+  margin: 0 auto 20rpx;
+}
+
+.privacy-title {
+  text-align: center;
+  font-size: var(--wb-fs-body);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.privacy-desc {
+  margin-top: 20rpx;
+  font-size: var(--wb-fs-caption);
+  color: var(--muted-foreground);
+  line-height: 1.8;
+}
+
+.privacy-link {
+  margin-top: 16rpx;
+  text-align: center;
+  color: var(--primary-strong);
+  font-size: var(--wb-fs-caption);
+  font-weight: 600;
+}
+
+.privacy-loading {
+  margin-top: 24rpx;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: var(--wb-fs-caption);
+}
+
+.privacy-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 28rpx;
+}
+
+.privacy-actions .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.privacy-reject,
+.privacy-agree {
+  height: 80rpx;
+  font-size: var(--wb-fs-caption);
+}

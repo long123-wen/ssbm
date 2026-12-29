@@ -1,6 +1,7 @@
 const api = require('../../utils/api.js');
 const theme = require('../../utils/theme.js');
 const individual = require('../../utils/individualRegistration.js');
+const privacy = require('../../utils/privacy.js');
 
 Page({
   data: {
@@ -18,17 +19,62 @@ Page({
     probedDomains: [],
     /** 个人报名与查询一体开关，未确认开启前不渲染入口 */
     individualEnabled: false,
+    /** 微信隐私保护指引授权弹窗 */
+    privacyChecking: true,
+    privacyRequired: false,
+    privacyContractName: '小程序隐私保护指引',
   },
 
   onLoad: function () {
     theme.apply(this);
-    // 已登录则直接进首页，不再白请求一次个人通道开关
-    if (api.getToken()) {
-      wx.reLaunch({ url: '/pages/competition/competition' });
-      return;
-    }
-    this.loadIndividualChannel();
+    this.checkPrivacyAuthorization();
   },
+
+  checkPrivacyAuthorization: function () {
+    return privacy.getPrivacyStatus().then((status) => {
+      this.setData({
+        privacyChecking: false,
+        privacyRequired: !!status.needAuthorization,
+        privacyContractName: status.privacyContractName || '小程序隐私保护指引',
+      });
+      if (status.needAuthorization) return;
+      // 已登录则直接进首页，不再白请求一次个人通道开关。
+      if (api.getToken()) {
+        wx.reLaunch({ url: '/pages/competition/competition' });
+        return;
+      }
+      this.loadIndividualChannel();
+    });
+  },
+
+  onOpenPrivacyContract: function () {
+    privacy.openPrivacyContract();
+  },
+
+  onAgreePrivacy: function () {
+    // 该回调仅在用户点击微信官方 agreePrivacyAuthorization 按钮后触发。
+    this.setData({ privacyChecking: true });
+    return privacy.getPrivacyStatus().then((status) => {
+      if (status.needAuthorization) {
+        this.setData({ privacyChecking: false, privacyRequired: true });
+        wx.showToast({ title: '请先同意隐私保护指引', icon: 'none' });
+        return;
+      }
+      this.setData({ privacyChecking: false, privacyRequired: false });
+      if (api.getToken()) {
+        wx.reLaunch({ url: '/pages/competition/competition' });
+      } else {
+        this.loadIndividualChannel();
+      }
+    });
+  },
+
+  onRejectPrivacy: function () {
+    this.setData({ privacyRequired: true });
+    wx.showToast({ title: '同意后才能使用报名功能', icon: 'none' });
+  },
+
+  noop: function () {},
 
   /** 对齐 Web 端 ClubLogin：按后端开关展示个人报名与查询入口 */
   loadIndividualChannel: function () {
@@ -39,11 +85,13 @@ Page({
 
   /** 前往个人报名通道（无需单位账号） */
   onToIndividual: function () {
+    if (this.data.privacyRequired || this.data.privacyChecking) return this.onRejectPrivacy();
     wx.navigateTo({ url: '/pages/individual-register/individual-register' });
   },
 
   /** 前往个人报名查询 */
   onToIndividualQuery: function () {
+    if (this.data.privacyRequired || this.data.privacyChecking) return this.onRejectPrivacy();
     wx.navigateTo({ url: '/pages/individual-query/individual-query' });
   },
 
@@ -61,10 +109,15 @@ Page({
 
   /** 前往注册（对齐 Web 端 ClubLogin 的「立即注册」） */
   onToRegister: function () {
+    if (this.data.privacyRequired || this.data.privacyChecking) return this.onRejectPrivacy();
     wx.navigateTo({ url: '/pages/account-register/account-register' });
   },
 
   onLogin: function () {
+    if (this.data.privacyRequired || this.data.privacyChecking) {
+      this.onRejectPrivacy();
+      return;
+    }
     const username = (this.data.username || '').trim();
     const password = this.data.password || '';
     if (!username) {

@@ -5,6 +5,7 @@ const competitionStatus = require('../../utils/competitionStatus.js');
 const gm = require('../../utils/groupMatcher.js');
 const agreement = require('../../utils/agreement.js');
 const individual = require('../../utils/individualRegistration.js');
+const privacy = require('../../utils/privacy.js');
 
 const EMPTY_PHOTO = { url: '', preview: '', uploading: false, error: '' };
 const ID_CARD_RE = /^\d{17}[\dX]$/;
@@ -63,13 +64,19 @@ Page({
     this._rawCompetitions = [];
     this._rawEvents = [];
     const opts = options || {};
-    individual.getChannelEnabled().then((res) => {
-      if (res.error || !res.enabled) {
-        this.setData({ channelDisabled: true, compLoading: false });
+    privacy.isAuthorized().then((authorized) => {
+      if (!authorized) {
+        wx.reLaunch({ url: '/pages/login/login' });
         return;
       }
-      this.setData({ channelReady: true });
-      this.loadCompetitions(opts.competition || '');
+      individual.getChannelEnabled().then((res) => {
+        if (res.error || !res.enabled) {
+          this.setData({ channelDisabled: true, compLoading: false });
+          return;
+        }
+        this.setData({ channelReady: true });
+        this.loadCompetitions(opts.competition || '');
+      });
     });
   },
 

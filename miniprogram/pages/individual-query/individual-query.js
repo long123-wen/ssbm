@@ -1,6 +1,7 @@
 const theme = require('../../utils/theme.js');
 const deadline = require('../../utils/deadline.js');
 const individual = require('../../utils/individualRegistration.js');
+const privacy = require('../../utils/privacy.js');
 
 const ID_CARD_RE = /^\d{17}[\dX]$/;
 const PHONE_RE = /^1\d{10}$/;
@@ -55,8 +56,14 @@ Page({
 
   onLoad: function () {
     theme.apply(this);
-    individual.getChannelEnabled().then((res) => {
-      if (res.error || !res.enabled) this.setData({ channelDisabled: true });
+    privacy.isAuthorized().then((authorized) => {
+      if (!authorized) {
+        wx.reLaunch({ url: '/pages/login/login' });
+        return;
+      }
+      individual.getChannelEnabled().then((res) => {
+        if (res.error || !res.enabled) this.setData({ channelDisabled: true });
+      });
     });
   },
 
