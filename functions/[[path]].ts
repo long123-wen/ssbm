@@ -63,6 +63,17 @@ import {
   responseHeaders,
   supabaseResponse,
 } from './_shared/http';
+import {
+  PUBLIC_CACHE_TABLES,
+  buildPublicCacheKey,
+  invalidatePublicCache,
+  isPublicCacheableRequest,
+  publicCacheScopeForTable,
+  readPublicCache,
+  withPublicCacheHeaders,
+  writePublicCache,
+  type PublicCacheScope,
+} from './_shared/publicCache';
 import { fetchWpsImages } from './_shared/wpsImageProxy';
 import { processBatchMedia, validateBatchMediaPayload } from './_shared/batchMedia';
 import { adminBatchRenameTeams } from './_shared/adminTeamRename';
@@ -330,20 +341,37 @@ async function dataQuery(
   waitUntil: (promise: Promise<unknown>) => void,
 ): Promise<Response> {
   assertMethod(request, 'POST');
+  const body = await readJson<DataQueryRequest>(request);
+  // 匿名、公开只读表的 select 请求优先走边缘缓存，命中时完全跳过会话校验与 D1 查询。
+  const cacheScope = isPublicCacheableRequest(request) ? publicCacheScopeForTable(table, body) : null;
+  const cacheKey = cacheScope
+    ? await buildPublicCacheKey(cacheScope, request, env, { table, body })
+    : null;
+  if (cacheScope && cacheKey) {
+    const hit = await readPublicCache(cacheKey);
+    if (hit) return hit;
+  }
   const session = await getSession(request, env, portalPreference(request));
   // 强制改密期间，管理员只允许访问改密与登出端点；通用数据 API 一律拒绝。
   if (session?.mustResetPassword) {
     throw new HttpError(403, 'Password reset is required before continuing', 'PASSWORD_RESET_REQUIRED');
   }
-  const body = await readJson<DataQueryRequest>(request);
   const result = await executeDataQuery(env, table, body, session, waitUntil);
   if (body.action !== 'select') {
     const recordId = !Array.isArray(result.data) && result.data && typeof result.data === 'object'
       ? String((result.data as Row).id || '') || undefined
       : undefined;
     waitUntil(audit(env, id, request, session, `data.${body.action}`, table, recordId));
+    // 管理端改了赛事/轮播后主动失效对应边缘缓存（其他节点由 30 秒 TTL 兜底）。
+    if (PUBLIC_CACHE_TABLES.has(table)) invalidatePublicCache(table as PublicCacheScope, waitUntil);
   }
-  return supabaseResponse(request, env, id, result.data, null, result.count);
+  const response = supabaseResponse(request, env, id, result.data, null, result.count);
+  if (cacheScope && cacheKey) {
+    const cached = withPublicCacheHeaders(response);
+    await writePublicCache(cacheScope, cacheKey, cached, waitUntil);
+    return cached;
+  }
+  return response;
 }
 
 function ensureOriginAllowed(request: Request, env: Env): void {
@@ -409,12 +437,25 @@ export const onRequest: PagesFunction<Env> = async context => {
     // 个人报名通道（含查询）一体开关：公开读取 / 管理员设置
     if (segments[1] === 'individual' && segments[2] === 'config' && segments.length === 3) {
       if (request.method !== 'GET') throw new HttpError(405, 'Config method is not allowed', 'METHOD_NOT_ALLOWED');
-      return jsonResponse(request, env, id, { data: (await getIndividualChannelConfig(env)).data, error: null });
+      const cacheScope = isPublicCacheableRequest(request) ? 'individual-config' as const : null;
+      const cacheKey = cacheScope
+        ? await buildPublicCacheKey(cacheScope, request, env, { path: 'config' })
+        : null;
+      if (cacheScope && cacheKey) {
+        const hit = await readPublicCache(cacheKey);
+        if (hit) return hit;
+      }
+      const plain = jsonResponse(request, env, id, { data: (await getIndividualChannelConfig(env)).data, error: null });
+      if (!cacheScope || !cacheKey) return plain;
+      const cached = withPublicCacheHeaders(plain);
+      await writePublicCache(cacheScope, cacheKey, cached, context.waitUntil.bind(context));
+      return cached;
     }
     if (segments[1] === 'admin' && segments[2] === 'individual-channel' && segments.length === 3) {
       if (request.method !== 'PUT') throw new HttpError(405, 'Config method is not allowed', 'METHOD_NOT_ALLOWED');
       const actor = await requireSession(request, env, ['admin']);
       const result = await setIndividualChannelConfig(request, env, actor, id);
+      invalidatePublicCache('individual-config', context.waitUntil.bind(context));
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
     // 个人报名通道：匿名上传两张必填照片 + 提交个人信息与个人项目（写入同一套业务表）
