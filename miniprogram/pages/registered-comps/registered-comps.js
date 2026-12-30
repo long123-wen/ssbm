@@ -80,12 +80,25 @@ Page({
         this.setData({ loading: false, competitions: [] });
         return;
       }
-      const club = getApp().globalData.club || api.getStoredUser() || {};
-      const clubId = club.id;
-      return Promise.all(comps.map((comp) => {
-        const registeredTeams = scope.data.teamIdsByComp[comp.id] || [];
-        return data.listRegistrations(clubId, comp.id).then((res) => {
-          const rows = res.error ? [] : (res.data || []);
+      const summaryPromise = api.request('/club/registration-summary', { method: 'GET' });
+      return summaryPromise.then((summaryRes) => {
+        const summaryRows = Array.isArray(summaryRes.data) ? summaryRes.data : [];
+        if (summaryRes.error || !summaryRows.length) {
+          // 兼容旧后端未部署聚合接口：暂时回退逐赛事查询，不影响功能。
+          const club = getApp().globalData.club || api.getStoredUser() || {};
+          return Promise.all(comps.map((comp) => data.listRegistrations(club.id, comp.id).then((res) => ({ comp: comp, rows: res.error ? [] : (res.data || []) })))).then((fallbackRows) => {
+            const summaryMap = {};
+            fallbackRows.forEach((item) => { summaryMap[item.comp.id] = { registration_count: item.rows.length, team_count: (scope.data.teamIdsByComp[item.comp.id] || []).length }; });
+            return { summaryMap: summaryMap, comps: comps };
+          });
+        }
+        const summaryMap = {};
+        summaryRows.forEach((row) => { summaryMap[row.competition_id] = row; });
+        return Promise.resolve({ summaryMap: summaryMap, comps: comps });
+      }).then(({ summaryMap, comps: summaryComps }) => {
+        return Promise.all(summaryComps.map((comp) => {
+          const registeredTeams = scope.data.teamIdsByComp[comp.id] || [];
+          const summary = summaryMap[comp.id] || {};
           const status = competitionStatus.getDisplayStatus(comp);
           const st = STATUS_LABEL[status] || STATUS_LABEL.draft;
           const start = deadline.formatDeadlineValue(comp.start_date || '');
@@ -101,12 +114,12 @@ Page({
             eventText: start && end
               ? (start === end ? start : start + ' ~ ' + end)
               : (start || end || '待定'),
-            registrationCount: rows.length,
-            teamCount: registeredTeams.length,
-            countText: '已报 ' + rows.length + ' 项 · ' + registeredTeams.length + ' 支队伍',
+            registrationCount: Number(summary.registration_count || 0),
+            teamCount: Number(summary.team_count || registeredTeams.length || 0),
+            countText: '已报 ' + Number(summary.registration_count || 0) + ' 项 · 涉及 ' + Number(summary.team_count || registeredTeams.length || 0) + ' 支队伍',
           };
-        });
-      })).then((rows) => {
+        }));
+      }).then((rows) => {
         this.setData({ loading: false, competitions: rows });
       });
     }).catch((err) => {

@@ -33,7 +33,7 @@
       <view class="card-header">
         <view>
           <view class="card-title">查询条件</view>
-          <view class="card-sub query-sub">仅展示计数赛项目，可按队伍或运动员筛选</view>
+          <view class="card-sub query-sub">仅展示已配置计分表的项目，可按队伍或运动员筛选</view>
         </view>
         <view class="icon-tile icon-tile-sm icon-blue"><image class="icon-tile-img" src="/assets/icons/ic-scorecard.png" mode="aspectFit" /></view>
       </view>
@@ -89,7 +89,7 @@
         <view class="result-main">
           <view class="result-kicker">查询结果</view>
           <view class="result-number">{{sec.displayEntries.length}}</view>
-          <view class="result-desc">条出场记录 · 仅计数赛</view>
+          <view class="result-desc">条出场记录 · 仅计分表项目</view>
         </view>
         <view class="result-side">
           <view class="badge {{sec.selectedCount ? 'badge-primary' : 'badge-muted'}}">已选 {{sec.selectedCount}} 条</view>

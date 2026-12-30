@@ -322,7 +322,7 @@ await test('选择已报名赛事页用长条卡片列出已报名赛事并摘�
   const a = page.data.competitions.find((c) => c.id === 'comp-A');
   assert.equal(a.registrationCount, 1);
   assert.equal(a.teamCount, 1);
-  assert.equal(a.countText, '已报 1 项 · 1 支队伍');
+  assert.equal(a.countText, '已报 1 项 · 涉及 1 支队伍');
   const b = page.data.competitions.find((c) => c.id === 'comp-B');
   assert.equal(b.registrationCount, 2, 'comp-B 下两个队伍的报名都应计入');
   assert.equal(b.teamCount, 2);

@@ -432,6 +432,36 @@ export const onRequest: PagesFunction<Env> = async context => {
       const result = await queryIndividualRegistration(request, env, id);
       return jsonResponse(request, env, id, { data: result.data, error: null }, result.status);
     }
+    // 俱乐部已报名赛事摘要：一次查询返回所有赛事的项目数和队伍数，避免小程序 N+1 请求。
+    if (segments[1] === 'club' && segments[2] === 'registration-summary' && segments.length === 3 && request.method === 'GET') {
+      const actor = await requireSession(request, env, ['club']);
+      const rows = await env.REGISTRATION_DB.prepare(
+        `SELECT competition_id, COUNT(*) AS registration_count, COUNT(DISTINCT COALESCE(team_profile_id, club_id)) AS team_count
+         FROM registrations WHERE club_id = ? GROUP BY competition_id`,
+      ).bind(actor.userId).all<Row>();
+      return jsonResponse(request, env, id, { data: rows.results || [], error: null });
+    }
+    // 管理员数据变更审计时间线
+    if (segments[1] === 'admin' && segments[2] === 'audit-logs' && segments.length === 3 && request.method === 'GET') {
+      const actor = await requireSession(request, env, ['admin']);
+      const url = new URL(request.url);
+      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 50)));
+      const offset = Math.max(0, Number(url.searchParams.get('offset') || 0));
+      const action = (url.searchParams.get('action') || '').trim().slice(0, 100);
+      const values: unknown[] = [];
+      const clauses = ["actor_type IN ('admin','system')"];
+      if (action) { clauses.push('action LIKE ?'); values.push(`%${action}%`); }
+      const rows = await env.REGISTRATION_DB.prepare(
+        `SELECT id, actor_type, actor_id, action, table_name, record_id, request_id, metadata, created_at
+         FROM audit_logs WHERE ${clauses.join(' AND ')} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+      ).bind(...values, limit, offset).all<Row>();
+      const data = (rows.results || []).map(row => {
+        let metadata: unknown = {};
+        try { metadata = row.metadata ? JSON.parse(String(row.metadata)) : {}; } catch { metadata = {}; }
+        return { ...row, metadata };
+      });
+      return jsonResponse(request, env, id, { data: { items: data, limit, offset, actorId: actor.userId }, error: null });
+    }
     // 批量规范化参赛队伍名称（管理端）
     if (segments[1] === 'admin' && segments[2] === 'teams' && segments[3] === 'batch-rename' && segments.length === 4 && request.method === 'POST') {
       const actor = await requireSession(request, env, ['admin']);

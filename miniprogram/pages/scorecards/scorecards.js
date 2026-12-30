@@ -158,13 +158,13 @@ Page({
         athleteNames: namesOf(e.athlete_names),
         venueNumber: e.venue_number || '',
       }));
-      // 与 Web 端一致：只显示计数赛（速度类）项目，events 缺失时不过滤
-      const events = section.events || [];
-      const displayEntries = entries.filter((entry) => {
-        if (!events.length) return true;
-        const ev = events.find((x) => x.name === entry.eventName);
-        return !ev || ev.category === '计数赛';
-      });
+        // 由后台显式 requires_scorecard 控制，兼容旧数据时才回退到计数赛分类。
+        const events = section.events || [];
+        const displayEntries = entries.filter((entry) => {
+          if (!events.length) return true;
+          const ev = events.find((x) => x.name === entry.eventName);
+          return !ev || ev.requires_scorecard === true || ev.requires_scorecard === 1 || (!('requires_scorecard' in ev) && ev.category === '计数赛');
+        });
       const names = [];
       displayEntries.forEach((entry) => {
         entry.athleteNames.forEach((name) => {

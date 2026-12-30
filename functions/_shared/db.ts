@@ -21,7 +21,7 @@ export const TABLES = {
     booleans: ['force_open','liability_required'], publicRead: true,
   },
   events: {
-    columns: ['id','competition_id','name','code','category','description','min_athletes','max_athletes','is_individual','requires_music','order_index','created_at','updated_at'],
+    columns: ['id','competition_id','name','code','category','description','min_athletes','max_athletes','is_individual','requires_music','requires_scorecard','order_index','created_at','updated_at'],
     booleans: ['is_individual'], publicRead: true,
   },
   event_groups: {

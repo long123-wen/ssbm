@@ -14,9 +14,14 @@ function getEditState(competitionId, teamProfileId) {
  * 批量新增报名（正常报名路径）。
  * 一次请求提交整份清单，服务端单事务写入。
  */
+function mutationKey(prefix) {
+  return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
 function batchCreate(input) {
   return api.request('/club/registrations/batch', {
     method: 'POST',
+    header: { 'Idempotency-Key': mutationKey('batch') },
     data: {
       competitionId: input.competitionId,
       ...(input.teamProfileId ? { teamProfileId: input.teamProfileId } : {}),
@@ -30,6 +35,7 @@ function batchCreate(input) {
 function replace(input) {
   return api.request('/club/registrations/replace', {
     method: 'POST',
+    header: { 'Idempotency-Key': mutationKey('replace') },
     data: {
       competitionId: input.competitionId,
       ...(input.teamProfileId ? { teamProfileId: input.teamProfileId } : {}),

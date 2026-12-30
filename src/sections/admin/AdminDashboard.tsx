@@ -16,10 +16,11 @@ import AdminAgreements from './AdminAgreements';
 import AdminWechatGroup from './AdminWechatGroup';
 import AdminIndividualChannel from './AdminIndividualChannel';
 import AdminCompetitionBanners from './AdminCompetitionBanners';
+import AdminAuditTimeline from './AdminAuditTimeline';
 import type { Competition } from '@/types';
 import BrandLogo from '@/components/BrandLogo';
 
-type AdminPage = 'overview' | 'events' | 'registrations' | 'orderbook' | 'scorecards' | 'accounts' | 'personnel' | 'limits' | 'agreements' | 'wechat' | 'individual' | 'banners';
+type AdminPage = 'overview' | 'events' | 'registrations' | 'orderbook' | 'scorecards' | 'accounts' | 'personnel' | 'limits' | 'agreements' | 'wechat' | 'individual' | 'banners' | 'audit';
 type NavGroupId = 'registration' | 'roster' | 'output' | 'system';
 
 interface NavItem {
@@ -91,6 +92,7 @@ const navGroups: NavGroup[] = [
       { id: 'banners', label: '首页轮播图', icon: Images },
       { id: 'wechat', label: '微信群公告', icon: MessageCircle },
       { id: 'accounts', label: '管理员账号', icon: Shield },
+      { id: 'audit', label: '数据变更审计', icon: ClipboardCheck },
     ],
   },
 ];
@@ -354,6 +356,7 @@ export default function AdminDashboard({ activeComp, onChangeComp, onLogout }: P
           {page === 'scorecards' && <AdminScorecards competitionId={activeComp.id} />}
           {page === 'accounts' && <AdminAccounts />}
           {page === 'banners' && <AdminCompetitionBanners />}
+          {page === 'audit' && <AdminAuditTimeline />}
         </main>
       </div>
     </div>

@@ -54,7 +54,7 @@ export function responseHeaders(request: Request, env: Env, id: string): Headers
   if (origin) {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Credentials', 'true');
-    headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Requested-With, Idempotency-Key');
+    headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-Client, X-RJ-Portal, Idempotency-Key');
     headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     headers.set('Access-Control-Max-Age', '86400');
   }

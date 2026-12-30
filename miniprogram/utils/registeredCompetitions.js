@@ -16,9 +16,17 @@ function loadRegisteredScope() {
   const clubId = club.id;
   if (!clubId) return Promise.resolve({ data: emptyScope(), error: null });
 
-  return data.select('registrations', 'id,competition_id,team_profile_id', [
+  const pageSize = 500;
+  const loadPage = (offset, all) => data.select('registrations', 'id,competition_id,team_profile_id', [
     { op: 'eq', column: 'club_id', value: clubId },
-  ]).then((res) => {
+  ], { limit: pageSize, offset: offset, order: [{ column: 'created_at', ascending: false }] }).then((res) => {
+    if (res.error) return { data: null, error: res.error };
+    const rows = all.concat(res.data || []);
+    if ((res.data || []).length < pageSize) return { data: rows, error: null };
+    return loadPage(offset + pageSize, rows);
+  });
+
+  return loadPage(0, []).then((res) => {
     if (res.error) return { data: emptyScope(), error: res.error };
     const teamIdsByComp = {};
     const compIds = new Set();

@@ -14,6 +14,7 @@ import { audit } from './auth';
 import { HttpError, readJson } from './http';
 import { assertCompetitionOpen } from './deadline';
 import { isAthletePhotoUrl } from './db';
+import { deleteR2ByKeys } from './r2';
 import { buildClubRegistration, createRegistrationBuildCache, type ClubRegistrationInput } from './workflows';
 
 const ID = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -194,6 +195,17 @@ export async function uploadIndividualPhoto(request: Request, env: Env, requestI
   await assertIndividualChannelEnabled(env);
   if (!env.REGISTRATION_MEDIA) throw new HttpError(503, '媒体存储尚未启用', 'MEDIA_STORAGE_UNAVAILABLE');
   await checkPublicRateLimit(request, env, 'photo', RATE_MAX_PER_IP);
+  // 机会式回收 24 小时未使用的匿名照片，避免用户中途退出造成 R2 孤儿文件。
+  if (env.REGISTRATION_MEDIA) {
+    try {
+      const stale = await env.REGISTRATION_DB.prepare("SELECT object_key FROM individual_uploads WHERE used_at IS NULL AND created_at < datetime('now','-24 hours') LIMIT 100").all<{ object_key: string }>();
+      const staleKeys = (stale.results || []).map(row => String(row.object_key)).filter(Boolean);
+      if (staleKeys.length) await deleteR2ByKeys(env, staleKeys).catch(() => undefined);
+      await env.REGISTRATION_DB.prepare("DELETE FROM individual_uploads WHERE used_at IS NULL AND created_at < datetime('now','-24 hours')").run();
+    } catch {
+      // 迁移尚未执行时保持兼容，不影响个人报名主流程。
+    }
+  }
   const body = await readJson<Record<string, unknown>>(request, MAX_PHOTO_JSON_BYTES);
   const competitionId = requiredText(body.competitionId, '赛事', 128);
   const comp = await env.REGISTRATION_DB.prepare('SELECT status, registration_deadline, force_open FROM competitions WHERE id = ?').bind(competitionId).first<Row>();
@@ -215,6 +227,13 @@ export async function uploadIndividualPhoto(request: Request, env: Env, requestI
     httpMetadata: { contentType: mime, cacheControl: 'private, max-age=300' },
     customMetadata: { uploadedBy: 'individual', actorRole: 'public', competitionId },
   });
+  try {
+    await env.REGISTRATION_DB.prepare(
+      'INSERT INTO individual_uploads (id, competition_id, object_key, kind) VALUES (?, ?, ?, ?)',
+    ).bind(crypto.randomUUID(), competitionId, key, kind).run();
+  } catch {
+    // 迁移尚未执行时保持旧环境兼容，R2 文件仍可用于本次报名。
+  }
   await audit(env, requestId, request, null, 'individual.photo.upload', 'athlete-avatars', key, { kind, bytes: bytes.byteLength });
   return { status: 201, data: { url: `/api/storage/athlete-avatars/object/${pathOnly}` } };
 }
@@ -276,9 +295,21 @@ export async function submitIndividualRegistration(request: Request, env: Env, r
   const actor: SessionPrincipal = { role: 'club', userId: clubId, sessionId: 'individual', expiresAt: now };
   const cache = createRegistrationBuildCache();
   const prepared = [];
-  for (const item of body.items) {
-    const input: ClubRegistrationInput = { competitionId: body.competitionId, eventId: item.eventId, groupId: item.groupId, athleteIds: [athleteId], teamProfileId };
-    prepared.push(await buildClubRegistration(env, actor, input, [], undefined, { requireAgreement: true, cache }));
+  try {
+    for (const item of body.items) {
+      const input: ClubRegistrationInput = { competitionId: body.competitionId, eventId: item.eventId, groupId: item.groupId, athleteIds: [athleteId], teamProfileId };
+      prepared.push(await buildClubRegistration(env, actor, input, [], undefined, { requireAgreement: true, cache }));
+    }
+  } catch (error) {
+    if (!existing) {
+      await env.REGISTRATION_DB.batch([
+        env.REGISTRATION_DB.prepare('DELETE FROM liability_agreements WHERE club_id = ? AND competition_id = ?').bind(clubId, body.competitionId),
+        env.REGISTRATION_DB.prepare('DELETE FROM athletes WHERE id = ?').bind(athleteId),
+        env.REGISTRATION_DB.prepare('DELETE FROM team_profiles WHERE id = ?').bind(teamProfileId),
+        env.REGISTRATION_DB.prepare('DELETE FROM clubs WHERE id = ?').bind(clubId),
+      ]).catch(() => undefined);
+    }
+    throw error;
   }
 
   const statements: D1PreparedStatement[] = [];
@@ -293,7 +324,29 @@ export async function submitIndividualRegistration(request: Request, env: Env, r
     statements.push(env.REGISTRATION_DB.prepare(`INSERT INTO registration_state_transitions (id,registration_type,registration_id,from_status,to_status,actor_type,actor_id,request_id,reason)
       VALUES (?,'individual',?,NULL,'confirmed','system',?,?,'individual_submission_auto_confirmed')`).bind(crypto.randomUUID(), registration.id, clubId, requestId));
   }
-  await env.REGISTRATION_DB.batch(statements);
+  try {
+    await env.REGISTRATION_DB.batch(statements);
+  } catch (error) {
+    if (!existing) {
+      await env.REGISTRATION_DB.batch([
+        env.REGISTRATION_DB.prepare('DELETE FROM registration_athletes WHERE athlete_id = ?').bind(athleteId),
+        env.REGISTRATION_DB.prepare('DELETE FROM registrations WHERE club_id = ? AND competition_id = ?').bind(clubId, body.competitionId),
+        env.REGISTRATION_DB.prepare('DELETE FROM liability_agreements WHERE club_id = ? AND competition_id = ?').bind(clubId, body.competitionId),
+        env.REGISTRATION_DB.prepare('DELETE FROM athletes WHERE id = ?').bind(athleteId),
+        env.REGISTRATION_DB.prepare('DELETE FROM team_profiles WHERE id = ?').bind(teamProfileId),
+        env.REGISTRATION_DB.prepare('DELETE FROM clubs WHERE id = ?').bind(clubId),
+      ]).catch(() => undefined);
+    }
+    throw error;
+  }
+  const usedAt = new Date().toISOString();
+  try {
+    await env.REGISTRATION_DB.prepare(
+      'UPDATE individual_uploads SET used_at = ? WHERE competition_id = ? AND object_key IN (?, ?)',
+    ).bind(usedAt, body.competitionId, photoKey(body.avatarUrl), photoKey(body.idCardPhoto)).run();
+  } catch {
+    // 迁移尚未执行时跳过生命周期标记，不影响报名结果。
+  }
   await audit(env, requestId, request, null, 'individual.registration.create', 'registrations', prepared.map(p => p.registration.id).join(','), { competitionId: body.competitionId, count: prepared.length });
   return { status: 201, data: { created: prepared.length, registrationIds: prepared.map(p => p.registration.id), clubId, athleteId } };
 }

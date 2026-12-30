@@ -12,6 +12,9 @@ const MAX_PAGE_SIZE = 100;
  *  200 项 × 1 人的请求体约 13KB，200 项 × 10 人约 32KB，均远低于 MAX_MUTATION_BYTES(96KB)，
  *  瓶颈是校验往返次数而非体积，因此上限放到 200 足够覆盖极端队伍。 */
 const MAX_REGISTRATION_ITEMS = 200;
+// D1 batch() 原子上限为 1000 条语句。整单替换必须在一次原子批次内完成，
+// 超过上限直接拒绝，避免先删后插跨批次导致部分成功。
+const MAX_ATOMIC_REGISTRATION_STATEMENTS = 900;
 const ID = /^[a-zA-Z0-9_-]{1,128}$/;
 
 export type ClubRegistrationInput = { competitionId: string; eventId: string; groupId: string; athleteIds: string[]; coachId?: string; teamProfileId?: string };
@@ -763,14 +766,13 @@ export async function replaceClubRegistrations(request: Request, env: Env, actor
   }
   insertStatements.push(env.REGISTRATION_DB.prepare('DELETE FROM club_registration_edit_unlocks WHERE competition_id = ? AND club_id = ? AND team_scope = ?').bind(input.competitionId, actor.userId, scope));
 
-  // 第一批：删除旧记录（含状态迁移留痕）；分批执行，单批不超过 1000 条语句
-  for (let index = 0; index < deleteStatements.length; index += 1000) {
-    await env.REGISTRATION_DB.batch(deleteStatements.slice(index, index + 1000));
+  const totalStatements = deleteStatements.length + insertStatements.length;
+  if (totalStatements > MAX_ATOMIC_REGISTRATION_STATEMENTS) {
+    throw new HttpError(413, `本次报名修改涉及 ${totalStatements} 条数据操作，超过单次原子提交上限，请分批保存`, 'REGISTRATION_BATCH_TOO_LARGE');
   }
-  // 第二批：写入新记录。旧记录已删除，触发器不会把重新报名误判为重复。
-  for (let index = 0; index < insertStatements.length; index += 1000) {
-    await env.REGISTRATION_DB.batch(insertStatements.slice(index, index + 1000));
-  }
+  // D1 batch() 在单批内原子执行；D1 会按数组顺序执行语句，先完成删除再插入，
+  // 触发器不会把替换误判为重复，且任一语句失败都会整体回滚。
+  await env.REGISTRATION_DB.batch([...deleteStatements, ...insertStatements]);
   const data = { replaced: prepared.length, deleted: (existing.results || []).length, status: 'confirmed' };
   await saveResponse(env, actor.role, actor.userId, operation, key, 200, data);
   await audit(env, requestId, request, actor, operation, 'registrations', undefined, { competitionId: input.competitionId, teamProfileId: input.teamProfileId || null, replaced: prepared.length });

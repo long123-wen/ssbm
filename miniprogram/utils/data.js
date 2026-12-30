@@ -35,6 +35,7 @@ function select(table, columns, filters, options) {
     // order 必须是数组：[{ column, ascending }]
     ...(opts.order ? { order: opts.order } : {}),
     ...(opts.limit ? { limit: opts.limit } : {}),
+    ...(opts.offset ? { offset: opts.offset } : {}),
   });
 }
 
