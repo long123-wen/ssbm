@@ -47,7 +47,7 @@
       <view class="card-header">
         <view>
           <view class="card-title">我的队伍</view>
-          <view class="card-sub team-active-sub">{{teamProfile ? teamProfile.team_name : '请选择队伍'}}{{teamProfile && teamProfile.slogan ? ' · ' + teamProfile.slogan : ''}}</view>
+          <view class="card-sub team-active-sub">{{teamProfile ? teamProfile.team_name : '请选择队伍'}}</view>
         </view>
         <view wx:if="{{activeTeamId}}" class="team-edit-link" data-id="{{activeTeamId}}" bindtap="onEditTeam">编辑资料</view>
       </view>
@@ -262,22 +262,6 @@
       <view class="field">
         <text class="field-label"><text class="required">*</text>队伍名称</text>
         <input class="input" placeholder="请输入队伍名称" value="{{teamForm.teamName}}" data-field="teamName" bindinput="onTeamFormInput" />
-      </view>
-      <view class="field">
-        <text class="field-label">队伍口号</text>
-        <input class="input" placeholder="选填，展示在队伍卡片" value="{{teamForm.slogan}}" data-field="slogan" bindinput="onTeamFormInput" />
-      </view>
-      <view class="field">
-        <text class="field-label">队徽图片</text>
-        <view class="photo-row">
-          <view class="photo-block" bindtap="onChooseTeamLogo">
-            <image wx:if="{{teamLogoTempPath || teamForm.logoUrl}}" class="photo-thumb" src="{{teamLogoTempPath || teamForm.logoUrl}}" mode="aspectFill" />
-            <view wx:else class="photo-placeholder">＋</view>
-            <text class="photo-label">上传队徽</text>
-          </view>
-          <view wx:if="{{teamLogoTempPath || teamForm.logoUrl}}" class="logo-remove" bindtap="onRemoveTeamLogo">移除</view>
-        </view>
-        <view class="photo-tip">选填，与运动员照片一样直接从相册或拍照上传</view>
       </view>
     </scroll-view>
     <view class="panel-footer">

@@ -30,14 +30,6 @@ function extOf(filePath) {
   return '.jpg';
 }
 
-/** 队徽预览地址：私有 R2 路径补 token，外链原样 */
-function previewLogoUrl(raw) {
-  if (!raw) return '';
-  const s = String(raw).trim();
-  if (/^https?:\/\//i.test(s) && s.indexOf('/api/storage/') < 0) return s;
-  return api.mediaUrl(s);
-}
-
 Page({
   behaviors: [pageBehavior],
   data: {
@@ -71,9 +63,7 @@ Page({
     /** 队伍资料弹层（新增/编辑） */
     teamDialogOpen: false,
     editingTeamId: '',
-    teamForm: { teamName: '', slogan: '', logoUrl: '' },
-    /** 新选的队徽本地临时路径（未上传），与运动员照片一致 */
-    teamLogoTempPath: '',
+    teamForm: { teamName: '' },
     teamSaving: false,
   },
 
@@ -229,17 +219,12 @@ Page({
 
   /** 打开队伍资料弹层（新增或编辑） */
   openTeamDialog: function (team) {
-    // 保存数据库原值：预览地址带 ?token=，不能回写进库
-    this._originalLogoUrl = team ? (team.logo_url || '') : '';
     this.setData({
       teamDialogOpen: true,
       editingTeamId: team ? team.id : '',
       teamForm: {
         teamName: team ? (team.team_name || '') : '',
-        slogan: team ? (team.slogan || '') : '',
-        logoUrl: team ? previewLogoUrl(team.logo_url) : '',
       },
-      teamLogoTempPath: '',
     });
   },
 
@@ -255,7 +240,7 @@ Page({
 
   onCloseTeamDialog: function () {
     if (this.data.teamSaving) return;
-    this.setData({ teamDialogOpen: false, teamLogoTempPath: '' });
+    this.setData({ teamDialogOpen: false });
   },
 
   onTeamFormInput: function (e) {
@@ -275,41 +260,23 @@ Page({
     const app = getApp();
     const comp = this.data.competition;
     const club = app.globalData.club || api.getStoredUser();
-    const OBJECT_BASE = '/api/storage/athlete-avatars/object/';
-    const payload = {
-      team_name: name,
-      slogan: (form.slogan || '').trim() || null,
-      // 未上传新队徽时回写数据库原值；预览地址带 ?token=，不能写进库
-      logo_url: form.logoUrl ? (self._originalLogoUrl || null) : null,
-    };
+    const payload = { team_name: name };
     const editingId = this.data.editingTeamId;
-    const tempPath = this.data.teamLogoTempPath;
-    const uploadJob = tempPath
-      ? (function () {
-          // 与运动员照片同口径：key 第一段必须是 club.id，才能通过俱乐部会话归属校验
-          const path = club.id + '/logo-' + Date.now() + '-' + randSuffix() + extOf(tempPath);
-          return api.uploadImage(path, tempPath).then((res) => {
-            if (res.error) throw res.error;
-            payload.logo_url = OBJECT_BASE + path;
-          });
-        })()
-      : Promise.resolve();
 
-    uploadJob.then(() => {
-      return editingId
-        ? api.request('/data/' + data.TABLES.team_profiles + '/query', {
-            method: 'POST',
-            data: { action: 'update', payload: payload, filters: [{ op: 'eq', column: 'id', value: editingId }] },
-          })
-        : api.request('/data/' + data.TABLES.team_profiles + '/query', {
-            method: 'POST',
-            data: {
-              action: 'insert',
-              payload: Object.assign({ club_id: club.id, competition_id: comp.id }, payload),
-            },
-          });
-    }).then((r) => {
-      self.setData({ teamSaving: false, teamLogoTempPath: '' });
+    (editingId
+      ? api.request('/data/' + data.TABLES.team_profiles + '/query', {
+          method: 'POST',
+          data: { action: 'update', payload: payload, filters: [{ op: 'eq', column: 'id', value: editingId }] },
+        })
+      : api.request('/data/' + data.TABLES.team_profiles + '/query', {
+          method: 'POST',
+          data: {
+            action: 'insert',
+            payload: Object.assign({ club_id: club.id, competition_id: comp.id }, payload),
+          },
+        })
+    ).then((r) => {
+      self.setData({ teamSaving: false });
       if (r.error) {
         showBackendError(editingId ? '保存失败' : '创建失败', r.error);
         return;
@@ -410,24 +377,6 @@ Page({
         if (file) self.setData({ idCardTempPath: file.tempFilePath });
       },
     });
-  },
-
-  /** 选择队徽：与运动员免冠照片一致，相册/拍照直接上传 */
-  onChooseTeamLogo: function () {
-    const self = this;
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      success: function (res) {
-        const file = res.tempFiles && res.tempFiles[0];
-        if (file) self.setData({ teamLogoTempPath: file.tempFilePath });
-      },
-    });
-  },
-
-  onRemoveTeamLogo: function () {
-    this.setData({ teamLogoTempPath: '', 'teamForm.logoUrl': '' });
   },
 
   onFormInput: function (e) {
