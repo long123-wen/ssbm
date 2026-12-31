@@ -1,7 +1,7 @@
 /**
  * 计分表自助生成 —— 按本账号已报名赛事展示。
- * 从「选择已报名赛事」页进入时只展示所选赛事；未带参数时展示全部已报名赛事。
- * 查询能力一致：按队伍 / 按运动员，仅显示计数赛项目，支持选择与导出清单。
+ * 从「选择已报名赛事」页带 competitionId 进入时只展示所选赛事的「查询结果」单卡，
+ * 默认使用本账号在该赛事下的首选队伍自动查询；未带参数时展示完整查询界面。
  */
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
@@ -43,16 +43,6 @@ Page({
     const raw = options && (options.competitionId || options.id);
     this.competitionId = raw ? decodeURIComponent(raw) : '';
     this.setData({ scoped: !!this.competitionId });
-  },
-
-  /** 回到「选择已报名赛事」；无返回栈时（如从分享/深链进入）重定向到选择页 */
-  onBackToPicker: function () {
-    const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
-    if (pages && pages.length > 1) {
-      wx.navigateBack();
-      return;
-    }
-    wx.redirectTo({ url: '/pages/registered-comps/registered-comps?mode=scorecards' });
   },
 
   onShow: function () {

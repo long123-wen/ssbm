@@ -1,6 +1,6 @@
 <!-- 计分表自助生成 —— 直接按本账号已报名赛事分组展示 -->
 <view class="page score-page {{themeClass}}">
-  <page-header title="计分表" subtitle="查询出场顺序，选择记录后导出原版计分表" iconSrc="/assets/icons/ic-scorecard.png" />
+  <page-header wx:if="{{!scoped}}" title="计分表" subtitle="查询出场顺序，选择记录后导出原版计分表" iconSrc="/assets/icons/ic-scorecard.png" />
 
   <view wx:if="{{loading && !sections.length}}" class="score-skeletons">
     <view class="skeleton-card">
@@ -29,7 +29,7 @@
   </view>
 
   <block wx:elif="{{sections.length}}">
-    <view class="card query-card score-global-query">
+    <view wx:if="{{!scoped}}" class="card query-card score-global-query">
       <view class="card-header">
         <view>
           <view class="card-title">查询条件</view>
@@ -53,19 +53,15 @@
     </view>
 
     <view class="score-section" wx:for="{{sections}}" wx:key="comp.id" wx:for-item="sec" wx:for-index="sIdx">
-      <view class="card score-comp-card">
+      <view wx:if="{{!scoped}}" class="card score-comp-card">
         <view class="icon-tile icon-brand"><image class="icon-tile-img" src="/assets/icons/ic-scorecard.png" mode="aspectFit" /></view>
         <view class="context-main">
           <view class="context-label">已报名赛事</view>
           <view class="context-value">{{sec.comp.name}}</view>
         </view>
       </view>
-      <view wx:if="{{scoped}}" class="scoped-bar">
-        <text class="scoped-text">仅展示所选赛事的计分表</text>
-        <text class="scoped-switch" bindtap="onBackToPicker">切换赛事</text>
-      </view>
 
-      <view wx:if="{{sec.imported}}" class="notice notice-success import-notice">
+      <view wx:if="{{!scoped && sec.imported}}" class="notice notice-success import-notice">
         <view class="import-check">✓</view>
         <view class="grow">
           <view class="import-title">计分表数据已就绪</view>
@@ -73,7 +69,7 @@
         </view>
       </view>
 
-      <view wx:if="{{mode === 'team'}}" class="card query-card">
+      <view wx:if="{{!scoped && mode === 'team'}}" class="card query-card">
         <view class="field query-field">
           <text class="field-label">选择队伍</text>
           <picker mode="selector" range="{{sec.teams}}" range-key="team_name" value="{{sec.teamIndex}}" data-section-index="{{sIdx}}" bindchange="onTeamChange">
@@ -81,11 +77,11 @@
           </picker>
         </view>
       </view>
-      <view wx:elif="{{sec.allAthleteNames.length}}" class="name-chips score-name-chips">
+      <view wx:elif="{{!scoped && sec.allAthleteNames.length}}" class="name-chips score-name-chips">
         <text class="name-chip" wx:for="{{sec.allAthleteNames}}" wx:key="*this" data-name="{{item}}" bindtap="onPickAthlete">{{item}}</text>
       </view>
 
-      <view class="card score-result-card">
+      <view class="card score-result-card {{scoped ? 'score-result-standalone' : ''}}">
         <view class="result-main">
           <view class="result-kicker">查询结果</view>
           <view class="result-number">{{sec.displayEntries.length}}</view>
@@ -99,7 +95,7 @@
         </view>
       </view>
 
-      <view wx:if="{{sec.displayEntries.length}}" class="select-bar">
+      <view wx:if="{{!scoped && sec.displayEntries.length}}" class="select-bar">
         <view class="select-all" data-section-index="{{sIdx}}" bindtap="onToggleAll">
           <view class="checkbox {{sec.allSelected ? 'checkbox-checked' : ''}}">{{sec.allSelected ? '✓' : ''}}</view>
           <text>{{sec.allSelected ? '取消全选' : '全选当前列表'}}（{{sec.displayEntries.length}} 条）</text>
@@ -107,13 +103,13 @@
         <text wx:if="{{sec.selectedCount}}" class="select-clear" data-section-index="{{sIdx}}" bindtap="onClearSelected">清空选择</text>
       </view>
 
-      <view wx:if="{{!sec.imported}}" class="surface">
+      <view wx:if="{{!scoped && !sec.imported}}" class="surface">
         <empty-state iconSrc="/assets/icons/ic-scorecard.png" title="管理员尚未导入计分表数据" desc="出场顺序导入后，这里会自动生成可预览的计分表清单" />
       </view>
-      <view wx:elif="{{!sec.displayEntries.length && !loading}}" class="surface">
+      <view wx:elif="{{!scoped && !sec.displayEntries.length && !loading}}" class="surface">
         <empty-state icon="查" iconSrc="/assets/icons/ic-scorecard.png" title="没有匹配的出场记录" desc="试试切换队伍或更换运动员姓名后重新查询" />
       </view>
-      <view wx:else class="entry-list">
+      <view wx:elif="{{!scoped}}" class="entry-list">
         <entry-card
           wx:for="{{sec.displayEntries}}"
           wx:key="id"
@@ -130,7 +126,7 @@
         />
       </view>
 
-      <view class="score-section-gap"></view>
+      <view wx:if="{{!scoped}}" class="score-section-gap"></view>
     </view>
     <view class="page-footer"></view>
   </block>

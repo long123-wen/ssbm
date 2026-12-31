@@ -398,7 +398,7 @@ await test('报名成功与赛事详情「查看我的报名」均带当前赛�
   assert.match(detailJs, /pages\/myregs\/myregs\?competitionId=' \+ encodeURIComponent\(this\.data\.comp\.id\)/);
 });
 
-await test('单赛事详情显示切换赛事条，无返回栈时重定向回选择页', async () => {
+await test('我的报名单赛事详情显示切换赛事条，无返回栈时重定向回选择页', async () => {
   const env = makeEnv();
   const myregs = loadPage('pages/myregs/myregs.js');
   myregs.onLoad({ competitionId: 'comp-B' });
@@ -410,17 +410,23 @@ await test('单赛事详情显示切换赛事条，无返回栈时重定向回�
   myregs.onBackToPicker();
   assert.deepEqual(redirects, ['/pages/registered-comps/registered-comps?mode=myregs']);
 
-  const score = loadPage('pages/scorecards/scorecards.js');
-  score.onLoad({ competitionId: 'comp-A' });
-  assert.equal(score.data.scoped, true);
-  score.onBackToPicker();
-  assert.deepEqual(redirects[1], '/pages/registered-comps/registered-comps?mode=scorecards');
-
   const all = loadPage('pages/myregs/myregs.js');
   all.onLoad({});
   assert.equal(all.data.scoped, false);
   assert.match(read('pages/myregs/myregs.wxml'), /wx:if="\{\{scoped\}\}"[\s\S]*bindtap="onBackToPicker"/);
-  assert.match(read('pages/scorecards/scorecards.wxml'), /wx:if="\{\{scoped\}\}"[\s\S]*bindtap="onBackToPicker"/);
+});
+
+await test('计分表单赛事详情只保留查询结果单卡，隐藏其余查询与列表区块', () => {
+  const wxml = read('pages/scorecards/scorecards.wxml');
+  assert.match(wxml, /<page-header wx:if="\{\{!scoped\}\}"/);
+  assert.match(wxml, /wx:if="\{\{!scoped\}\}" class="card query-card score-global-query"/);
+  assert.match(wxml, /wx:if="\{\{!scoped\}\}" class="card score-comp-card"/);
+  assert.match(wxml, /wx:if="\{\{!scoped && mode === 'team'\}\}" class="card query-card"/);
+  assert.match(wxml, /class="card score-result-card \{\{scoped \? 'score-result-standalone' : ''\}\}"/);
+  assert.match(wxml, /wx:if="\{\{!scoped && sec\.displayEntries\.length\}\}" class="select-bar"/);
+  assert.match(wxml, /wx:elif="\{\{!scoped\}\}" class="entry-list"/);
+  assert.doesNotMatch(wxml, /onBackToPicker|scoped-bar|切换赛事/);
+  assert.match(read('pages/scorecards/scorecards.wxss'), /\.score-result-standalone/);
 });
 
 console.log(`\n结果：${passed} 通过 / ${failed} 失败`);

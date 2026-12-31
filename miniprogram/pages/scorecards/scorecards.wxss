@@ -116,6 +116,11 @@
   background: var(--wb-primary-soft);
 }
 
+/* 从「选择已报名赛事」进入时只展示查询结果单卡 */
+.score-result-standalone {
+  margin-top: 24rpx;
+}
+
 .result-main {
   flex: 1;
   min-width: 0;
@@ -273,33 +278,3 @@
   height: 8rpx;
 }
 
-/* 单赛事详情（从选择已报名赛事页进入）提示条 */
-.scoped-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  margin: -8rpx 0 20rpx;
-  padding: 12rpx 20rpx;
-  border-radius: 16rpx;
-  background: var(--primary-soft);
-}
-
-.scoped-text {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--wb-fs-micro);
-  color: var(--wb-primary-pressed);
-  line-height: 1.5;
-}
-
-.scoped-switch {
-  flex-shrink: 0;
-  padding: 8rpx 20rpx;
-  border-radius: 999rpx;
-  background: var(--wb-surface);
-  color: var(--wb-primary-pressed);
-  font-size: var(--wb-fs-micro);
-  font-weight: 700;
-  line-height: 1.4;
-}
