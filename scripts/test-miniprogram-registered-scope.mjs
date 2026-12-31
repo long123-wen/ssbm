@@ -416,17 +416,20 @@ await test('我的报名单赛事详情显示切换赛事条，无返回栈时�
   assert.match(read('pages/myregs/myregs.wxml'), /wx:if="\{\{scoped\}\}"[\s\S]*bindtap="onBackToPicker"/);
 });
 
-await test('计分表单赛事详情只保留查询结果单卡，隐藏其余查询与列表区块', () => {
+await test('计分表单赛事详情只保留查询条件卡与查询结果单卡，隐藏其余查询与列表区块', () => {
   const wxml = read('pages/scorecards/scorecards.wxml');
   assert.match(wxml, /<page-header wx:if="\{\{!scoped\}\}"/);
-  assert.match(wxml, /wx:if="\{\{!scoped\}\}" class="card query-card score-global-query"/);
+  assert.match(wxml, /class="card query-card score-global-query \{\{scoped \? 'score-query-standalone' : ''\}\}"/);
+  assert.match(wxml, /按队伍查询[\s\S]*按运动员姓名/);
   assert.match(wxml, /wx:if="\{\{!scoped\}\}" class="card score-comp-card"/);
   assert.match(wxml, /wx:if="\{\{!scoped && mode === 'team'\}\}" class="card query-card"/);
   assert.match(wxml, /class="card score-result-card \{\{scoped \? 'score-result-standalone' : ''\}\}"/);
   assert.match(wxml, /wx:if="\{\{!scoped && sec\.displayEntries\.length\}\}" class="select-bar"/);
   assert.match(wxml, /wx:elif="\{\{!scoped\}\}" class="entry-list"/);
   assert.doesNotMatch(wxml, /onBackToPicker|scoped-bar|切换赛事/);
-  assert.match(read('pages/scorecards/scorecards.wxss'), /\.score-result-standalone/);
+  const wxss = read('pages/scorecards/scorecards.wxss');
+  assert.match(wxss, /\.score-query-standalone/);
+  assert.match(wxss, /\.score-result-standalone/);
 });
 
 console.log(`\n结果：${passed} 通过 / ${failed} 失败`);

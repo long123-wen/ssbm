@@ -116,9 +116,13 @@
   background: var(--wb-primary-soft);
 }
 
-/* 从「选择已报名赛事」进入时只展示查询结果单卡 */
-.score-result-standalone {
+/* 从「选择已报名赛事」进入时只展示查询条件卡 + 查询结果单卡 */
+.score-query-standalone {
   margin-top: 24rpx;
+}
+
+.score-result-standalone {
+  margin-top: 8rpx;
 }
 
 .result-main {

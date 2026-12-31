@@ -29,7 +29,7 @@
   </view>
 
   <block wx:elif="{{sections.length}}">
-    <view wx:if="{{!scoped}}" class="card query-card score-global-query">
+    <view class="card query-card score-global-query {{scoped ? 'score-query-standalone' : ''}}">
       <view class="card-header">
         <view>
           <view class="card-title">查询条件</view>
