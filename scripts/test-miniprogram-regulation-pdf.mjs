@@ -113,7 +113,7 @@ await test('生产规程地址归一化后不出现重复 /api 前缀', () => {
   const url = PROD_PDF_URL;
   const idx = url.indexOf('/api/storage/');
   const pathOnly = '/storage/' + url.slice(idx + '/api/storage/'.length);
-  assert.equal('https://www.ropejumpcpy.top/api' + pathOnly, 'https://www.ropejumpcpy.top' + PROD_PDF_URL);
+  assert.equal('https://www.dztsbmxt.top/api' + pathOnly, 'https://www.dztsbmxt.top' + PROD_PDF_URL);
 });
 
 await test('命中本地缓存：零下载请求，直接打开缓存 PDF', () => {
@@ -136,7 +136,7 @@ await test('未命中缓存：流式下载到正确地址并落缓存后打开',
   await page.onOpenPdf();
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(env.downloads.length, 1);
-  assert.equal(env.downloads[0].url, 'https://www.ropejumpcpy.top' + PROD_PDF_URL);
+  assert.equal(env.downloads[0].url, 'https://www.dztsbmxt.top' + PROD_PDF_URL);
   assert.equal(env.copied.length, 1);
   assert.equal(env.copied[0].destPath, page.pdfCachePath(PROD_PDF_URL));
   assert.equal(env.opened.length, 1);

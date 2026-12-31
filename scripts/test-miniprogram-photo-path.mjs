@@ -77,11 +77,11 @@ console.log('\n[2] 全链路 key 一致性（上传 → 入库 → 解析）');
 
 console.log('\n[3] 读取层自愈历史重复前缀地址');
 {
-  const brokenAbs = 'https://www.ropejumpcpy.top/api/storage/athlete-avatars/object/athlete-avatars/da1e240f-bd71-4aff-9cf6-bd41a7ec3170/1798379378385-63h5eq.jpg';
+  const brokenAbs = 'https://www.dztsbmxt.top/api/storage/athlete-avatars/object/athlete-avatars/da1e240f-bd71-4aff-9cf6-bd41a7ec3170/1798379378385-63h5eq.jpg';
   const fixed = '/api/storage/athlete-avatars/object/da1e240f-bd71-4aff-9cf6-bd41a7ec3170/1798379378385-63h5eq.jpg';
   check('web normalizeMediaUrl 收口重复前缀（绝对 URL）', media.normalizeMediaUrl(brokenAbs) === fixed, media.normalizeMediaUrl(brokenAbs));
   check('web normalizeMediaUrl 收口重复前缀（相对路径）', media.normalizeMediaUrl(fixed.replace('/object/', '/object/athlete-avatars/')) === fixed);
-  const brokenIdcard = 'https://www.ropejumpcpy.top/api/storage/athlete-avatars/object/athlete-avatars/idcard/da1e240f-bd71-4aff-9cf6-bd41a7ec3170/1798379378390-lipp2g.jpg';
+  const brokenIdcard = 'https://www.dztsbmxt.top/api/storage/athlete-avatars/object/athlete-avatars/idcard/da1e240f-bd71-4aff-9cf6-bd41a7ec3170/1798379378390-lipp2g.jpg';
   const fixedIdcard = '/api/storage/athlete-avatars/object/idcard/da1e240f-bd71-4aff-9cf6-bd41a7ec3170/1798379378390-lipp2g.jpg';
   check('web normalizeMediaUrl 收口证件照重复前缀', media.normalizeMediaUrl(brokenIdcard) === fixedIdcard);
   check('extractStorageObjectPath 还原真实对象 key',

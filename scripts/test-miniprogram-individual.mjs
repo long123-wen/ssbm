@@ -127,7 +127,7 @@ function loadUtil() {
       return {
         request: (route, opts) => new Promise((resolve) => {
           mockWx.request({
-            url: 'https://www.ropejumpcpy.top/api' + route,
+            url: 'https://www.dztsbmxt.top/api' + route,
             method: opts.method,
             header: opts.skipAuth ? {} : { Authorization: 'Bearer should-not-exist' },
             data: opts.data,

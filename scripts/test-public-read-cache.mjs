@@ -56,7 +56,7 @@ await test('缓存头为 public + 15s 浏览器 / 30s 边缘 / 60s 陈旧可用'
 });
 
 await test('仅匿名请求可缓存，任何会话凭证一律跳过缓存', () => {
-  const plain = new Request('https://www.ropejumpcpy.top/api/individual/config');
+  const plain = new Request('https://www.dztsbmxt.top/api/individual/config');
   assert.equal(m.isPublicCacheableRequest(plain), true);
   for (const header of [
     ['Authorization', 'Bearer ' + 'a'.repeat(64)],
@@ -64,7 +64,7 @@ await test('仅匿名请求可缓存，任何会话凭证一律跳过缓存', ()
     ['Cookie', '__Host-rj_club_session=' + 'a'.repeat(64)],
     ['Cookie', '__Host-rj_session=' + 'a'.repeat(64)],
   ]) {
-    const req = new Request('https://www.ropejumpcpy.top/api/individual/config', { headers: [header] });
+    const req = new Request('https://www.dztsbmxt.top/api/individual/config', { headers: [header] });
     assert.equal(m.isPublicCacheableRequest(req), false, JSON.stringify(header));
   }
 });
@@ -79,8 +79,8 @@ await test('仅白名单表的 select 可缓存，写操作与私有表不可缓
 });
 
 await test('缓存键稳定且按作用域、载荷与来源隔离', async () => {
-  const req = new Request('https://www.ropejumpcpy.top/api/data/competitions/query', {
-    headers: { Origin: 'https://www.ropejumpcpy.top' },
+  const req = new Request('https://www.dztsbmxt.top/api/data/competitions/query', {
+    headers: { Origin: 'https://www.dztsbmxt.top' },
   });
   const env = { ALLOWED_ORIGINS: '' };
   const k1 = await m.buildPublicCacheKey('competitions', req, env, { action: 'select', table: 'competitions' });
@@ -91,7 +91,7 @@ await test('缓存键稳定且按作用域、载荷与来源隔离', async () =>
   assert.notEqual(k1, k3);
   assert.notEqual(k1, k4);
   assert.ok(k1.startsWith(m.PUBLIC_CACHE_NAMESPACE + 'competitions/'));
-  const wxReq = new Request('https://www.ropejumpcpy.top/api/data/competitions/query', {
+  const wxReq = new Request('https://www.dztsbmxt.top/api/data/competitions/query', {
     headers: { Origin: 'https://servicewechat.com' },
   });
   const k5 = await m.buildPublicCacheKey('competitions', wxReq, env, { action: 'select', table: 'competitions' });
@@ -101,7 +101,7 @@ await test('缓存键稳定且按作用域、载荷与来源隔离', async () =>
 await test('写入缓存后命中返回 X-Public-Cache: HIT，失效后重新回源', async () => {
   const mock = makeMockCache();
   globalThis.caches = { default: mock };
-  const req = new Request('https://www.ropejumpcpy.top/api/individual/config');
+  const req = new Request('https://www.dztsbmxt.top/api/individual/config');
   const key = await m.buildPublicCacheKey('individual-config', req, {}, { path: 'config' });
   assert.equal(await m.readPublicCache(key), null);
   const raw = new Response(JSON.stringify({ data: { enabled: true }, error: null }), {
@@ -125,7 +125,7 @@ await test('写入缓存后命中返回 X-Public-Cache: HIT，失效后重新回
 
 await test('缓存 API 不可用时静默降级，不影响业务', async () => {
   delete globalThis.caches;
-  const req = new Request('https://www.ropejumpcpy.top/api/individual/config');
+  const req = new Request('https://www.dztsbmxt.top/api/individual/config');
   assert.equal(await m.readPublicCache('https://rj-public-cache.internal/x'), null);
   const res = new Response('{}', { status: 200 });
   await m.writePublicCache('individual-config', 'https://rj-public-cache.internal/x', res);

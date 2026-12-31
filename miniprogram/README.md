@@ -64,8 +64,8 @@ npm run mp:gen     # 重新生成 utils/presets.js 等 4 个文件
 1. 打开微信开发者工具 → 导入项目 → 选择 `miniprogram/` 目录
 2. AppID 先用「测试号」，正式发布时换成真实 AppID（`miniprogram/project.config.json`）
 3. 开发者工具需勾选「不校验合法域名」（本地调试用），发布前在微信后台配置 request 合法域名：
-   - `https://www.ropejumpcpy.top`（API）
-   - `https://www.ropejumpcpy.top`（图片 / 二维码）
+   - `https://www.dztsbmxt.top`（API）
+   - `https://www.dztsbmxt.top`（图片 / 二维码）
 
 ### 命令行校验
 
@@ -95,10 +95,11 @@ RJ_TEST_USER='小程序测试单位' RJ_TEST_PASS='RjTest@2026' npm run mp:test
 本项目用到的域名只有一个（三类请求同域）：
 
 ```
-https://www.ropejumpcpy.top
+https://www.dztsbmxt.top
 ```
 
 覆盖 `wx.request`（登录/查询/报名）、`wx.uploadFile`（头像）、`<image src>`（微信群二维码）。
+该域名已完成 ICP 备案，EdgeOne 安全加速前置、回源 Cloudflare Pages。
 
 ### 配置脚本
 
@@ -160,7 +161,7 @@ node miniprogram/test/proxy-test.cjs
 
 - **裸域 `dztsbmxt.top` 的 TLS 证书链不完整**（握手失败），只有 `www` 可用
 - 微信把裸域与 www 视为**两个不同域名**，白名单需精确匹配
-- 当前只使用唯一主域名 `https://www.ropejumpcpy.top`；登录与注册直接发业务请求，
+- 当前只使用唯一主域名 `https://www.dztsbmxt.top`；登录与注册直接发业务请求，
   不再先用 `__probe__` 假账号打一次 `/api/auth/club/login`（既省约 1 秒，
   又不白白消耗登录限流计数）；`resolveBaseUrl()` 仅保留作兜底探测，且同一会话只探测一次
 - 赛事首页使用本地缓存秒开（2 分钟内免请求，过期先展示缓存再后台刷新），

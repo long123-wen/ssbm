@@ -8,7 +8,7 @@
  * 域名说明：
  *  微信要求 request 合法域名必须与「已登记的服务器域名」完全一致（协议+主机名），
  *  且裸域与 www 视为两个不同域名。当前小程序只使用已备案且在白名单内的
- *  https://www.ropejumpcpy.top（CNAME 指向 Cloudflare Pages 生产项目，
+ *  https://www.dztsbmxt.top（EdgeOne 安全加速前置，回源 Cloudflare Pages 生产项目，
  *  与网页端共用同一套 D1/R2 后端）。
  *  图片上传走 wx.request PUT（二进制），因此只需 request 合法域名；
  *  wx.uploadFile 未被业务调用，uploadFile 合法域名留空即可。
@@ -19,7 +19,7 @@
  * resolveBaseUrl() 探测该域名是否被微信放行，成功后缓存到 storage。
  */
 const CANDIDATE_BASE_URLS = [
-  'https://www.ropejumpcpy.top',
+  'https://www.dztsbmxt.top',
 ];
 
 // 已停用第三方平台代理，仅保留占位常量避免遗留分支取到无效地址
@@ -467,7 +467,7 @@ function downloadFile(path, options) {
  * 把数据库中存的照片地址转成小程序 <image> 可直接加载的 URL。
  *
  * 背景：avatar_url / id_card_photo 存的是网页端 getPublicUrl 生成的绝对地址
- * （如 https://www.ropejumpcpy.top/api/storage/athlete-avatars/object/<path>，
+ * （如 https://www.dztsbmxt.top/api/storage/athlete-avatars/object/<path>，
  * 或历史绝对 URL），
  * 图片是私有 R2，需要会话鉴权。<image> 组件无法携带 Authorization 头，
  * 后端已支持 ?token= 查询参数鉴权，这里把当前会话 token 拼上去。

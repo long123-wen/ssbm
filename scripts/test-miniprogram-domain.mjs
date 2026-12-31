@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const api = readFileSync(path.join(root, 'miniprogram/utils/api.js'), 'utf8');
-const WHITELIST = 'https://www.ropejumpcpy.top';
+const WHITELIST = 'https://www.dztsbmxt.top';
 
 let passed = 0;
 let failed = 0;
@@ -35,7 +35,7 @@ test('候选域名与微信后台 request 合法域名一致且唯一', () => {
 
 test('不再拼接未登记白名单的旧域名或平台代理', () => {
   assert.match(api, /const PROXY_BASE_URL = '';/);
-  assert.doesNotMatch(api, /dztsbmxt\.top|app\.workbuddy\.host/);
+  assert.doesNotMatch(api, /ropejumpcpy\.top|app\.workbuddy\.host/);
   assert.match(api, /function allCandidates\(\) \{\s*return CANDIDATE_BASE_URLS\.slice\(\);\s*\}/);
   assert.match(api, /if \(saved && allCandidates\(\)\.indexOf\(saved\) >= 0\) return saved;/);
 });

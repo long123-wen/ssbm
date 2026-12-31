@@ -102,7 +102,7 @@ function makeEnv() {
 }
 
 function request(body) {
-  return new Request('https://www.ropejumpcpy.top/api/individual/register', {
+  return new Request('https://www.dztsbmxt.top/api/individual/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -188,7 +188,7 @@ await testAsync('匿名照片上传校验 JPEG 魔数并写入 R2', async () => 
   const jpeg = new Uint8Array(256);
   jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
   const base64 = Buffer.from(jpeg).toString('base64');
-  const req = new Request('https://www.ropejumpcpy.top/api/individual/photo', {
+  const req = new Request('https://www.dztsbmxt.top/api/individual/photo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ competitionId: 'comp-1', kind: 'avatar', base64, contentType: 'image/jpeg' }),
   });
@@ -201,7 +201,7 @@ await testAsync('匿名照片上传校验 JPEG 魔数并写入 R2', async () => 
 await testAsync('拒绝伪造图片魔数', async () => {
   const { env } = makeEnv();
   const fake = Buffer.alloc(256, 0x41).toString('base64');
-  const req = new Request('https://www.ropejumpcpy.top/api/individual/photo', {
+  const req = new Request('https://www.dztsbmxt.top/api/individual/photo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ competitionId: 'comp-1', kind: 'avatar', base64: fake, contentType: 'image/jpeg' }),
   });
@@ -271,7 +271,7 @@ await testAsync('已有个人账号追加项目时复用账号与运动员，不
 });
 
 function queryRequest(body) {
-  return new Request('https://www.ropejumpcpy.top/api/individual/query', {
+  return new Request('https://www.dztsbmxt.top/api/individual/query', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
 }
@@ -323,7 +323,7 @@ await testAsync('查询接口校验身份证与手机号格式', async () => {
 // 一体开关：个人报名 + 个人报名查询同时受控
 const adminActor = { role: 'admin', userId: 'admin-1', sessionId: 'sess-1', expiresAt: new Date(Date.now() + 60000).toISOString() };
 function configRequest(enabled) {
-  return new Request('https://www.ropejumpcpy.top/api/admin/individual-channel', {
+  return new Request('https://www.dztsbmxt.top/api/admin/individual-channel', {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }),
   });
 }
@@ -344,7 +344,7 @@ await testAsync('管理员关闭开关后三个个人接口统一返回 INDIVIDU
 
   const jpeg = new Uint8Array(256);
   jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
-  const photoReq = new Request('https://www.ropejumpcpy.top/api/individual/photo', {
+  const photoReq = new Request('https://www.dztsbmxt.top/api/individual/photo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ competitionId: 'comp-1', kind: 'avatar', base64: Buffer.from(jpeg).toString('base64'), contentType: 'image/jpeg' }),
   });
