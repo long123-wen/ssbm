@@ -116,13 +116,9 @@
   background: var(--wb-primary-soft);
 }
 
-/* 从「选择已报名赛事」进入时只展示查询条件卡 + 查询结果单卡 */
-.score-query-standalone {
-  margin-top: 24rpx;
-}
-
-.score-result-standalone {
-  margin-top: 8rpx;
+/* 单赛事精简页：用页面内边距留出顶部间距，避免首卡外边距把页面渐变顶出白色空隙 */
+.score-page-scoped {
+  padding-top: 24rpx;
 }
 
 .result-main {

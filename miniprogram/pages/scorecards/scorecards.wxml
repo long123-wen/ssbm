@@ -1,5 +1,5 @@
 <!-- 计分表自助生成 —— 直接按本账号已报名赛事分组展示 -->
-<view class="page score-page {{themeClass}}">
+<view class="page score-page {{themeClass}} {{scoped ? 'score-page-scoped' : ''}}">
   <page-header wx:if="{{!scoped}}" title="计分表" subtitle="查询出场顺序，选择记录后导出原版计分表" iconSrc="/assets/icons/ic-scorecard.png" />
 
   <view wx:if="{{loading && !sections.length}}" class="score-skeletons">
@@ -29,7 +29,7 @@
   </view>
 
   <block wx:elif="{{sections.length}}">
-    <view class="card query-card score-global-query {{scoped ? 'score-query-standalone' : ''}}">
+    <view class="card query-card score-global-query">
       <view class="card-header">
         <view>
           <view class="card-title">查询条件</view>
@@ -81,7 +81,7 @@
         <text class="name-chip" wx:for="{{sec.allAthleteNames}}" wx:key="*this" data-name="{{item}}" bindtap="onPickAthlete">{{item}}</text>
       </view>
 
-      <view class="card score-result-card {{scoped ? 'score-result-standalone' : ''}}">
+      <view class="card score-result-card">
         <view class="result-main">
           <view class="result-kicker">查询结果</view>
           <view class="result-number">{{sec.displayEntries.length}}</view>
