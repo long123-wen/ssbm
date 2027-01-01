@@ -10,6 +10,7 @@ const deadline = require('../../utils/deadline.js');
 const competitionStatus = require('../../utils/competitionStatus.js');
 const registered = require('../../utils/registeredCompetitions.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
+const pageCache = require('../../utils/pageCache.js');
 
 const STATUS_LABEL = {
   open: { label: '报名中', cls: 'badge-success' },
@@ -67,17 +68,28 @@ Page({
     this.loadCompetitions().then(() => wx.stopPullDownRefresh());
   },
 
-  /** 已报名赛事 + 每个赛事的报名项/队伍数摘要 */
+  /** 已报名赛事 + 每个赛事的报名项/队伍数摘要；有缓存时先秒开再后台刷新 */
   loadCompetitions: function () {
-    this.setData({ loading: true, error: '' });
+    const cacheKey = 'picker';
+    const cached = pageCache.readCache(cacheKey);
+    this._cacheRendered = false;
+    if (cached && cached.length) {
+      this._cacheRendered = true;
+      this.setData({ loading: false, error: '', competitions: cached });
+    } else {
+      this.setData({ loading: true, error: '' });
+    }
     return registered.loadRegisteredScope().then((scope) => {
       if (scope.error) {
-        this.setData({ loading: false, error: scope.error.message || '赛事加载失败' });
+        if (!this._cacheRendered) {
+          this.setData({ loading: false, error: scope.error.message || '赛事加载失败' });
+        }
         return;
       }
       const comps = scope.data.competitions || [];
       if (!comps.length) {
         this.setData({ loading: false, competitions: [] });
+        pageCache.writeCache(cacheKey, []);
         return;
       }
       const summaryPromise = api.request('/club/registration-summary', { method: 'GET' });
@@ -121,9 +133,12 @@ Page({
         }));
       }).then((rows) => {
         this.setData({ loading: false, competitions: rows });
+        pageCache.writeCache(cacheKey, rows);
       });
     }).catch((err) => {
-      this.setData({ loading: false, error: (err && err.message) || '赛事加载失败' });
+      if (!this._cacheRendered) {
+        this.setData({ loading: false, error: (err && err.message) || '赛事加载失败' });
+      }
     });
   },
 

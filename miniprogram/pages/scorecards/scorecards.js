@@ -2,11 +2,13 @@
  * 计分表自助生成 —— 按本账号已报名赛事展示。
  * 从「选择已报名赛事」页带 competitionId 进入时只展示查询条件卡与「查询结果」单卡，
  * 默认使用本账号在该赛事下的首选队伍自动查询；未带参数时展示完整查询界面。
+ * 有本地秒开缓存时先渲染上次结果（无 loading），后台静默刷新最新数据。
  */
 const api = require('../../utils/api.js');
 const data = require('../../utils/data.js');
 const registered = require('../../utils/registeredCompetitions.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
+const pageCache = require('../../utils/pageCache.js');
 const errMsg = require('../../utils/errorMessages.js');
 
 function namesOf(value) {
@@ -57,12 +59,22 @@ Page({
     this.loadCompetitions().then(() => wx.stopPullDownRefresh());
   },
 
-  /** 按本账号已报名赛事加载；带 competitionId 时只加载选中的那场赛事 */
+  /** 按本账号已报名赛事加载；有缓存时先秒开再后台刷新；带 competitionId 时只加载选中的那场赛事 */
   loadCompetitions: function () {
-    this.setData({ loading: true, error: '' });
+    const cacheKey = 'scorecards:' + (this.competitionId || 'all');
+    const cached = pageCache.readCache(cacheKey);
+    this._cacheRendered = false;
+    if (cached && cached.length) {
+      this._cacheRendered = true;
+      this.setData({ loading: false, error: '', sections: cached });
+    } else {
+      this.setData({ loading: true, error: '' });
+    }
     return registered.loadRegisteredScope().then((scope) => {
       if (scope.error) {
-        this.setData({ loading: false, error: scope.error.message || '赛事加载失败' });
+        if (!this._cacheRendered) {
+          this.setData({ loading: false, error: scope.error.message || '赛事加载失败' });
+        }
         return;
       }
       const allComps = scope.data.competitions;
@@ -70,6 +82,7 @@ Page({
       const comps = wanted ? allComps.filter((c) => c.id === wanted) : allComps;
       if (!comps.length) {
         this.setData({ loading: false, sections: [] });
+        pageCache.writeCache(cacheKey, []);
         return;
       }
       const app = getApp();
@@ -105,9 +118,19 @@ Page({
       })).then((sections) => {
         this.setData({ loading: false, sections: sections });
         return Promise.all(sections.map((_, idx) => this.loadSectionEntries(idx)));
+      }).then(() => {
+        // 全部出场记录加载完成后写入秒开缓存；选择状态不入缓存
+        const snapshot = this.data.sections.map((sec) => Object.assign({}, sec, {
+          selected: {},
+          selectedCount: 0,
+          allSelected: false,
+        }));
+        pageCache.writeCache(cacheKey, snapshot);
       });
     }).catch((err) => {
-      this.setData({ loading: false, error: (err && err.message) || '赛事加载失败' });
+      if (!this._cacheRendered) {
+        this.setData({ loading: false, error: (err && err.message) || '赛事加载失败' });
+      }
     });
   },
 

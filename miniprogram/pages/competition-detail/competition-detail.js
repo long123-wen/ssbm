@@ -4,6 +4,7 @@ const deadline = require('../../utils/deadline.js');
 const competitionStatus = require('../../utils/competitionStatus.js');
 const registrationEntry = require('../../utils/registrationEntry.js');
 const pageBehavior = require('../../utils/pageBehavior.js');
+const pageCache = require('../../utils/pageCache.js');
 const store = require('../../utils/store.js');
 
 const STATUS_LABEL = {
@@ -51,25 +52,53 @@ Page({
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    this.loadData();
+    return this.loadData();
   },
 
   loadData: function () {
     const self = this;
-    this.setData({ loading: true, error: '' });
     if (!this.compId) {
       this.setData({ loading: false, error: '缺少赛事编号，请返回赛事列表重新选择' });
-      return;
+      return Promise.resolve();
     }
-    return data.listCompetitions().then(function (res) {
-      self.setData({ loading: false });
-      if (res.error) {
-        self.setData({ error: res.error.message || '加载赛事详情失败' });
+    // 秒开缓存：先渲染上次成功加载的详情，再后台刷新
+    const cacheKey = 'detail:' + this.compId;
+    const cached = pageCache.readCache(cacheKey);
+    this._cacheRendered = false;
+    if (cached && cached.comp) {
+      this._cacheRendered = true;
+      this.setData({
+        loading: false,
+        error: '',
+        comp: cached.comp,
+        canRegister: cached.canRegister,
+        hasRegistered: cached.hasRegistered,
+        ctaActive: cached.ctaActive,
+        ctaText: cached.ctaText,
+      });
+      wx.setNavigationBarTitle({ title: cached.comp.name || '赛事详情' });
+    } else {
+      this.setData({ loading: true, error: '' });
+    }
+    const clubId = (getApp().globalData.club || api.getStoredUser() || {}).id;
+    // 赛事列表与报名记录互不依赖，并行请求，缩短首次进入耗时
+    return Promise.all([
+      data.listCompetitions(),
+      clubId ? data.listRegistrations(clubId, this.compId) : Promise.resolve({ data: [], error: null }),
+    ]).then(function (results) {
+      const compRes = results[0];
+      const regRes = results[1];
+      if (compRes.error) {
+        if (!self._cacheRendered) {
+          self.setData({ loading: false, error: compRes.error.message || '加载赛事详情失败' });
+        }
         return;
       }
-      const raw = (res.data || []).find(function (c) { return c.id === self.compId; });
+      const raw = (compRes.data || []).find(function (c) { return c.id === self.compId; });
       if (!raw) {
-        self.setData({ error: '未找到该赛事，可能已被移除' });
+        if (!self._cacheRendered) {
+          self.setData({ error: '未找到该赛事，可能已被移除' });
+        }
         return;
       }
       const status = competitionStatus.getDisplayStatus(raw);
@@ -78,38 +107,36 @@ Page({
       const start = deadline.formatDeadlineValue(raw.start_date || '');
       const end = deadline.formatDeadlineValue(raw.end_date || '');
       const eventText = start && end ? (start === end ? start : start + ' ~ ' + end) : (start || end || '待定');
-      const clubId = (getApp().globalData.club || api.getStoredUser() || {}).id;
       // 已提交报名（不限审核状态）的赛事，底部按钮改为「查看我的报名」，避免重复填报误导
-      const regQuery = clubId
-        ? data.listRegistrations(clubId, raw.id)
-        : Promise.resolve({ data: [], error: null });
-      return regQuery.then(function (regRes) {
-        const hasRegistered = !!(regRes && !regRes.error && (regRes.data || []).length > 0);
-        const ctaActive = hasRegistered || canRegister;
-        const ctaText = hasRegistered ? '查看我的报名' : (canRegister ? '立即报名' : st.label);
-        self.setData({
-          comp: {
-            id: raw.id,
-            name: raw.name || '',
-            subtitle: raw.subtitle || '',
-            venue: raw.venue || '',
-            logoUrl: api.mediaUrl(raw.logo_url || ''),
-            eventText: eventText,
-            regDeadlineText: deadline.formatDeadlineValue(raw.registration_deadline || '') || '待定',
-            description: (raw.description || '').trim(),
-            regulationPdfUrl: (raw.regulation_pdf_url || '').trim(),
-            statusLabel: st.label,
-            statusCls: st.cls,
-          },
-          canRegister: canRegister,
-          hasRegistered: hasRegistered,
-          ctaActive: ctaActive,
-          ctaText: ctaText,
-        });
-        wx.setNavigationBarTitle({ title: raw.name || '赛事详情' });
-      });
+      const hasRegistered = !!(regRes && !regRes.error && (regRes.data || []).length > 0);
+      const ctaActive = hasRegistered || canRegister;
+      const ctaText = hasRegistered ? '查看我的报名' : (canRegister ? '立即报名' : st.label);
+      const payload = {
+        comp: {
+          id: raw.id,
+          name: raw.name || '',
+          subtitle: raw.subtitle || '',
+          venue: raw.venue || '',
+          logoUrl: api.mediaUrl(raw.logo_url || ''),
+          eventText: eventText,
+          regDeadlineText: deadline.formatDeadlineValue(raw.registration_deadline || '') || '待定',
+          description: (raw.description || '').trim(),
+          regulationPdfUrl: (raw.regulation_pdf_url || '').trim(),
+          statusLabel: st.label,
+          statusCls: st.cls,
+        },
+        canRegister: canRegister,
+        hasRegistered: hasRegistered,
+        ctaActive: ctaActive,
+        ctaText: ctaText,
+      };
+      self.setData(Object.assign({ loading: false }, payload));
+      pageCache.writeCache(cacheKey, payload);
+      wx.setNavigationBarTitle({ title: raw.name || '赛事详情' });
     }).catch(function () {
-      self.setData({ loading: false, error: '加载赛事详情失败，请重试' });
+      if (!self._cacheRendered) {
+        self.setData({ loading: false, error: '加载赛事详情失败，请重试' });
+      }
     });
   },
 

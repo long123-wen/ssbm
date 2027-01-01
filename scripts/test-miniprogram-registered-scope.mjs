@@ -432,5 +432,100 @@ await test('计分表单赛事详情只保留查询条件卡与查询结果单�
   assert.match(wxss, /\.score-page-scoped\s*\{\s*padding-top:\s*24rpx/);
 });
 
+await test('已报名作用域并行请求赛事列表与报名记录', async () => {
+  const env = makeEnv();
+  const registered = loadModule('utils/registeredCompetitions.js');
+  const pending = registered.loadRegisteredScope();
+  const routes = env.reqs.map((r) => r.url.replace(/^https:\/\/[^/]+/, '').split('?')[0]);
+  assert.ok(routes.includes('/api/data/registrations/query'), '报名记录查询已发出');
+  assert.ok(routes.includes('/api/data/competitions/query'), '赛事列表查询与报名记录并行发出');
+  const res = await pending;
+  assert.equal(res.error, null);
+  assert.equal(res.data.competitions.length, 2);
+  assert.deepEqual(res.data.teamIdsByComp['comp-B'].sort(), ['team-B1', 'team-B2']);
+});
+
+await test('计分表有秒开缓存时立即渲染，后台静默刷新', async () => {
+  const env = makeEnv();
+  const first = loadPage('pages/scorecards/scorecards.js');
+  first.onLoad({ competitionId: 'comp-A' });
+  await first.onShow();
+  const cacheKey = 'rj_page_cache_v1:club-1:scorecards:comp-A';
+  const stored = env.store[cacheKey];
+  assert.ok(stored && Array.isArray(stored.v) && stored.v.length === 1, '首次加载完成后写入秒开缓存');
+  assert.equal(stored.v[0].selectedCount, 0, '缓存不携带选择状态');
+
+  const second = loadPage('pages/scorecards/scorecards.js');
+  second.onLoad({ competitionId: 'comp-A' });
+  const showing = second.onShow();
+  assert.equal(second.data.loading, false, '缓存命中时跳过 loading 直接渲染');
+  assert.equal(second.data.sections.length, 1);
+  assert.equal(second.data.sections[0].displayEntries.length, 1, '秒开渲染缓存中的出场记录');
+  await showing;
+  assert.equal(second.data.loading, false);
+  assert.equal(second.data.sections[0].displayEntries.length, 1, '后台刷新完成后数据仍正确');
+});
+
+await test('我的报名有秒开缓存时立即渲染', async () => {
+  const env = makeEnv();
+  const first = loadPage('pages/myregs/myregs.js');
+  first.onLoad({});
+  await first.onShow();
+  const cacheKey = 'rj_page_cache_v1:club-1:myregs:all';
+  const stored = env.store[cacheKey];
+  assert.ok(stored && Array.isArray(stored.v) && stored.v.length === 2, '首次加载完成后写入秒开缓存');
+
+  const second = loadPage('pages/myregs/myregs.js');
+  second.onLoad({});
+  const showing = second.onShow();
+  assert.equal(second.data.loading, false, '缓存命中时跳过 loading 直接渲染');
+  assert.equal(second.data.sections.length, 2);
+  assert.ok(second.data.sections[0].registrations.length >= 1, '秒开渲染缓存中的报名记录');
+  await showing;
+  assert.equal(second.data.sections.length, 2, '后台刷新完成后数据仍正确');
+});
+
+await test('选择已报名赛事有秒开缓存时立即渲染', async () => {
+  const env = makeEnv();
+  const first = loadPage('pages/registered-comps/registered-comps.js');
+  first.onLoad({ mode: 'myregs' });
+  await first.onShow();
+  const cacheKey = 'rj_page_cache_v1:club-1:picker';
+  const stored = env.store[cacheKey];
+  assert.ok(stored && Array.isArray(stored.v) && stored.v.length === 2, '首次加载完成后写入秒开缓存');
+
+  const second = loadPage('pages/registered-comps/registered-comps.js');
+  second.onLoad({ mode: 'scorecards' });
+  const showing = second.onShow();
+  assert.equal(second.data.loading, false, '缓存命中时跳过 loading 直接渲染');
+  assert.equal(second.data.competitions.length, 2);
+  assert.equal(second.data.meta.actionText, '查看计分表', 'mode 文案不受缓存影响');
+  await showing;
+  assert.equal(second.data.competitions.length, 2, '后台刷新完成后数据仍正确');
+});
+
+await test('赛事详情有秒开缓存时立即渲染且两查询并行', async () => {
+  const env = makeEnv();
+  const first = loadPage('pages/competition-detail/competition-detail.js');
+  first.onLoad({ id: 'comp-A' });
+  await first.onShow();
+  const cacheKey = 'rj_page_cache_v1:club-1:detail:comp-A';
+  const stored = env.store[cacheKey];
+  assert.ok(stored && stored.v.comp && stored.v.comp.id === 'comp-A', '首次加载完成后写入秒开缓存');
+  assert.equal(stored.v.hasRegistered, true);
+
+  const second = loadPage('pages/competition-detail/competition-detail.js');
+  second.onLoad({ id: 'comp-A' });
+  const showing = second.onShow();
+  assert.equal(second.data.loading, false, '缓存命中时跳过 loading 直接渲染');
+  assert.equal(second.data.comp.id, 'comp-A');
+  assert.equal(second.data.ctaText, '查看我的报名');
+  const routes = env.reqs.map((r) => r.url.replace(/^https:\/\/[^/]+/, '').split('?')[0]);
+  assert.ok(routes.includes('/api/data/competitions/query'), '赛事列表查询已发出');
+  assert.ok(routes.includes('/api/data/registrations/query'), '报名记录查询与赛事列表并行发出');
+  await showing;
+  assert.equal(second.data.loading, false, '后台刷新完成后数据仍正确');
+});
+
 console.log(`\n结果：${passed} 通过 / ${failed} 失败`);
 process.exit(failed ? 1 : 0);
